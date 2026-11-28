@@ -15168,12 +15168,26 @@ body.env-entered #cover .cover-content {
   display: block;
 }
 
-/* Desktop (>1024px): foto kiri, teks kanan, sama tinggi */
+/* Desktop (>1024px): foto kiri, teks kanan, sama tinggi. Tinggi baris
+   ditentukan kartu, bukan foto potret, supaya kolom info tidak terpotong. */
 @media (min-width: 1025px) {
   #lokasi .venue-card {
     display: grid;
     grid-template-columns: 1fr 1fr;
     align-items: stretch;
+    height: clamp(380px, calc(100dvh - 240px), 560px);
+    max-height: none;
+    --vi-x: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  #lokasi .venue-card .venue-photo {
+    position: relative;
+    min-height: 0;
+  }
+
+  #lokasi .venue-card .venue-photo img {
+    position: absolute;
+    inset: 0;
   }
 }
 
@@ -15223,9 +15237,9 @@ body.env-entered #cover .cover-content {
   align-items: flex-start !important;
   align-self: stretch !important;
   padding-top: 0.5rem !important;
-  padding-right: clamp(1rem, 3vw, 2rem) !important;
+  padding-right: var(--vi-x, clamp(1rem, 3vw, 2rem)) !important;
   padding-bottom: 1.5rem !important;
-  padding-left: clamp(1rem, 3vw, 2rem) !important;
+  padding-left: var(--vi-x, clamp(1rem, 3vw, 2rem)) !important;
   gap: 0.75rem !important;
 }
 
@@ -15266,8 +15280,8 @@ body.env-entered #cover .cover-content {
 
 @media (min-width: 1025px) {
   #lokasi .venue-card .venue-info {
-    padding-top: 0.5rem !important;
-    padding-bottom: 1.6rem !important;
+    padding-top: clamp(1.5rem, 4vh, 3rem) !important;
+    padding-bottom: clamp(1.5rem, 4vh, 3rem) !important;
   }
 }
 
