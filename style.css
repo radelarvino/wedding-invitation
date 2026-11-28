@@ -3867,6 +3867,20 @@ body.locked #petals {
   100% { transform: rotate(-2.2deg); }
 }
 
+/* Kuntum di bingkai sampul ikut bergoyang, bukan hanya tangkainya. Geraknya
+   kecil dan memakai transform saja; --bd dari tiap kuntum membuat goyangan
+   tidak serempak. Hanya berjalan saat ranting sampul terlihat. */
+#cover .floral.run .br {
+  transform-origin: 0 0;
+  animation: coverBloomSway 8s ease-in-out var(--bd, 0s) infinite both;
+}
+
+@keyframes coverBloomSway {
+  0%, 100% { transform: rotate(-3deg) scale(0.98); }
+  32%      { transform: rotate(4deg) scale(1.05); }
+  68%      { transform: rotate(-1deg) scale(1); }
+}
+
 /* ---------- Bingkai sampul dibuat ulang: garis ganda + ranting menyusuri keempat sudut ---------- */
 .cover-frame::after {
   content: "";
@@ -6699,7 +6713,7 @@ main > section.s-closing {
   overflow: hidden;
   border: 1px solid rgba(244, 169, 193, 0.38);
   border-radius: 20px;
-  background: #13224a;
+  background: rgba(19, 34, 74, 0.1);
   box-shadow:
     0 20px 46px -24px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -6739,7 +6753,7 @@ main > section.s-closing {
 }
 
 #acara .evb {
-  background: rgba(13, 25, 54, 0.55);
+  background: rgba(13, 25, 54, 0.1);
 }
 
 #acara .ev-eyebrow {
@@ -8202,7 +8216,7 @@ body.locked main {
   border-radius: 15px;
   box-shadow:
     0 0 0 1px rgba(6, 12, 28, 0.55),
-    inset 0 0 0 1px rgba(6, 12, 28, 0.35),
+    inset 0 0 0 1px rgba(6, 12, 28, 0.1),
     inset 0 0 18px rgba(6, 12, 28, 0.16);
 }
 
@@ -8509,7 +8523,7 @@ html.js #penutup .nick.reveal {
   min-width: 0;
   border: 0;
   border-radius: 20px 0 0 20px;
-  background: #101d3f;
+  background: rgba(16, 29, 63, 0.1);
   box-shadow: none;
 }
 
@@ -8534,7 +8548,7 @@ html.js #penutup .nick.reveal {
   border-color: rgba(244, 169, 193, 0.46);
   border-radius: 14px 0 0 14px;
   box-shadow:
-    inset 0 0 0 1px rgba(4, 10, 24, 0.42),
+    inset 0 0 0 1px rgba(4, 10, 24, 0.1),
     inset 0 0 20px rgba(4, 10, 24, 0.16);
 }
 

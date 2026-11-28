@@ -93,12 +93,15 @@
 
       panel._side = side;
       panel._w = panelW;
-      panel._lining = panel.querySelector(".curtain__lining");
-      panel._hem = panel.querySelector(".curtain__hem");
+      panel._garland = panel.querySelector(".curtain__garland");
+      panel._footlight = panel.querySelector(".curtain__footlight");
 
       list.forEach(function (el, i) {
         var off = el.offsetLeft + el.offsetWidth / 2;
         el._side = side;
+        el._panelIndex = isLeft ? 0 : 1;
+        el._off = el.offsetLeft;
+        el._wid = el.offsetWidth;
         // jarak lipatan ke tepi luar panel → semua kain berkumpul di tepi
         el._mx = isLeft ? off : Math.max(0, panelW - off);
         // Stagger identik: dari tengah ke luar pada kedua panel, tanpa jeda
@@ -124,6 +127,10 @@
     /* Di akhir animasi seluruh kain benar-benar keluar frame, bukan cuma
        mengumpul di tepi. */
     var exit = clamp((p - 0.62) / 0.38, 0, 1) * vw * 0.78;
+    /* Tepi kain paling dalam di bagian atas: batas tempat rangkaian bunga
+       menempel. Kiri memakai tepi kanan terjauh, kanan memakai tepi kiri
+       terdekat. */
+    var panelEdge = [0, Infinity];
 
     for (var i = 0; i < strips.length; i++) {
       var el = strips[i];
@@ -140,31 +147,42 @@
         (0.62 + 0.55 * el._inner);
 
       el.style.setProperty("--ct-comp", se.toFixed(3));
-      el.style.setProperty("--dx",
-        (el._side * (el._mx * se * (0.42 + 0.06 * el._jitter) + exit)).toFixed(2) + "px");
+      var dx = el._side * (el._mx * se * (0.42 + 0.06 * el._jitter) + exit);
+      el.style.setProperty("--dx", dx.toFixed(2) + "px");
       /* Kain tetap solid: jangan gepeng, cukup sedikit mengumpul lalu
          digeser keluar frame. */
-      el.style.setProperty("--sc", (1 - 0.36 * se).toFixed(3));
+      var sc = 1 - 0.36 * se;
+      el.style.setProperty("--sc", sc.toFixed(3));
+
+      if (el._panelIndex === 0) {
+        var rEdge = el._off + el._wid * sc + dx;
+        if (rEdge > panelEdge[0]) panelEdge[0] = rEdge;
+      } else if (el._panelIndex === 1) {
+        var lEdge = el._off + el._wid * (1 - sc) + dx;
+        if (lEdge < panelEdge[1]) panelEdge[1] = lEdge;
+      }
       el.style.setProperty("--ty",
         (se * (3 + 5 * el._lift) + Math.sin(local * Math.PI * 3) * 1.6 * (1 - local)).toFixed(2) + "px");
       el.style.setProperty("--sk", (el._side * bend).toFixed(2) + "deg");
     }
 
-    // Hem tertinggal sedikit, lining mengikuti tepi kain.
+    // Rangkaian bunga mengikuti tepi dalam kain yang ditarik: sisi luar
+    // tetap di bingkai, sisi dalam menyusut bersama lipatan. Lampu lantai
+    // ikut meredup saat tirai membuka.
+    var footO = 1 - clamp((p - 0.35) / 0.5, 0, 1);
+
     for (var j = 0; j < panels.length; j++) {
       var pd = panels[j];
-      var e = clamp((p - 0.06) / 0.86, 0, 1);
-      var hemE = clamp((p - 0.16) / 0.84, 0, 1);
+      var panelW = pd._w || vw * 0.504;
+      var gs = j === 0
+        ? clamp(panelEdge[0] / panelW, 0, 1)
+        : clamp((panelW - panelEdge[1]) / panelW, 0, 1);
 
-      if (pd._lining) {
-        pd._lining.style.transform =
-          "translate3d(" + (pd._side * pd._w * 0.86 * e).toFixed(2) + "px,0,0)";
+      if (pd._garland) {
+        pd._garland.style.setProperty("--gs", gs.toFixed(3));
       }
-      if (pd._hem) {
-        pd._hem.style.transform =
-          "skewY(" + (pd._side * 0.8 * hemE).toFixed(2) + "deg) " +
-          "scaleX(" + (1 - 0.82 * hemE).toFixed(3) + ")";
-        pd._hem.style.opacity = (0.42 * Math.max(0, 1 - hemE * 2.2)).toFixed(3);
+      if (pd._footlight) {
+        pd._footlight.style.setProperty("--foot-o", footO.toFixed(3));
       }
     }
 
@@ -353,9 +371,9 @@
         doneTimer = 0;
         document.body.classList.add("curtain-done");
         document.body.classList.remove("curtain-reveal", "curtain-text");
-        /* Cahaya baru memudar halus setelah seluruh teks masuk. */
+        /* Cahaya memudar tepat setelah gerak masuk 0,4 detik selesai. */
         if (stageLight) stageLight.style.setProperty("--light-o", "0");
-      }, reduce() ? 0 : 900);
+      }, reduce() ? 0 : 400);
     }, reduce() ? 0 : 1000);
 
     focusOpenButton();
