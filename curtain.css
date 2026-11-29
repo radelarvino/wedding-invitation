@@ -108,21 +108,26 @@
 /* Kilat "kaget" dipasang saat celah masih kecil, tepat di celah pink.
    Inti putih menyala di celah (lebar = --gap dari JS), lalu melebar
    membanjiri layar. Hanya transform + opacity yang dianimasikan. */
+/* Pop-in vertikal selebar layar: satu pita putih setinggi penuh yang mulai
+   sangat sempit di celah lalu melebar sampai menutup seluruh viewport.
+   Semua ukuran memakai %, jadi identik di ponsel/tablet/desktop. */
 .light-burst {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--gap, 22vw) * 1.3);
-  height: 145%;
+  inset: 0;
   pointer-events: none;
   opacity: 0;
-  transform: translate(-50%, -50%) scaleX(0.18) scaleY(0.88);
+  transform: scaleX(0.03);
   background:
-    radial-gradient(ellipse 78% 62% at 50% 50%,
-      rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 1) 62%,
-      rgba(255, 255, 255, 0.92) 82%, transparent 100%),
-    radial-gradient(ellipse 120% 92% at 50% 50%,
-      color-mix(in srgb, #fff 72%, var(--pink-2)) 0%, transparent 78%);
+    linear-gradient(90deg,
+      transparent calc(50% - 5%),
+      rgba(255, 255, 255, 0.82) calc(50% - 1.4%),
+      #fff 50%,
+      rgba(255, 255, 255, 0.82) calc(50% + 1.4%),
+      transparent calc(50% + 5%)),
+    radial-gradient(ellipse 46% 68% at 50% 50%,
+      rgba(255, 255, 255, 0.72) 0%,
+      color-mix(in srgb, var(--pink-2) 58%, #fff) 46%,
+      transparent 82%);
   will-change: transform, opacity;
 }
 
@@ -131,11 +136,11 @@
 }
 
 @keyframes gapBurst {
-  0%   { opacity: 0;    transform: translate(-50%, -50%) scaleX(0.18) scaleY(0.88); }
-  8%   { opacity: 1;    transform: translate(-50%, -50%) scaleX(0.45) scaleY(0.96); }
-  24%  { opacity: 1;    transform: translate(-50%, -50%) scaleX(1.15) scaleY(1.02); }
-  55%  { opacity: 0.55; transform: translate(-50%, -50%) scaleX(2.2) scaleY(1.1); }
-  100% { opacity: 0;    transform: translate(-50%, -50%) scaleX(3.6) scaleY(1.18); }
+  0%   { opacity: 0;    transform: scaleX(0.03); }
+  8%   { opacity: 1;    transform: scaleX(0.12); }
+  24%  { opacity: 1;    transform: scaleX(0.9); }
+  55%  { opacity: 0.62; transform: scaleX(4); }
+  100% { opacity: 0;    transform: scaleX(20); }
 }
 
 /* Bloom penuh di atas wash pink — tetap di bawah #curtain, jadi kain tidak
@@ -240,14 +245,13 @@
   background-size: 128px 128px, 4px 4px;
 }
 
-/* Kedua panel sengaja tumpang tindih 0,8vw agar kain menyambung rapat saat
-   tertutup. Bayangan + tekstur yang ikut tumpang tindih memunculkan garis
-   gelap di tengah celah, jadi pseudo-element dipangkas di sisi dalam. */
-.curtain__panel--l .curtain__pleats::before,
-.curtain__panel--l .curtain__pleats::after { right: 0.5vw; }
-
+/* Kedua panel tumpang tindih 0,8vw agar kain menyambung saat tertutup.
+   Pseudo-element panel kiri menutup sampai 50,4vw; panel kanan mulai tepat
+   di situ. Tidak ada tumpang tindih maupun celah 2px yang bisa muncul
+   sebagai garis terang di tengah celah. */
 .curtain__panel--r .curtain__pleats::before,
-.curtain__panel--r .curtain__pleats::after { left: 0.5vw; }
+.curtain__panel--r .curtain__pleats::after,
+.curtain__panel--r .curtain__footlight { left: 0.8vw; }
 
 /* Satu helai kain utuh per lipatan. Kain tidak dipotong atau dihilangkan:
    tarikan bawah dibuat dengan kemiringan (skew) pada titik atas, sehingga
