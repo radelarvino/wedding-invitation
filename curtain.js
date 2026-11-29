@@ -24,8 +24,8 @@
   var reduce = function () { return reduceQuery.matches; };
 
   var ctDuration = 3200;   // dari token --ct-duration, dibaca sekali saat siaga
+  var welcomeHold = 2400;  // cahaya pink ditahan sebelum welcome masuk
   var lightTriggered = false;
-  var focusMoved = false;
 
   var vw = window.innerWidth;
   var vh = window.innerHeight;
@@ -35,6 +35,7 @@
   var fadeTimer = 0;
   var hideTimer = 0;
   var doneTimer = 0;
+  var welcomeTimer = 0;
   var phase = "idle";     // idle | drag | anim | open
   var startX = 0;
   var startY = 0;
@@ -80,6 +81,10 @@
     if (doneTimer) {
       clearTimeout(doneTimer);
       doneTimer = 0;
+    }
+    if (welcomeTimer) {
+      clearTimeout(welcomeTimer);
+      welcomeTimer = 0;
     }
   }
 
@@ -222,11 +227,6 @@
           (0.6 * (1 - clamp((p - 0.35) / 0.5, 0, 1))).toFixed(3);
       }
     }
-
-    if (!focusMoved && p >= 0.82) {
-      focusMoved = true;
-      focusOpenButton();
-    }
   }
 
   /* ---------- Bunga sakura jatuh (dipicu setelah tirai selesai) ---------- */
@@ -347,11 +347,15 @@
       spawnSakura();
     }, reduce() ? 0 : 460);
 
-    /* Tidak ada jeda tunggu: welcome sudah berada di balik cahaya sejak
-       p 5%. Cahaya surut bersama celah dan habis di render(1). */
+    /* Tirai selesai terbuka: cahaya pink memenuhi layar. Satu kilat
+       "kaget" dari tengah, lalu pink ditahan beberapa detik sebelum
+       welcome masuk. */
     if (stageLight) {
-      stageLight.style.transition = "";
-      requestAnimationFrame(function () { stageLight.style.opacity = "0"; });
+      stageLight.style.transition = "none";
+      stageLight.style.opacity = "1";
+      stageLight.classList.remove("is-flash");
+      void stageLight.offsetWidth;
+      stageLight.classList.add("is-flash");
     }
     doneTimer = window.setTimeout(function () {
       doneTimer = 0;
@@ -359,6 +363,26 @@
       document.body.classList.remove("curtain-reveal", "curtain-text", "curtain-ambient-off");
     }, reduce() ? 0 : 60);
 
+    if (reduce()) {
+      revealWelcome();
+    } else {
+      welcomeTimer = window.setTimeout(revealWelcome, 460 + welcomeHold);
+    }
+  }
+
+  /* Cahaya pink surut sambil welcome masuk perlahan dari tengah. */
+  function revealWelcome() {
+    welcomeTimer = 0;
+    document.body.classList.add("welcome-in");
+    if (stageLight) {
+      if (reduce()) {
+        stageLight.style.transition = "none";
+        stageLight.style.opacity = "0";
+      } else {
+        stageLight.style.transition = "";
+        stageLight.style.opacity = "0";
+      }
+    }
     focusOpenButton();
   }
 
@@ -376,10 +400,10 @@
     var wasHidden = curtain.hidden;
     curtain.hidden = false;
     lightTriggered = false;
-    focusMoved = false;
     if (stageLight) {
       stageLight.style.transition = "none";
       stageLight.style.opacity = "0";
+      stageLight.classList.remove("is-flash");
     }
     if (backdrop) backdrop.style.opacity = "1";
     if (mono) mono.style.opacity = "1";
@@ -387,7 +411,7 @@
     curtain.style.pointerEvents = "";
     curtain.classList.remove("is-leaving", "is-moving", "is-live", "is-anticipating");
     document.body.classList.remove(
-      "curtain-reveal", "curtain-text", "curtain-done", "env-entered", "curtain-anim", "curtain-ambient-off"
+      "curtain-reveal", "curtain-text", "curtain-done", "welcome-in", "env-entered", "curtain-anim", "curtain-ambient-off"
     );
     if (wasHidden) measure(true);
 
