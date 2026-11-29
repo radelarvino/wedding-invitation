@@ -600,6 +600,13 @@ body.love-mode .curtain__love {
   animation: loveWord 4.2s ease-in-out infinite;
 }
 
+.love-word i {
+  font-style: normal;
+  font-size: 0.5em;
+  vertical-align: 0.18em;
+  color: color-mix(in srgb, var(--c-pink) 74%, var(--c-cream));
+}
+
 .love-spark {
   position: absolute;
   left: var(--x);
