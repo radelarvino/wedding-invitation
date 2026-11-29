@@ -435,7 +435,7 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
     color-mix(in srgb, var(--c-cream) 44%, transparent) 0%,
     color-mix(in srgb, var(--c-pink) 22%, transparent) 48%,
     transparent 78%);
-  opacity: 0.72;
+  opacity: var(--mono-glow, 0.72);
 }
 
 .mono-hex {
@@ -447,9 +447,11 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   position: absolute;
   inset: 0;
   background: linear-gradient(155deg,
-    color-mix(in srgb, var(--c-cream) 84%, var(--c-pink)) 0%,
-    color-mix(in srgb, var(--c-pink) 72%, var(--c-cream)) 46%,
-    color-mix(in srgb, var(--c-cream) 72%, var(--c-pink)) 100%);
+    color-mix(in srgb, var(--c-cream) 92%, var(--c-pink)) 0%,
+    color-mix(in srgb, var(--c-pink) 82%, var(--c-cream)) 24%,
+    color-mix(in srgb, var(--pink-2) 76%, var(--c-cream)) 48%,
+    color-mix(in srgb, var(--c-pink) 78%, var(--c-navy)) 76%,
+    color-mix(in srgb, var(--c-cream) 88%, var(--pink-2)) 100%);
   box-shadow:
     inset 0 0 0 2px color-mix(in srgb, var(--c-cream) 88%, var(--c-pink)),
     0 10px 26px color-mix(in srgb, var(--c-navy) 62%, transparent);
@@ -460,8 +462,8 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   position: absolute;
   inset: 2px;
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--c-navy) 88%, var(--c-pink)) 0%,
-    var(--c-navy) 58%,
+    color-mix(in srgb, var(--c-navy) 78%, var(--c-pink)) 0%,
+    color-mix(in srgb, var(--pink-2) 58%, var(--c-navy)) 44%,
     color-mix(in srgb, var(--c-navy) 82%, var(--c-cream)) 100%);
 }
 

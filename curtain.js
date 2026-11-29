@@ -173,16 +173,17 @@
       }
     }
 
-    /* Lebar celah dipakai untuk menaruh kilat tepat di celah pink. */
+    /* Tepi dalam kain: dipakai celah, garland, dan heksagon. */
     var rightW = panels[1] ? panels[1]._w : vw * 0.504;
-    lastGap = Math.max(0, panelEdge[1] + (vw - rightW) - panelEdge[0]);
+    var edgeL = panelEdge[0];
+    var edgeR = panelEdge[1] + (vw - rightW);
+    lastGap = Math.max(0, edgeR - edgeL);
 
     /* Pink sudah terlihat melalui celah sejak 5%. Histeresis: drag yang
        dibatalkan sebelum p 3% mengembalikan keadaan siaga. */
     if (!lightTriggered && p > 0.05) {
       lightTriggered = true;
       if (backdrop) backdrop.style.opacity = "0";
-      if (mono) mono.style.opacity = "0";
       if (stageLight) {
         stageLight.style.transition = "none";
         stageLight.style.opacity = "0.88";
@@ -202,15 +203,22 @@
        berubah hanyalah celah tirai yang membuatnya terlihat sedikit demi
        sedikit; kilat dan wipe dijadwalkan terpisah. */
 
-    /* Heksagon terbelah bersih di sumbu tengah (maks 24 px), lalu dibuang
-       di puncak cahaya — bukan memudar sampai tengah jalan. */
+    /* Heksagon tidak dibuang: dua belahnya ikut tepi dalam panel masing-
+       masing, seperti garland. Retakan 24 px tetap ada di awal bukaan. */
     var split = 24 * clamp(p / 0.05, 0, 1);
-    if (shellL) shellL.style.transform = "translate3d(" + (-split).toFixed(2) + "px,0,0)";
-    if (shellR) shellR.style.transform = "translate3d(" + split.toFixed(2) + "px,0,0)";
+    var monoL = edgeL - vw / 2 - split;
+    var monoR = edgeR - vw / 2 + split;
+    if (shellL) shellL.style.transform = "translate3d(" + monoL.toFixed(2) + "px,0,0)";
+    if (shellR) shellR.style.transform = "translate3d(" + monoR.toFixed(2) + "px,0,0)";
     if (textL) textL.style.transform =
-      "translate(calc(-50% - " + split.toFixed(2) + "px), -50%) translateY(-0.05em)";
+      "translate(calc(-50% + " + monoL.toFixed(2) + "px), -50%) translateY(-0.05em)";
     if (textR) textR.style.transform =
-      "translate(calc(-50% + " + split.toFixed(2) + "px), -50%) translateY(-0.05em)";
+      "translate(calc(-50% + " + monoR.toFixed(2) + "px), -50%) translateY(-0.05em)";
+    if (mono) {
+      mono.style.opacity = "1";
+      mono.style.setProperty("--mono-glow",
+        (0.72 * (1 - clamp(p / 0.6, 0, 1))).toFixed(3));
+    }
 
     var panelOut = 1 - clamp((p - 0.9) / 0.1, 0, 1);
     for (var j = 0; j < panels.length; j++) {
@@ -219,9 +227,7 @@
       /* panelEdge disimpan dalam koordinat lokal panel. Untuk panel kanan
          ditambah posisi panelnya supaya ujung garland benar-benar menempel
          pada tepi kain (sebelumnya separuh garland ikut ke kiri). */
-      var innerEdge = j === 0
-        ? panelEdge[0]
-        : panelEdge[1] + (vw - pd._w);
+      var innerEdge = j === 0 ? edgeL : edgeR;
       if (pd._garland) {
         pd._garland.style.transform =
           "translate3d(" + (innerEdge - vw / 2).toFixed(2) + "px,0,0)";
