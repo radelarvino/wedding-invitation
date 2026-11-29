@@ -20,8 +20,8 @@
   var shellR = curtain.querySelector(".mono-shell--r");
   var textL = curtain.querySelector(".mono-text--l");
   var textR = curtain.querySelector(".mono-text--r");
-  var lightL = stageLight && stageLight.querySelector(".light-half--l");
-  var lightR = stageLight && stageLight.querySelector(".light-half--r");
+  var lightL = stageLight && stageLight.querySelector(".light-beam--l");
+  var lightR = stageLight && stageLight.querySelector(".light-beam--r");
   var reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = function () { return reduceQuery.matches; };
 
@@ -203,8 +203,14 @@
     }
     /* Cahaya tetap penuh sampai tirai selesai; pemudanya dilakukan sekali
        di finishOpen supaya tidak ada bagian yang terpotong. */
-    if (lightL) lightL.style.transform = "translate3d(" + (-gap).toFixed(2) + "px,0,0)";
-    if (lightR) lightR.style.transform = "translate3d(" + gap.toFixed(2) + "px,0,0)";
+    /* Lebar berkas mengikuti persentase celah: makin tirai terbuka, makin
+       lebar cahaya yang masuk. Pivot di tepi dalam menjaga cahaya tetap
+       melekat pada celah tanpa menutupi kain. */
+    var beamScale = clamp(gap / (vw / 2), 0.02, 1);
+    if (lightL) lightL.style.transform =
+      "translate3d(" + (-gap).toFixed(2) + "px,0,0) scaleX(" + beamScale.toFixed(3) + ")";
+    if (lightR) lightR.style.transform =
+      "translate3d(" + gap.toFixed(2) + "px,0,0) scaleX(" + beamScale.toFixed(3) + ")";
 
     /* Heksagon terbelah bersih di sumbu tengah (maks 24 px), lalu dibuang
        di puncak cahaya — bukan memudar sampai tengah jalan. */
