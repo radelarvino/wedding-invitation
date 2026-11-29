@@ -245,13 +245,15 @@
   background-size: 128px 128px, 4px 4px;
 }
 
-/* Kedua panel tumpang tindih 0,8vw agar kain menyambung saat tertutup.
-   Pseudo-element panel kiri menutup sampai 50,4vw; panel kanan mulai tepat
-   di situ. Tidak ada tumpang tindih maupun celah 2px yang bisa muncul
-   sebagai garis terang di tengah celah. */
-.curtain__panel--r .curtain__pleats::before,
-.curtain__panel--r .curtain__pleats::after,
-.curtain__panel--r .curtain__footlight { left: 0.8vw; }
+/* Panel tumpang tindih 0,8vw, jadi kain (bukan cuma bayangannya) dipangkas
+   0,4vw per sisi. Kedua helai kain bertemu tepat di 50vw tanpa tumpang
+   tindih maupun celah: tidak ada garis gelap saat tertutup, tidak ada
+   garis terang saat terbuka. Pseudo-element mengikuti kontainer pleats. */
+.curtain__panel--l .curtain__pleats,
+.curtain__panel--l .curtain__footlight { right: 0.4vw; }
+
+.curtain__panel--r .curtain__pleats,
+.curtain__panel--r .curtain__footlight { left: 0.4vw; }
 
 /* Satu helai kain utuh per lipatan. Kain tidak dipotong atau dihilangkan:
    tarikan bawah dibuat dengan kemiringan (skew) pada titik atas, sehingga
