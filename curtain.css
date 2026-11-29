@@ -562,6 +562,13 @@ body.welcome-in #cover .cover-content {
   pointer-events: auto;
 }
 
+/* Dasar opacity anak harus 1. Tanpa ini, .anim di style.css menyimpan
+   opacity:0 sebagai nilai dasar, sehingga tiap elemen kedip ke 0 tepat
+   setelah animasi ketikannya selesai. */
+body.welcome-in #cover .cover-content > * {
+  opacity: 1;
+}
+
 body.welcome-play #cover .cover-content > * {
   animation: typeReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: calc(var(--i, 0) * 85ms);
@@ -592,6 +599,7 @@ body.welcome-play #cover.leave .cover-content > * {
   -webkit-clip-path: none;
   clip-path: none;
   transform: none;
+  opacity: 1;
   will-change: auto;
 }
 
