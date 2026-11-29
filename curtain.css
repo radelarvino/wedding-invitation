@@ -532,7 +532,7 @@ body.love-mode .curtain__love {
   top: 44%;
   left: 50%;
   z-index: 8;
-  width: clamp(130px, 20vw, 230px);
+  width: clamp(84px, 11vw, 132px);
   aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%);
   transform-style: preserve-3d;
@@ -577,6 +577,24 @@ body.love-mode .curtain__love {
   transform-style: preserve-3d;
 }
 
+/* Pita pengikat: gagang ini terasa dijahit pada kain, bukan melayang. */
+.love-half::before {
+  content: "";
+  position: absolute;
+  top: 54%;
+  width: 46%;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ct-line) 72%, var(--c-cream)) 55%,
+    color-mix(in srgb, var(--ct-line) 46%, transparent) 100%);
+  transform: translateZ(20px);
+}
+
+.love-half--l::before { right: 78%; transform: rotate(180deg) translateZ(20px); }
+.love-half--r::before { left: 78%; }
+
 .love-half svg {
   width: 100%;
   height: 100%;
@@ -591,7 +609,7 @@ body.love-mode .curtain__love {
   left: 50%;
   top: 50%;
   font-family: var(--font-script);
-  font-size: clamp(1.2rem, 3.2vw, 2.3rem);
+  font-size: clamp(0.95rem, 2.4vw, 1.6rem);
   line-height: 1;
   white-space: nowrap;
   color: color-mix(in srgb, var(--c-cream) 94%, var(--c-pink));
@@ -614,7 +632,7 @@ body.love-mode .curtain__love {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: clamp(5px, 1.1vw, 9px);
+  width: clamp(4px, 0.8vw, 7px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: color-mix(in srgb, #fff 72%, var(--pink-2));
