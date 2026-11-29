@@ -91,7 +91,7 @@
     radial-gradient(85% 78% at 50% 46%,
       color-mix(in srgb, var(--pink-2) 92%, #fff) 0%,
       color-mix(in srgb, var(--pink) 88%, var(--pink-2)) 42%,
-      color-mix(in srgb, var(--pink) 78%, var(--navy)) 100%);
+      color-mix(in srgb, var(--pink) 90%, var(--pink-2)) 100%);
 }
 
 /* Sinar statis, mengikuti arah datangnya cahaya — tanpa animasi gerak. */
