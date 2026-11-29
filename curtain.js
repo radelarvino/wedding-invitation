@@ -228,12 +228,13 @@
     }
     if (loveMode) {
       var loveSplit = 10 * clamp(p / 0.05, 0, 1);
-      /* Kurangi offset bawaan panel 0,4vw supaya saat tertutup kedua belah
-         jantung bertemu tepat di tengah tanpa jahitan. */
+      /* Belahan jantung melaju ke tepi paling ujung tirai yang terbuka,
+         bukan berhenti di tepi celah tengah. */
+      var loveTravel = (vw / 2 - vw * 0.08) * clamp(p / 0.5, 0, 1);
       if (loveL) loveL.style.transform =
-        "translate3d(" + ((edgeL - vw / 2) - loveSplit).toFixed(2) + "px,0,0)";
+        "translate3d(" + (-loveTravel - loveSplit).toFixed(2) + "px,0,0)";
       if (loveR) loveR.style.transform =
-        "translate3d(" + ((edgeR - vw / 2) + vw * 0.004 + loveSplit).toFixed(2) + "px,0,0)";
+        "translate3d(" + (loveTravel + loveSplit).toFixed(2) + "px,0,0)";
       if (loveWord) loveWord.style.setProperty("--love-word-op",
         (1 - clamp(p / 0.35, 0, 1)).toFixed(3));
     }
