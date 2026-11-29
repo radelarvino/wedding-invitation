@@ -20,14 +20,11 @@
   var shellR = curtain.querySelector(".mono-shell--r");
   var textL = curtain.querySelector(".mono-text--l");
   var textR = curtain.querySelector(".mono-text--r");
-  var lightL = stageLight && stageLight.querySelector(".light-beam--l");
-  var lightR = stageLight && stageLight.querySelector(".light-beam--r");
   var reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = function () { return reduceQuery.matches; };
 
   var ctDuration = 3200;   // dari token --ct-duration, dibaca sekali saat siaga
   var lightTriggered = false;
-  var lightHold = 0;
   var focusMoved = false;
 
   var vw = window.innerWidth;
@@ -174,7 +171,6 @@
        drag yang dibatalkan sebelum p 3% mengembalikan keadaan siaga. */
     if (!lightTriggered && p > 0.05) {
       lightTriggered = true;
-      lightHold = 2;
       if (backdrop) backdrop.style.opacity = "0";
       if (mono) mono.style.opacity = "0";
       if (stageLight) {
@@ -183,7 +179,6 @@
       }
     } else if (lightTriggered && phase === "drag" && p < 0.03) {
       lightTriggered = false;
-      lightHold = 0;
       if (backdrop) backdrop.style.opacity = "1";
       if (mono) mono.style.opacity = "1";
       if (stageLight) {
@@ -192,25 +187,9 @@
       }
     }
 
-    /* Lubang cahaya tidak pernah lebih lebar dari celah kain. Dua frame
-       pertama ditahan di puncak (--light-hold). */
-    var gapL = Math.max(0, vw / 2 - panelEdge[0]);
-    var gapR = Math.max(0, panelEdge[1] - vw / 2);
-    var gap = (gapL + gapR) / 2;
-    if (lightTriggered && lightHold > 0) {
-      lightHold--;
-      gap = 0;
-    }
-    /* Cahaya tetap penuh sampai tirai selesai; pemudanya dilakukan sekali
-       di finishOpen supaya tidak ada bagian yang terpotong. */
-    /* Lebar berkas mengikuti persentase celah: makin tirai terbuka, makin
-       lebar cahaya yang masuk. Pivot di tepi dalam menjaga cahaya tetap
-       melekat pada celah tanpa menutupi kain. */
-    var beamScale = clamp(gap / (vw / 2), 0.02, 1);
-    if (lightL) lightL.style.transform =
-      "translate3d(" + (-gap).toFixed(2) + "px,0,0) scaleX(" + beamScale.toFixed(3) + ")";
-    if (lightR) lightR.style.transform =
-      "translate3d(" + gap.toFixed(2) + "px,0,0) scaleX(" + beamScale.toFixed(3) + ")";
+    /* Cahaya diam di belakang kain — tidak ada transform per frame. Yang
+       berubah hanyalah celah tirai yang membuatnya terlihat sedikit demi
+       sedikit; pemudanya dilakukan sekali di finishOpen. */
 
     /* Heksagon terbelah bersih di sumbu tengah (maks 24 px), lalu dibuang
        di puncak cahaya — bukan memudar sampai tengah jalan. */
@@ -397,7 +376,6 @@
     var wasHidden = curtain.hidden;
     curtain.hidden = false;
     lightTriggered = false;
-    lightHold = 0;
     focusMoved = false;
     if (stageLight) {
       stageLight.style.transition = "none";
