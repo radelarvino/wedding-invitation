@@ -8454,6 +8454,7 @@ html.js #penutup .nick.reveal {
    Sampul membingkai kedua halaman; punggung buku berada di tengah.
    --------------------------------------------------------------------- */
 #acara .ev {
+  --ev-tint: 0.1;
   position: relative;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
@@ -8462,7 +8463,7 @@ html.js #penutup .nick.reveal {
   border-radius: 26px;
   background:
     linear-gradient(180deg, rgba(244, 169, 193, 0.08), transparent 16%, transparent 84%, rgba(244, 169, 193, 0.05)),
-    #0c1834;
+    rgba(12, 24, 52, var(--ev-tint));
   box-shadow:
     0 28px 58px -34px rgba(0, 0, 0, 0.72),
     0 0 44px rgba(234, 131, 167, 0.06),
@@ -8523,7 +8524,7 @@ html.js #penutup .nick.reveal {
   min-width: 0;
   border: 0;
   border-radius: 20px 0 0 20px;
-  background: rgba(16, 29, 63, 0.1);
+  background: transparent;
   box-shadow: none;
 }
 
@@ -13691,6 +13692,59 @@ body.open main {
 
 #acara .ev:has(.evc:only-child) .evp {
   border-radius: 13px 13px 0 0;
+}
+
+/* Foto mengisi seluruh halaman kartu hanya bila foto tersedia. Tanpa foto,
+   fallback gradien pink + monogram di .evp tetap tampil seperti sekarang. */
+#acara .evc:has(.evp > img) .evp {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+
+#acara .evc:has(.evp > img) .evp img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-pos, 50% 30%);
+  border-radius: inherit;
+}
+
+/* Satu lapis tint navy 10% di atas foto (tidak ada tint kedua di .evc/.evb). */
+#acara .evc:has(.evp > img) .evp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(12, 24, 52, var(--ev-tint, 0.1));
+}
+
+/* Teks turun ke bawah kartu; bagian atas bebas foto. Kontras dijaga dengan
+   text-shadow berlapis dan bobot teks, bukan dengan menggelapkan foto. */
+#acara .evc:has(.evp > img) .evb {
+  position: relative;
+  z-index: 2;
+  justify-content: flex-end;
+  background: none;
+  color: #fbf5e9;
+  text-shadow:
+    0 1px 2px rgba(4, 10, 24, 0.95),
+    0 2px 12px rgba(4, 10, 24, 0.8);
+}
+
+#acara .evc:has(.evp > img) .evb h3,
+#acara .evc:has(.evp > img) .evb p,
+#acara .evc:has(.evp > img) .ev-eyebrow {
+  color: #fbf5e9;
+  font-weight: 600;
 }
 
 #acara .evb {
