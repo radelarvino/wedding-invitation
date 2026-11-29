@@ -148,9 +148,14 @@
 
       var dx = el._side * (el._mx * se * 0.42 + exit);
       var sc = 1 - 0.36 * se;
-      el.style.setProperty("--dx", dx.toFixed(2) + "px");
-      el.style.setProperty("--ct-comp", se.toFixed(3));
-      el.style.setProperty("--sc", sc.toFixed(3));
+      var ty = se * (3 + 5 * el._lift);
+      var sk = el._side * bend;
+
+      /* Satu penulisan transform per lipatan: tidak ada variabel CSS yang
+         diubah berulang kali, jadi style recalc per frame lebih ringan. */
+      el.style.transform = "translate3d(" + dx.toFixed(2) + "px," +
+        ty.toFixed(2) + "px,0) skewY(" + sk.toFixed(2) + "deg) scaleX(" +
+        sc.toFixed(3) + ")";
 
       if (el._panelIndex === 0) {
         var rEdge = el._off + el._wid * sc + dx;
@@ -159,8 +164,6 @@
         var lEdge = el._off + el._wid * (1 - sc) + dx;
         if (lEdge < panelEdge[1]) panelEdge[1] = lEdge;
       }
-      el.style.setProperty("--ty", (se * (3 + 5 * el._lift)).toFixed(2) + "px");
-      el.style.setProperty("--sk", (el._side * bend).toFixed(2) + "deg");
     }
 
     /* Kilatan sekali per pembukaan, tepat saat p melewati 5%. Histeresis:
