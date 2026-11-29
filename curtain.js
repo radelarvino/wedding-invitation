@@ -25,13 +25,12 @@
 
   var ctDuration = 3200;   // dari token --ct-duration, dibaca sekali saat siaga
   var BURST_AT = 0.14;     // celah selebar referensi: kilat pink masuk
-  var WELCOME_DELAY = 360; // jarak kilat -> welcome mulai wipe
-  var WELCOME_MAX = 2200;  // batas mulai welcome agar total < 5 dtk
-  var LIGHT_HOLD = 120;    // pink penuh sesaat sebelum surut
+  var LIGHT_FADE_AT = 0.4; // pink mulai surut menjelang tengah bukaan
+  var WELCOME_AT = 0.5;    // welcome mulai wipe tepat di tengah bukaan
   var lightTriggered = false;
   var burstTriggered = false;
-  var welcomeScheduled = false;
-  var sequenceStart = 0;
+  var fadeStarted = false;
+  var welcomeTriggered = false;
   var lastGap = 0;
 
   var vw = window.innerWidth;
@@ -42,8 +41,6 @@
   var fadeTimer = 0;
   var hideTimer = 0;
   var doneTimer = 0;
-  var welcomeTimer = 0;
-  var lightFadeTimer = 0;
   var phase = "idle";     // idle | drag | anim | open
   var startX = 0;
   var startY = 0;
@@ -68,7 +65,7 @@
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
 
-  function cancelRaf(keepWelcome) {
+  function cancelRaf() {
     if (raf) {
       cancelAnimationFrame(raf);
       raf = 0;
@@ -88,16 +85,6 @@
     if (doneTimer) {
       clearTimeout(doneTimer);
       doneTimer = 0;
-    }
-    if (!keepWelcome) {
-      if (welcomeTimer) {
-        clearTimeout(welcomeTimer);
-        welcomeTimer = 0;
-      }
-      if (lightFadeTimer) {
-        clearTimeout(lightFadeTimer);
-        lightFadeTimer = 0;
-      }
     }
   }
 
@@ -272,11 +259,10 @@
     if (host) host.innerHTML = "";
   }
 
-  /* ---------- Kilat di celah pink + jadwal welcome ----------
-     Kilat dipasang saat celah sudah selebar referensi, bukan setelah tirai
-     terbuka penuh. Layer pink sudah menyala dari 5%, lalu melonjak penuh
-     bersama kilat. Welcome mulai wipe 360 ms setelahnya, dengan batas
-     supaya seluruh rangkaian selesai di bawah 5 detik. */
+  /* ---------- Kilat + welcome mengikuti progres bukaan ----------
+     Kilat dipasang saat celah masih kecil (14%). Pink mulai surut di 40%,
+     dan welcome baru wipe-in tepat saat tirai berada di tengah (50%).
+     Semua dipicu dari progress, bukan timer, supaya sinkron dengan kain. */
   function maybeBurst(progress) {
     if (burstTriggered || progress < BURST_AT) return;
     burstTriggered = true;
@@ -289,27 +275,21 @@
       void stageLight.offsetWidth;
       stageLight.classList.add("is-flash");
     }
-
-    scheduleWelcome();
   }
 
-  function scheduleWelcome() {
-    if (welcomeScheduled || reduce()) return;
-    welcomeScheduled = true;
+  function maybeFadeLight(progress) {
+    if (fadeStarted || progress < LIGHT_FADE_AT) return;
+    fadeStarted = true;
+    if (stageLight) {
+      stageLight.style.transition = "opacity 0.5s ease";
+      stageLight.style.opacity = "0";
+    }
+  }
 
-    var elapsed = sequenceStart ? performance.now() - sequenceStart : 0;
-    var delay = Math.max(0, Math.min(WELCOME_DELAY, WELCOME_MAX - elapsed));
-    var fadeDelay = Math.max(0, delay - LIGHT_HOLD);
-
-    lightFadeTimer = window.setTimeout(function () {
-      lightFadeTimer = 0;
-      if (stageLight && !document.body.classList.contains("welcome-in")) {
-        stageLight.style.transition = "opacity 0.5s ease";
-        stageLight.style.opacity = "0";
-      }
-    }, fadeDelay);
-
-    welcomeTimer = window.setTimeout(revealWelcome, delay);
+  function maybeWelcome(progress) {
+    if (welcomeTriggered || progress < WELCOME_AT) return;
+    welcomeTriggered = true;
+    revealWelcome();
   }
 
   /* ---------- Buka tirai ---------- */
@@ -334,8 +314,6 @@
       );
     } catch (err) {}
 
-    sequenceStart = performance.now();
-
     if (reduce()) {
       curtain.classList.add("is-leaving");
       window.setTimeout(finishOpen, 320);
@@ -350,8 +328,10 @@
       var started = 0;
       var duration = ctDuration * (1 - from);
 
-      /* Jika drag sudah melewati titik kilat, kilat masuk seketika. */
+      /* Jika drag sudah melewati titik tertentu, efek masuk seketika. */
       maybeBurst(from);
+      maybeFadeLight(from);
+      maybeWelcome(from);
 
       function step(now) {
         if (!started) started = now;
@@ -364,12 +344,16 @@
         if (raw >= 0.995 || t >= 1) {
           render(1);
           maybeBurst(1);
+          maybeFadeLight(1);
+          maybeWelcome(1);
           finishOpen();
           return;
         }
 
         render(raw);
         maybeBurst(raw);
+        maybeFadeLight(raw);
+        maybeWelcome(raw);
         raf = requestAnimationFrame(step);
       }
 
@@ -379,7 +363,7 @@
 
   function finishOpen() {
     phase = "open";
-    cancelRaf(true);
+    cancelRaf();
     render(1);
     curtain.style.pointerEvents = "none";
     curtain.setAttribute("aria-hidden", "true");
@@ -413,14 +397,16 @@
 
     if (reduce()) {
       revealWelcome();
-    } else if (!burstTriggered) {
+    } else {
+      /* Jika tab tersembunyi saat animasi, jalankan sisa efek sekarang. */
       maybeBurst(1);
+      maybeFadeLight(1);
+      maybeWelcome(1);
     }
   }
 
   /* Cahaya pink surut sambil welcome wipe-in dari tengah. */
   function revealWelcome() {
-    welcomeTimer = 0;
     if (document.body.classList.contains("welcome-in")) return;
     document.body.classList.add("welcome-in");
 
@@ -464,8 +450,8 @@
     curtain.hidden = false;
     lightTriggered = false;
     burstTriggered = false;
-    welcomeScheduled = false;
-    sequenceStart = 0;
+    fadeStarted = false;
+    welcomeTriggered = false;
     lastGap = 0;
     if (stageLight) {
       stageLight.style.transition = "none";
@@ -609,6 +595,9 @@
       } else {
         render(0);
         lightTriggered = false;
+        burstTriggered = false;
+        fadeStarted = false;
+        welcomeTriggered = false;
         if (backdrop) backdrop.style.opacity = "1";
         if (mono) mono.style.opacity = "1";
         if (stageLight) {
