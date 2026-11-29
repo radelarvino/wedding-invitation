@@ -591,8 +591,9 @@ body.love-mode .curtain__love {
   left: 50%;
   top: 50%;
   font-family: var(--font-script);
-  font-size: clamp(1.4rem, 3.6vw, 2.6rem);
+  font-size: clamp(1.2rem, 3.2vw, 2.3rem);
   line-height: 1;
+  white-space: nowrap;
   color: color-mix(in srgb, var(--c-cream) 94%, var(--c-pink));
   text-shadow: 0 6px 16px color-mix(in srgb, var(--c-navy) 70%, transparent);
   transform: translate(-50%, -50%) translateZ(48px);
@@ -602,9 +603,11 @@ body.love-mode .curtain__love {
 
 .love-word i {
   font-style: normal;
-  font-size: 0.5em;
-  vertical-align: 0.18em;
-  color: color-mix(in srgb, var(--c-pink) 74%, var(--c-cream));
+  font-size: 0.62em;
+  vertical-align: 0.12em;
+  /* Pink di atas jantung pink tidak terlihat: pakai navy berpink. */
+  color: color-mix(in srgb, var(--c-navy) 74%, var(--pink-2));
+  text-shadow: 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
 }
 
 .love-spark {
