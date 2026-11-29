@@ -262,7 +262,7 @@
     phase = "anim";
     curtain.classList.add("is-live", "is-moving");
     curtain.classList.remove("is-idle");
-    document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim");
+    document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim", "curtain-ambient-off");
 
     // Ranting sakura bingkai sampul ikut mekar saat tirai tersingkap.
     try {
@@ -351,7 +351,7 @@
     doneTimer = window.setTimeout(function () {
       doneTimer = 0;
       document.body.classList.add("curtain-done");
-      document.body.classList.remove("curtain-reveal", "curtain-text");
+      document.body.classList.remove("curtain-reveal", "curtain-text", "curtain-ambient-off");
     }, reduce() ? 0 : 60);
 
     focusOpenButton();
@@ -380,7 +380,7 @@
     curtain.style.pointerEvents = "";
     curtain.classList.remove("is-leaving", "is-moving", "is-live", "is-anticipating");
     document.body.classList.remove(
-      "curtain-reveal", "curtain-text", "curtain-done", "env-entered", "curtain-anim"
+      "curtain-reveal", "curtain-text", "curtain-done", "env-entered", "curtain-anim", "curtain-ambient-off"
     );
     if (wasHidden) measure(true);
 
@@ -459,7 +459,7 @@
 
     if (!dragged && Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) {
       dragged = true;
-      document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim");
+      document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim", "curtain-ambient-off");
     }
     if (!dragged) return;
 
@@ -512,7 +512,7 @@
         phase = "idle";
         curtain.classList.remove("is-moving", "is-live");
         curtain.classList.add("is-idle");
-        document.body.classList.remove("curtain-text", "curtain-reveal");
+        document.body.classList.remove("curtain-text", "curtain-reveal", "curtain-ambient-off");
             closing = false;
       }
     }
