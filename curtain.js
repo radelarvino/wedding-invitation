@@ -436,7 +436,7 @@
       wipeTimer = window.setTimeout(function () {
         wipeTimer = 0;
         document.body.classList.remove("welcome-play");
-      }, 1900);
+      }, 1500);
     }
 
     if (stageLight) {
@@ -452,7 +452,9 @@
   }
 
   function onWipeEnd(e) {
-    if (e.animationName !== "welcomeWipe") return;
+    if (e.animationName !== "typeReveal") return;
+    var items = document.querySelectorAll("#cover .cover-content > *");
+    if (items.length && e.target !== items[items.length - 1]) return;
     var content = e.currentTarget;
     content.removeEventListener("animationend", onWipeEnd);
     if (wipeTimer) {

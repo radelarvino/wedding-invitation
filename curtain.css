@@ -98,7 +98,7 @@
 .light-rays {
   position: absolute;
   inset: -20%;
-  opacity: 0.24;
+  opacity: 0.18;
   background: repeating-linear-gradient(102deg,
     transparent 0 11%,
     color-mix(in srgb, #fff 52%, var(--pink-2)) 13%,
@@ -118,10 +118,11 @@
   opacity: 0;
   transform: translate(-50%, -50%) scaleX(0.18) scaleY(0.88);
   background:
-    radial-gradient(ellipse 60% 55% at 50% 50%,
-      #fff 0%, #fff 52%, rgba(255, 255, 255, 0.88) 72%, transparent 100%),
-    radial-gradient(ellipse 100% 82% at 50% 50%,
-      color-mix(in srgb, var(--pink-2) 62%, #fff) 0%, transparent 76%);
+    radial-gradient(ellipse 78% 62% at 50% 50%,
+      rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 1) 62%,
+      rgba(255, 255, 255, 0.92) 82%, transparent 100%),
+    radial-gradient(ellipse 120% 92% at 50% 50%,
+      color-mix(in srgb, #fff 72%, var(--pink-2)) 0%, transparent 78%);
   will-change: transform, opacity;
 }
 
@@ -147,9 +148,10 @@
   opacity: 0;
   background: radial-gradient(72% 58% at 50% 46%,
     rgba(255, 255, 255, 1) 0%,
-    rgba(255, 255, 255, 0.9) 18%,
-    color-mix(in srgb, var(--pink-2) 78%, #fff) 42%,
-    transparent 76%);
+    rgba(255, 255, 255, 1) 26%,
+    rgba(255, 255, 255, 0.86) 46%,
+    color-mix(in srgb, var(--pink-2) 82%, #fff) 62%,
+    transparent 80%);
   transform: scale(0.6);
 }
 
@@ -159,9 +161,21 @@
 
 @keyframes lightShock {
   0%   { opacity: 0; transform: scale(0.55); }
-  14%  { opacity: 1; transform: scale(0.9); }
-  45%  { opacity: 0.55; transform: scale(1.08); }
+  8%   { opacity: 1; transform: scale(0.86); }
+  28%  { opacity: 1; transform: scale(1.02); }
+  55%  { opacity: 0.6; transform: scale(1.16); }
   100% { opacity: 0; transform: scale(1.35); }
+}
+
+/* Sinar ikut menyala bersama kilat, lalu kembali ke intensitas diam. */
+.stage-light.is-flash .light-rays {
+  animation: raySurge 1.15s ease both;
+}
+
+@keyframes raySurge {
+  0%, 100% { opacity: 0.18; }
+  16%      { opacity: 0.56; }
+  45%      { opacity: 0.32; }
 }
 
 /* ---------- Panel tirai ---------- */
@@ -225,6 +239,15 @@
     repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px);
   background-size: 128px 128px, 4px 4px;
 }
+
+/* Kedua panel sengaja tumpang tindih 0,8vw agar kain menyambung rapat saat
+   tertutup. Bayangan + tekstur yang ikut tumpang tindih memunculkan garis
+   gelap di tengah celah, jadi pseudo-element dipangkas di sisi dalam. */
+.curtain__panel--l .curtain__pleats::before,
+.curtain__panel--l .curtain__pleats::after { right: 0.5vw; }
+
+.curtain__panel--r .curtain__pleats::before,
+.curtain__panel--r .curtain__pleats::after { left: 0.5vw; }
 
 /* Satu helai kain utuh per lipatan. Kain tidak dipotong atau dihilangkan:
    tarikan bawah dibuat dengan kemiringan (skew) pada titik atas, sehingga
@@ -522,9 +545,10 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
 #curtain.is-moving .curtain__sheen { animation: none; opacity: 0; }
 
 /* ---------- Halaman sambutan di belakang ----------
-   Welcome menunggu di balik cahaya pink. Begitu kilat masuk, halaman wipe-in
-   dari tengah (iris + scale) dengan satu track transform/opacity/clip-path
-   supaya tetap ringan. */
+   Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, tiap
+   elemen diketik dari tengah ke kiri/kanan: clip-path inset menyempit lalu
+   membuka, berurutan mengikuti --i. Tiap elemen punya layer sendiri sehingga
+   tidak ada satu clip besar yang menggesel seluruh halaman. */
 body.curtain-done:not(.welcome-in) #cover .cover-content {
   opacity: 0;
   transform: scale(0.92);
@@ -538,34 +562,36 @@ body.welcome-in #cover .cover-content {
   pointer-events: auto;
 }
 
-body.welcome-play #cover .cover-content {
-  animation: welcomeWipe 1.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+body.welcome-play #cover .cover-content > * {
+  animation: typeReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 85ms);
   will-change: clip-path, transform, opacity;
 }
 
-@keyframes welcomeWipe {
+@keyframes typeReveal {
   0% {
     opacity: 0;
-    transform: scale(0.86);
-    -webkit-clip-path: circle(0% at 50% 46%);
-    clip-path: circle(0% at 50% 46%);
+    transform: translateY(8px) scaleY(0.94);
+    -webkit-clip-path: inset(0 50% 0 50%);
+    clip-path: inset(0 50% 0 50%);
   }
-  22% { opacity: 1; }
+  35% { opacity: 1; }
   100% {
     opacity: 1;
-    transform: scale(1);
-    -webkit-clip-path: circle(160% at 50% 46%);
-    clip-path: circle(160% at 50% 46%);
+    transform: none;
+    -webkit-clip-path: inset(0 0 0 0);
+    clip-path: inset(0 0 0 0);
   }
 }
 
-/* Jika tombol langsung ditekan, hentikan wipe agar tidak terbawa saat
+/* Jika tombol langsung ditekan, hentikan ketikan agar tidak terbawa saat
    cover keluar ke atas. */
-body.welcome-in #cover.leave .cover-content,
-body.welcome-play #cover.leave .cover-content {
+body.welcome-in #cover.leave .cover-content > *,
+body.welcome-play #cover.leave .cover-content > * {
   animation: none;
   -webkit-clip-path: none;
   clip-path: none;
+  transform: none;
   will-change: auto;
 }
 
@@ -669,7 +695,8 @@ body.curtain-done .curtain__garland {
   body.curtain-reveal #cover .cover-content,
   body.curtain-reveal.curtain-text #cover .cover-content,
   body.welcome-in #cover .cover-content,
-  body.welcome-play #cover .cover-content {
+  body.welcome-play #cover .cover-content,
+  body.welcome-play #cover .cover-content > * {
     -webkit-clip-path: none;
     clip-path: none;
     transform: none;
