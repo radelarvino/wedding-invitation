@@ -227,13 +227,13 @@
         (0.38 * (1 - clamp(p / 0.6, 0, 1))).toFixed(3));
     }
     if (loveMode) {
-      var loveSplit = 8 * clamp(p / 0.05, 0, 1);
-      /* Jantung adalah gagang yang dijahit di tepi dalam kain: ikut persis
-         tepi panel, bukan melayang di celah atau melaju bebas. */
+      /* Jantung adalah gagang yang dijahit tepat di ujung pinggir kain:
+         sisi belahnya harus berimpitan dengan tepi dalam panel, tanpa
+         jarak sedikit pun (loveSplit = 0). */
       if (loveL) loveL.style.transform =
-        "translate3d(" + ((edgeL - vw / 2) - loveSplit).toFixed(2) + "px,0,0)";
+        "translate3d(" + (edgeL - vw / 2).toFixed(2) + "px,0,0)";
       if (loveR) loveR.style.transform =
-        "translate3d(" + ((edgeR - vw / 2) + vw * 0.004 + loveSplit).toFixed(2) + "px,0,0)";
+        "translate3d(" + (edgeR - vw / 2 + vw * 0.004).toFixed(2) + "px,0,0)";
       if (loveWord) loveWord.style.setProperty("--love-word-op",
         (1 - clamp(p / 0.35, 0, 1)).toFixed(3));
     }
