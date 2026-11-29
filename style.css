@@ -8463,8 +8463,8 @@ html.js #penutup .nick.reveal {
   border-radius: 26px;
   background:
     linear-gradient(180deg, rgba(244, 169, 193, 0.08), transparent 16%, transparent 84%, rgba(244, 169, 193, 0.05)),
-    /* Latar biru kartu 35%; tint foto tetap 10% lewat --ev-tint. */
-    rgba(12, 24, 52, 0.35);
+    /* Latar biru kartu 30%; tint foto tetap 10% lewat --ev-tint. */
+    rgba(12, 24, 52, 0.30);
   box-shadow:
     0 28px 58px -34px rgba(0, 0, 0, 0.72),
     0 0 44px rgba(234, 131, 167, 0.06),
@@ -14678,7 +14678,7 @@ html.js #cerita .jr-item.lit .jr-num::after {
   border-color: rgba(12, 24, 52, 0.1);
   background:
     linear-gradient(180deg, rgba(244, 169, 193, 0.06), transparent 18%, transparent 82%, rgba(244, 169, 193, 0.04)),
-    rgba(12, 24, 52, 0.35);
+    rgba(12, 24, 52, 0.30);
 }
 
 #acara .ev::before {
