@@ -586,8 +586,6 @@ body.love-mode .curtain__love {
   animation: loveBeat 2.6s cubic-bezier(0.34, 1.4, 0.5, 1) infinite;
 }
 
-.love-half--r svg { animation-delay: -1.3s; }
-
 .love-word {
   position: absolute;
   left: 50%;
