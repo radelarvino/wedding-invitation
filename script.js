@@ -2320,6 +2320,7 @@ function initPetals() {
 
   const frame = now => {
     raf = requestAnimationFrame(frame);
+    if (document.body.classList.contains("curtain-ambient-off")) return;
     const gap = now - last;
     if (lowEnd && last && gap < 30) return;         /* ~30 fps di perangkat sederhana */
     const dt = last ? Math.min(0.05, gap / 1000) : 0.016;

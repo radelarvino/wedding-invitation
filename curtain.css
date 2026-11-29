@@ -9,8 +9,6 @@
   --c-pink: var(--pink);
   --c-cream: var(--cream);
   --ct-duration: 3.2s;
-  --light-span: 70%;
-  --light-hold: 2;
 
   --ct-deep: color-mix(in srgb, var(--c-navy) 96%, var(--c-pink));
   --ct-mid: color-mix(in srgb, var(--c-navy) 84%, var(--c-cream));
@@ -70,42 +68,119 @@
   outline-offset: -6px;
 }
 
-/* Dua belahan cahaya. Di puncak keduanya mencakup --light-span (70%) lebar
-   layar, penuh tinggi. Keduanya bergeser mengikuti celah tirai memakai
-   transform saja; inti putih-hangat turunan --cream, tepi pink dari palet. */
+/* Cahaya adalah halaman latar yang diam di belakang tirai (di atas cover,
+   di bawah #curtain). Posisinya tidak bergerak: saat kain tersingkap,
+   cahaya pink terlihat sedikit demi sedikit melalui celah yang membesar.
+   Saat tirai selesai terbuka, satu kilat "kaget" memenuhi layar lalu
+   ditahan beberapa detik sebelum welcome masuk dari tengah. */
 .stage-light {
-  --light-span: 70%;
   position: fixed;
   inset: 0;
-  z-index: 61;
+  z-index: 59;
   pointer-events: none;
   opacity: 0;
+  transition: opacity 1.2s ease;
 }
 
-.light-half {
+/* Full pink: tidak ada cream yang mendominasi, hanya turunan --pink dan
+   --pink-2 dengan tepi yang lebih pekat. */
+.light-wash {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: calc(var(--light-span) / 2);
-  will-change: transform;
+  inset: 0;
+  background:
+    radial-gradient(85% 78% at 50% 46%,
+      color-mix(in srgb, var(--pink-2) 92%, #fff) 0%,
+      color-mix(in srgb, var(--pink) 88%, var(--pink-2)) 42%,
+      color-mix(in srgb, var(--pink) 90%, var(--pink-2)) 100%);
 }
 
-.light-half--l {
-  left: calc((100% - var(--light-span)) / 2);
-  background: linear-gradient(90deg,
-    transparent 0%,
-    color-mix(in srgb, var(--pink) 26%, transparent) 12%,
-    color-mix(in srgb, var(--cream) 72%, var(--pink)) 46%,
-    color-mix(in srgb, var(--cream) 94%, var(--pink)) 100%);
+/* Sinar statis, mengikuti arah datangnya cahaya — tanpa animasi gerak. */
+.light-rays {
+  position: absolute;
+  inset: -20%;
+  opacity: 0.18;
+  background: repeating-linear-gradient(102deg,
+    transparent 0 11%,
+    color-mix(in srgb, #fff 52%, var(--pink-2)) 13%,
+    transparent 15% 26%);
 }
 
-.light-half--r {
-  right: calc((100% - var(--light-span)) / 2);
-  background: linear-gradient(270deg,
-    transparent 0%,
-    color-mix(in srgb, var(--pink) 26%, transparent) 12%,
-    color-mix(in srgb, var(--cream) 72%, var(--pink)) 46%,
-    color-mix(in srgb, var(--cream) 94%, var(--pink)) 100%);
+/* Kilat "kaget" dipasang saat celah masih kecil, tepat di celah pink.
+   Inti putih menyala di celah (lebar = --gap dari JS), lalu melebar
+   membanjiri layar. Hanya transform + opacity yang dianimasikan. */
+/* Pop-in vertikal selebar layar: satu pita putih setinggi penuh yang mulai
+   sangat sempit di celah lalu melebar sampai menutup seluruh viewport.
+   Semua ukuran memakai %, jadi identik di ponsel/tablet/desktop. */
+.light-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0.03);
+  background:
+    linear-gradient(90deg,
+      transparent calc(50% - 5%),
+      rgba(255, 255, 255, 0.82) calc(50% - 1.4%),
+      #fff 50%,
+      rgba(255, 255, 255, 0.82) calc(50% + 1.4%),
+      transparent calc(50% + 5%)),
+    radial-gradient(ellipse 46% 68% at 50% 50%,
+      rgba(255, 255, 255, 0.72) 0%,
+      color-mix(in srgb, var(--pink-2) 58%, #fff) 46%,
+      transparent 82%);
+  will-change: transform, opacity;
+}
+
+.stage-light.is-flash .light-burst {
+  animation: gapBurst 1.15s cubic-bezier(0.12, 0.8, 0.2, 1) both;
+}
+
+@keyframes gapBurst {
+  0%   { opacity: 0;    transform: scaleX(0.03); }
+  8%   { opacity: 1;    transform: scaleX(0.12); }
+  24%  { opacity: 1;    transform: scaleX(0.9); }
+  55%  { opacity: 0.62; transform: scaleX(4); }
+  100% { opacity: 0;    transform: scaleX(20); }
+}
+
+/* Bloom penuh di atas wash pink — tetap di bawah #curtain, jadi kain tidak
+   ikut tersapu putih. */
+.stage-light::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(72% 58% at 50% 46%,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 1) 26%,
+    rgba(255, 255, 255, 0.86) 46%,
+    color-mix(in srgb, var(--pink-2) 82%, #fff) 62%,
+    transparent 80%);
+  transform: scale(0.6);
+}
+
+.stage-light.is-flash::after {
+  animation: lightShock 1.15s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+
+@keyframes lightShock {
+  0%   { opacity: 0; transform: scale(0.55); }
+  8%   { opacity: 1; transform: scale(0.86); }
+  28%  { opacity: 1; transform: scale(1.02); }
+  55%  { opacity: 0.6; transform: scale(1.16); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+/* Sinar ikut menyala bersama kilat, lalu kembali ke intensitas diam. */
+.stage-light.is-flash .light-rays {
+  animation: raySurge 1.15s ease both;
+}
+
+@keyframes raySurge {
+  0%, 100% { opacity: 0.18; }
+  16%      { opacity: 0.56; }
+  45%      { opacity: 0.32; }
 }
 
 /* ---------- Panel tirai ---------- */
@@ -132,10 +207,6 @@
   transform-origin: right center;
   transition: transform 0.22s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
-
-/* Anticipation: kain tertarik sedikit ke tengah sebelum membuka */
-#curtain.is-anticipating .curtain__panel--l { transform: translateX(1.5%); }
-#curtain.is-anticipating .curtain__panel--r { transform: translateX(-1.5%); }
 
 .curtain__pleats {
   position: absolute;
@@ -173,6 +244,16 @@
     repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px);
   background-size: 128px 128px, 4px 4px;
 }
+
+/* Panel tumpang tindih 0,8vw, jadi kain (bukan cuma bayangannya) dipangkas
+   0,4vw per sisi. Kedua helai kain bertemu tepat di 50vw tanpa tumpang
+   tindih maupun celah: tidak ada garis gelap saat tertutup, tidak ada
+   garis terang saat terbuka. Pseudo-element mengikuti kontainer pleats. */
+.curtain__panel--l .curtain__pleats,
+.curtain__panel--l .curtain__footlight { right: 0.4vw; }
+
+.curtain__panel--r .curtain__pleats,
+.curtain__panel--r .curtain__footlight { left: 0.4vw; }
 
 /* Satu helai kain utuh per lipatan. Kain tidak dipotong atau dihilangkan:
    tarikan bawah dibuat dengan kemiringan (skew) pada titik atas, sehingga
@@ -351,10 +432,10 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   inset: -28%;
   pointer-events: none;
   background: radial-gradient(closest-side at 50% 50%,
-    color-mix(in srgb, var(--c-cream) 44%, transparent) 0%,
-    color-mix(in srgb, var(--c-pink) 22%, transparent) 48%,
+    color-mix(in srgb, var(--ct-lit) 32%, transparent) 0%,
+    color-mix(in srgb, var(--c-pink) 12%, transparent) 48%,
     transparent 78%);
-  opacity: 0.72;
+  opacity: var(--mono-glow, 0.38);
 }
 
 .mono-hex {
@@ -365,13 +446,16 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
 .mono-shell {
   position: absolute;
   inset: 0;
+  /* Sama dengan kain: navy beludru + sedikit pink, bukan aksen cream yang
+     bertabrakan. Tanpa drop shadow supaya tidak terlihat menempel di atas. */
   background: linear-gradient(155deg,
-    color-mix(in srgb, var(--c-cream) 84%, var(--c-pink)) 0%,
-    color-mix(in srgb, var(--c-pink) 72%, var(--c-cream)) 46%,
-    color-mix(in srgb, var(--c-cream) 72%, var(--c-pink)) 100%);
+    var(--ct-mid) 0%,
+    var(--ct-lit) 26%,
+    var(--ct-deep) 62%,
+    var(--ct-mid) 100%);
   box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, var(--c-cream) 88%, var(--c-pink)),
-    0 10px 26px color-mix(in srgb, var(--c-navy) 62%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--ct-line) 46%, var(--ct-deep)),
+    inset 0 10px 22px color-mix(in srgb, var(--c-navy) 58%, transparent);
 }
 
 .mono-shell::before {
@@ -379,9 +463,9 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   position: absolute;
   inset: 2px;
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--c-navy) 88%, var(--c-pink)) 0%,
-    var(--c-navy) 58%,
-    color-mix(in srgb, var(--c-navy) 82%, var(--c-cream)) 100%);
+    var(--ct-deep) 0%,
+    var(--ct-mid) 46%,
+    var(--ct-ink) 100%);
 }
 
 .mono-shell::after {
@@ -389,9 +473,9 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--c-pink) 72%, var(--c-cream)) 0 2px, transparent 3px),
-    radial-gradient(circle at 50% 90%, color-mix(in srgb, var(--c-pink) 60%, var(--c-cream)) 0 2px, transparent 3px),
-    linear-gradient(180deg, transparent 18%, color-mix(in srgb, var(--c-cream) 12%, transparent) 50%, transparent 82%);
+    radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--ct-line) 78%, var(--ct-deep)) 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 90%, color-mix(in srgb, var(--ct-line) 68%, var(--ct-deep)) 0 2px, transparent 3px),
+    linear-gradient(180deg, transparent 18%, color-mix(in srgb, var(--ct-lit) 14%, transparent) 50%, transparent 82%);
 }
 
 .mono-shell--l {
@@ -469,11 +553,79 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
 
 #curtain.is-moving .curtain__sheen { animation: none; opacity: 0; }
 
+/* Hentikan animasi latar yang tidak perlu saat rangkaian tirai berjalan,
+   supaya frame budget dipakai penuh untuk kain + cahaya + welcome. */
+body.curtain-anim #slides img,
+body.curtain-anim #cover .floral.run .fl-in svg,
+body.curtain-anim #cover .floral.run .fl-in img {
+  animation-play-state: paused;
+}
+
 /* ---------- Halaman sambutan di belakang ----------
-   Welcome sudah ter-render penuh sejak siaga. Tidak ada animasi masuk
-   sendiri: yang "membuka dari tengah" adalah celah tirai dan lubang cahaya
-   yang sama-sama digerakkan oleh progres p. Animasi lama (.anim, .rv-word,
-   coverCenterOut) sengaja dihapus supaya tidak berjalan dobel. */
+   Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, tiap
+   elemen diketik dari tengah ke kiri/kanan: clip-path inset menyempit lalu
+   membuka, berurutan mengikuti --i. Tiap elemen punya layer sendiri sehingga
+   tidak ada satu clip besar yang menggesel seluruh halaman. */
+/* Sembunyikan konten sejak tirai mulai bergerak sampai reveal dimulai.
+   Tanpa ini elemen .anim yang sudah selesai terlihat lebih dulu lewat
+   celah, lalu tersentak ke opacity 0 saat welcome masuk (kedip 1x). */
+body.curtain-anim:not(.welcome-in) #cover .cover-content {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.curtain-done:not(.welcome-in) #cover .cover-content {
+  opacity: 0;
+  transform: scale(0.92);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.welcome-in #cover .cover-content {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Dasar opacity anak harus 1. Tanpa ini, .anim di style.css menyimpan
+   opacity:0 sebagai nilai dasar, sehingga tiap elemen kedip ke 0 tepat
+   setelah animasi ketikannya selesai. */
+body.welcome-in #cover .cover-content > * {
+  opacity: 1;
+}
+
+/* Ketikan dari tengah ke kiri/kanan. Stagger diperlebar (100 ms) sehingga
+   maksimal ~6 elemen aktif bersamaan, bukan 8 — lebih sedikit paint/frame. */
+body.welcome-play #cover .cover-content > * {
+  opacity: 0;
+  animation: typeReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 100ms);
+  will-change: clip-path, opacity;
+}
+
+@keyframes typeReveal {
+  0% {
+    opacity: 0;
+    -webkit-clip-path: inset(0 50% 0 50%);
+    clip-path: inset(0 50% 0 50%);
+  }
+  32% { opacity: 1; }
+  100% {
+    opacity: 1;
+    -webkit-clip-path: inset(0 0 0 0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Jika tombol langsung ditekan, hentikan ketikan agar tidak terbawa saat
+   cover keluar ke atas. */
+body.welcome-in #cover.leave .cover-content > *,
+body.welcome-play #cover.leave .cover-content > * {
+  animation: none;
+  transform: none;
+  opacity: 1;
+  will-change: auto;
+}
 
 /* Angin pada ranting bingkai: tangkai dan kuntum ikut melentur bersama,
    desain bunganya tidak diubah sama sekali. */
@@ -512,8 +664,7 @@ body.curtain-done #cover .cover-kicker .orn {
 
 /* Layer dilepas setelah sequence selesai. */
 body.curtain-done .ct-pleat,
-body.curtain-done .curtain__garland,
-body.curtain-done .light-half {
+body.curtain-done .curtain__garland {
   will-change: auto;
 }
 
@@ -556,7 +707,8 @@ body.curtain-done .light-half {
 @media (prefers-reduced-motion: reduce) {
   .curtain__sheen,
   .curtain__mono,
-  .stage-light::before,
+  .stage-light::after,
+  .light-burst,
   .sakura-petal,
   .floral.run .fl-in,
   .floral.run .fl-in svg,
@@ -573,13 +725,19 @@ body.curtain-done .light-half {
   }
 
   body.curtain-reveal #cover .cover-content,
-  body.curtain-reveal.curtain-text #cover .cover-content {
+  body.curtain-reveal.curtain-text #cover .cover-content,
+  body.welcome-in #cover .cover-content,
+  body.welcome-play #cover .cover-content,
+  body.welcome-play #cover .cover-content > * {
     -webkit-clip-path: none;
     clip-path: none;
     transform: none;
     opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
     transition: none;
     animation: none !important;
+    will-change: auto;
   }
 
   body.curtain-reveal #cover .anim,

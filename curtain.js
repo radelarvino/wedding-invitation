@@ -20,15 +20,20 @@
   var shellR = curtain.querySelector(".mono-shell--r");
   var textL = curtain.querySelector(".mono-text--l");
   var textR = curtain.querySelector(".mono-text--r");
-  var lightL = stageLight && stageLight.querySelector(".light-half--l");
-  var lightR = stageLight && stageLight.querySelector(".light-half--r");
   var reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = function () { return reduceQuery.matches; };
 
   var ctDuration = 3200;   // dari token --ct-duration, dibaca sekali saat siaga
+  var BURST_AT = 0.14;     // celah selebar referensi: kilat pink masuk
+  var LIGHT_FADE_AT = 0.4; // pink mulai surut menjelang tengah bukaan
+  var WELCOME_AT = 0.5;    // welcome mulai wipe tepat di tengah bukaan
   var lightTriggered = false;
-  var lightHold = 0;
-  var focusMoved = false;
+  var burstTriggered = false;
+  var fadeStarted = false;
+  var welcomeTriggered = false;
+  var opening = false;
+  var wipeTimer = 0;
+  var lastGap = 0;
 
   var vw = window.innerWidth;
   var vh = window.innerHeight;
@@ -48,14 +53,14 @@
   var dragged = false;
   var pointerId = null;
   var closing = false;
-  var openBoost = 0;      // momentum dari kecepatan drag
 
   /* ---------- Utilitas ---------- */
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  /* Mulai dan berakhir lembut, tetap berbasis waktu (bukan hitungan frame). */
+  /* Satu kecepatan statis: tirai terbuka linear, tanpa anticipation dan
+     tanpa akselerasi tambahan. Tetap berbasis waktu, bukan hitungan frame. */
   function easeOpen(t) {
-    return t * t * (3 - 2 * t);
+    return t;
   }
 
   function easeInOut(t) {
@@ -128,8 +133,10 @@
     p = progress;
 
     /* Di akhir animasi seluruh kain benar-benar keluar frame, bukan cuma
-       mengumpul di tepi. */
-    var exit = clamp((p - 0.62) / 0.38, 0, 1) * vw * 0.78;
+       mengumpul di tepi. Keluar frame mengikuti satu kecepatan linear yang
+       sama dengan bukaan, tanpa lonjakan di awal/akhir. */
+    var ep = clamp((p - 0.62) / 0.38, 0, 1);
+    var exit = ep * vw * 0.78;
     /* Tepi kain paling dalam di bagian atas: batas tempat rangkaian bunga
        menempel. Kiri memakai tepi kanan terjauh, kanan memakai tepi kiri
        terdekat. */
@@ -148,9 +155,14 @@
 
       var dx = el._side * (el._mx * se * 0.42 + exit);
       var sc = 1 - 0.36 * se;
-      el.style.setProperty("--dx", dx.toFixed(2) + "px");
-      el.style.setProperty("--ct-comp", se.toFixed(3));
-      el.style.setProperty("--sc", sc.toFixed(3));
+      var ty = se * (3 + 5 * el._lift);
+      var sk = el._side * bend;
+
+      /* Satu penulisan transform per lipatan: tidak ada variabel CSS yang
+         diubah berulang kali, jadi style recalc per frame lebih ringan. */
+      el.style.transform = "translate3d(" + dx.toFixed(2) + "px," +
+        ty.toFixed(2) + "px,0) skewY(" + sk.toFixed(2) + "deg) scaleX(" +
+        sc.toFixed(3) + ")";
 
       if (el._panelIndex === 0) {
         var rEdge = el._off + el._wid * sc + dx;
@@ -159,59 +171,66 @@
         var lEdge = el._off + el._wid * (1 - sc) + dx;
         if (lEdge < panelEdge[1]) panelEdge[1] = lEdge;
       }
-      el.style.setProperty("--ty", (se * (3 + 5 * el._lift)).toFixed(2) + "px");
-      el.style.setProperty("--sk", (el._side * bend).toFixed(2) + "deg");
     }
 
-    /* Kilatan sekali per pembukaan, tepat saat p melewati 5%. Histeresis:
-       drag yang dibatalkan sebelum p 3% mengembalikan keadaan siaga. */
+    /* Tepi dalam kain: dipakai celah, garland, dan heksagon. */
+    var rightW = panels[1] ? panels[1]._w : vw * 0.504;
+    var edgeL = panelEdge[0];
+    var edgeR = panelEdge[1] + (vw - rightW);
+    lastGap = Math.max(0, edgeR - edgeL);
+
+    /* Pink sudah terlihat melalui celah sejak 5%. Histeresis: drag yang
+       dibatalkan sebelum p 3% mengembalikan keadaan siaga. */
     if (!lightTriggered && p > 0.05) {
       lightTriggered = true;
-      lightHold = 2;
       if (backdrop) backdrop.style.opacity = "0";
-      if (mono) mono.style.opacity = "0";
-    } else if (lightTriggered && phase === "drag" && p < 0.03) {
+      if (stageLight) {
+        stageLight.style.transition = "none";
+        stageLight.style.opacity = "0.88";
+      }
+    } else if (lightTriggered && !opening && p < 0.03) {
       lightTriggered = false;
-      lightHold = 0;
       if (backdrop) backdrop.style.opacity = "1";
       if (mono) mono.style.opacity = "1";
+      if (stageLight) {
+        stageLight.style.transition = "none";
+        stageLight.style.opacity = "0";
+        stageLight.classList.remove("is-flash");
+      }
     }
 
-    /* Lubang cahaya tidak pernah lebih lebar dari celah kain. Dua frame
-       pertama ditahan di puncak (--light-hold). */
-    var gapL = Math.max(0, vw / 2 - panelEdge[0]);
-    var gapR = Math.max(0, panelEdge[1] - vw / 2);
-    var gap = (gapL + gapR) / 2;
-    if (lightTriggered && lightHold > 0) {
-      lightHold--;
-      gap = 0;
-    }
-    var lightFade = lightTriggered
-      ? (1 - clamp((p - 0.7) / 0.12, 0, 1)).toFixed(3)
-      : "0";
-    if (lightL) lightL.style.transform = "translate3d(" + (-gap).toFixed(2) + "px,0,0)";
-    if (lightR) lightR.style.transform = "translate3d(" + gap.toFixed(2) + "px,0,0)";
-    if (stageLight) stageLight.style.opacity = lightFade;
+    /* Cahaya diam di belakang kain — tidak ada transform per frame. Yang
+       berubah hanyalah celah tirai yang membuatnya terlihat sedikit demi
+       sedikit; kilat dan wipe dijadwalkan terpisah. */
 
-    /* Heksagon terbelah bersih di sumbu tengah (maks 24 px), lalu dibuang
-       di puncak cahaya — bukan memudar sampai tengah jalan. */
-    var split = 24 * clamp(p / 0.05, 0, 1);
-    if (shellL) shellL.style.transform = "translate3d(" + (-split).toFixed(2) + "px,0,0)";
-    if (shellR) shellR.style.transform = "translate3d(" + split.toFixed(2) + "px,0,0)";
+    /* Heksagon tidak dibuang: dua belahnya ikut tepi dalam panel masing-
+       masing, seperti garland. Jahitan 12 px tetap ada di awal bukaan. */
+    var split = 12 * clamp(p / 0.05, 0, 1);
+    var monoL = edgeL - vw / 2 - split;
+    var monoR = edgeR - vw / 2 + split;
+    if (shellL) shellL.style.transform = "translate3d(" + monoL.toFixed(2) + "px,0,0)";
+    if (shellR) shellR.style.transform = "translate3d(" + monoR.toFixed(2) + "px,0,0)";
     if (textL) textL.style.transform =
-      "translate(calc(-50% - " + split.toFixed(2) + "px), -50%) translateY(-0.05em)";
+      "translate(calc(-50% + " + monoL.toFixed(2) + "px), -50%) translateY(-0.05em)";
     if (textR) textR.style.transform =
-      "translate(calc(-50% + " + split.toFixed(2) + "px), -50%) translateY(-0.05em)";
+      "translate(calc(-50% + " + monoR.toFixed(2) + "px), -50%) translateY(-0.05em)";
+    if (mono) {
+      mono.style.opacity = "1";
+      mono.style.setProperty("--mono-glow",
+        (0.38 * (1 - clamp(p / 0.6, 0, 1))).toFixed(3));
+    }
 
     var panelOut = 1 - clamp((p - 0.9) / 0.1, 0, 1);
     for (var j = 0; j < panels.length; j++) {
       var pd = panels[j];
       pd.style.opacity = panelOut.toFixed(3);
-      var innerEdge = j === 0 ? panelEdge[0] : panelEdge[1];
-      var baseEdge = j === 0 ? pd._w : vw - pd._w;
+      /* panelEdge disimpan dalam koordinat lokal panel. Untuk panel kanan
+         ditambah posisi panelnya supaya ujung garland benar-benar menempel
+         pada tepi kain (sebelumnya separuh garland ikut ke kiri). */
+      var innerEdge = j === 0 ? edgeL : edgeR;
       if (pd._garland) {
         pd._garland.style.transform =
-          "translate3d(" + (innerEdge - baseEdge).toFixed(2) + "px,0,0)";
+          "translate3d(" + (innerEdge - vw / 2).toFixed(2) + "px,0,0)";
         pd._garland.style.opacity =
           (0.8 * (1 - clamp((p - 0.55) / 0.35, 0, 1))).toFixed(3);
       }
@@ -219,11 +238,6 @@
         pd._footlight.style.opacity =
           (0.6 * (1 - clamp((p - 0.35) / 0.5, 0, 1))).toFixed(3);
       }
-    }
-
-    if (!focusMoved && p >= 0.82) {
-      focusMoved = true;
-      focusOpenButton();
     }
   }
 
@@ -253,16 +267,61 @@
     if (host) host.innerHTML = "";
   }
 
+  /* ---------- Kilat + welcome mengikuti progres bukaan ----------
+     Kilat dipasang saat celah masih kecil (14%). Pink mulai surut di 40%,
+     dan welcome baru wipe-in tepat saat tirai berada di tengah (50%).
+     Semua dipicu dari progress, bukan timer, supaya sinkron dengan kain. */
+  function maybeBurst(progress) {
+    if (burstTriggered || progress < BURST_AT) return;
+    burstTriggered = true;
+
+    if (stageLight) {
+      /* Commit dulu nilai pink dari frame drag (bisa terjadi di task yang
+         sama dengan pelepasan) supaya transisi kilat/surut punya titik awal. */
+      void stageLight.offsetWidth;
+      stageLight.style.setProperty("--gap", Math.max(0, lastGap).toFixed(0) + "px");
+      stageLight.style.transition = "opacity 0.24s ease";
+      stageLight.style.opacity = "1";
+      stageLight.classList.remove("is-flash");
+      void stageLight.offsetWidth;
+      stageLight.classList.add("is-flash");
+    }
+  }
+
+  function maybeFadeLight(progress) {
+    if (fadeStarted || progress < LIGHT_FADE_AT) return;
+    fadeStarted = true;
+    if (stageLight) {
+      /* Kilat dan surut bisa jatuh di frame yang sama (drag dilepas di atas
+         40%). Commit transisi dulu supaya pink benar-benar memudar, bukan
+         langsung lompat ke 0. */
+      stageLight.style.transition = "opacity 0.5s ease";
+      void stageLight.offsetWidth;
+      stageLight.style.opacity = "0";
+    }
+  }
+
+  function maybeWelcome(progress) {
+    if (welcomeTriggered || progress < WELCOME_AT) return;
+    welcomeTriggered = true;
+    revealWelcome();
+  }
+
   /* ---------- Buka tirai ---------- */
   function openCurtain() {
     if (phase === "open" || phase === "anim") return;
 
     cancelRaf();
+    if (wipeTimer) {
+      clearTimeout(wipeTimer);
+      wipeTimer = 0;
+    }
     closing = false;
+    opening = true;
     phase = "anim";
     curtain.classList.add("is-live", "is-moving");
     curtain.classList.remove("is-idle");
-    document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim");
+    document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim", "curtain-ambient-off");
 
     // Ranting sakura bingkai sampul ikut mekar saat tirai tersingkap.
     try {
@@ -277,24 +336,22 @@
 
     if (reduce()) {
       curtain.classList.add("is-leaving");
-      window.setTimeout(finishOpen, 320);
+      openTimer = window.setTimeout(finishOpen, 320);
       return;
     }
 
-    // Anticipation 0,2 s: kain tertarik sedikit ke tengah.
-    curtain.classList.add("is-anticipating");
-    openTimer = window.setTimeout(function () {
-      openTimer = 0;
-      if (phase !== "anim") return;
-      curtain.classList.remove("is-anticipating");
-      startOpening();
-    }, 200);
+    // Satu kecepatan statis: langsung buka, tanpa anticipation.
+    startOpening();
 
     function startOpening() {
       var from = p;
       var started = 0;
-      var duration = ctDuration * (1 - openBoost);
-      openBoost = 0;
+      var duration = ctDuration * (1 - from);
+
+      /* Jika drag sudah melewati titik tertentu, efek masuk seketika. */
+      maybeBurst(from);
+      maybeFadeLight(from);
+      maybeWelcome(from);
 
       function step(now) {
         if (!started) started = now;
@@ -306,11 +363,17 @@
            masa tunggu dengan sisa lipatan masih terlihat di tepi layar. */
         if (raw >= 0.995 || t >= 1) {
           render(1);
+          maybeBurst(1);
+          maybeFadeLight(1);
+          maybeWelcome(1);
           finishOpen();
           return;
         }
 
         render(raw);
+        maybeBurst(raw);
+        maybeFadeLight(raw);
+        maybeWelcome(raw);
         raf = requestAnimationFrame(step);
       }
 
@@ -319,6 +382,9 @@
   }
 
   function finishOpen() {
+    if (phase === "open") return;
+    opening = false;
+    closing = false;
     phase = "open";
     cancelRaf();
     render(1);
@@ -335,26 +401,73 @@
       hideTimer = 0;
       curtain.classList.add("is-leaving");
       curtain.hidden = true;
-      curtain.classList.remove("is-live", "is-moving", "is-anticipating");
+      curtain.classList.remove("is-live", "is-moving");
       Array.prototype.forEach.call(
         document.querySelectorAll("#cover .cover-frame .floral, #cover > .floral"),
         function (el) { el.classList.add("in"); }
       );
-      /* Tirai sudah keluar frame: bunga sakura mulai jatuh. Cahaya masih
-        penuh dan akan menemani jeda sebelum welcome muncul. */
+      /* Tirai sudah keluar frame: bunga sakura mulai jatuh. Welcome sudah
+        berjalan di belakang kain sejak bukaan mencapai tengah. */
       spawnSakura();
     }, reduce() ? 0 : 460);
 
-    /* Tidak ada jeda tunggu: welcome sudah berada di balik cahaya sejak
-       p 5%. Cahaya surut bersama celah dan habis di render(1). */
-    if (stageLight) stageLight.style.opacity = "0";
+    /* Kilat sudah dipasang di celah; di sini hanya jaga-jaga. */
     doneTimer = window.setTimeout(function () {
       doneTimer = 0;
       document.body.classList.add("curtain-done");
-      document.body.classList.remove("curtain-reveal", "curtain-text");
+      document.body.classList.remove("curtain-reveal", "curtain-text", "curtain-ambient-off");
     }, reduce() ? 0 : 60);
 
+    if (reduce()) {
+      revealWelcome();
+    } else {
+      /* Jika tab tersembunyi saat animasi, jalankan sisa efek sekarang. */
+      maybeBurst(1);
+      maybeFadeLight(1);
+      maybeWelcome(1);
+    }
+  }
+
+  /* Cahaya pink surut sambil welcome wipe-in dari tengah. */
+  function revealWelcome() {
+    if (document.body.classList.contains("welcome-in")) return;
+    document.body.classList.add("welcome-in");
+
+    var content = document.querySelector("#cover .cover-content");
+    if (!reduce() && content) {
+      document.body.classList.add("welcome-play");
+      content.addEventListener("animationend", onWipeEnd);
+      /* Fallback kalau wipe dibatalkan (misal tombol ditekan) sehingga
+         animationend tidak pernah firing. */
+      wipeTimer = window.setTimeout(function () {
+        wipeTimer = 0;
+        document.body.classList.remove("welcome-play");
+      }, 1650);
+    }
+
+    if (stageLight) {
+      if (reduce()) {
+        stageLight.style.transition = "none";
+        stageLight.style.opacity = "0";
+      } else {
+        stageLight.style.transition = "opacity 0.5s ease";
+        stageLight.style.opacity = "0";
+      }
+    }
     focusOpenButton();
+  }
+
+  function onWipeEnd(e) {
+    if (e.animationName !== "typeReveal") return;
+    var items = document.querySelectorAll("#cover .cover-content > *");
+    if (items.length && e.target !== items[items.length - 1]) return;
+    var content = e.currentTarget;
+    content.removeEventListener("animationend", onWipeEnd);
+    if (wipeTimer) {
+      clearTimeout(wipeTimer);
+      wipeTimer = 0;
+    }
+    document.body.classList.remove("welcome-play");
   }
 
   function focusOpenButton() {
@@ -368,19 +481,33 @@
   /* ---------- Tutup / kembalikan tirai ---------- */
   function closeCurtain(instant) {
     cancelRaf();
+    if (wipeTimer) {
+      clearTimeout(wipeTimer);
+      wipeTimer = 0;
+    }
+    opening = false;
     var wasHidden = curtain.hidden;
     curtain.hidden = false;
     lightTriggered = false;
-    lightHold = 0;
-    focusMoved = false;
-    if (stageLight) stageLight.style.opacity = "0";
+    burstTriggered = false;
+    fadeStarted = false;
+    welcomeTriggered = false;
+    lastGap = 0;
+    if (stageLight) {
+      stageLight.style.transition = "none";
+      stageLight.style.opacity = "0";
+      stageLight.classList.remove("is-flash");
+      stageLight.style.removeProperty("--gap");
+    }
     if (backdrop) backdrop.style.opacity = "1";
     if (mono) mono.style.opacity = "1";
     curtain.removeAttribute("aria-hidden");
     curtain.style.pointerEvents = "";
-    curtain.classList.remove("is-leaving", "is-moving", "is-live", "is-anticipating");
+    stage.setAttribute("tabindex", "0");
+    curtain.classList.remove("is-leaving", "is-moving", "is-live");
     document.body.classList.remove(
-      "curtain-reveal", "curtain-text", "curtain-done", "env-entered", "curtain-anim"
+      "curtain-reveal", "curtain-text", "curtain-done", "welcome-in", "welcome-play",
+      "env-entered", "curtain-anim", "curtain-ambient-off"
     );
     if (wasHidden) measure(true);
 
@@ -459,7 +586,7 @@
 
     if (!dragged && Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) {
       dragged = true;
-      document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim");
+      document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim", "curtain-ambient-off");
     }
     if (!dragged) return;
 
@@ -484,7 +611,6 @@
     }
 
     if (p >= 0.4 || velocity > 0.55) {
-      openBoost = clamp((velocity - 0.55) / 2, 0, 0.22);
       openCurtain();
     } else {
       springBack();
@@ -492,6 +618,7 @@
   }
 
   function springBack() {
+    opening = false;
     phase = "anim";
     var from = p;
     var started = 0;
@@ -509,11 +636,22 @@
         raf = requestAnimationFrame(step);
       } else {
         render(0);
+        lightTriggered = false;
+        burstTriggered = false;
+        fadeStarted = false;
+        welcomeTriggered = false;
+        if (backdrop) backdrop.style.opacity = "1";
+        if (mono) mono.style.opacity = "1";
+        if (stageLight) {
+          stageLight.style.transition = "none";
+          stageLight.style.opacity = "0";
+          stageLight.classList.remove("is-flash");
+        }
+        closing = false;
         phase = "idle";
         curtain.classList.remove("is-moving", "is-live");
         curtain.classList.add("is-idle");
-        document.body.classList.remove("curtain-text", "curtain-reveal");
-            closing = false;
+        document.body.classList.remove("curtain-text", "curtain-reveal", "curtain-ambient-off");
       }
     }
     raf = requestAnimationFrame(step);
@@ -541,7 +679,7 @@
   window.addEventListener("resize", measure, { passive: true });
   document.addEventListener("visibilitychange", function () {
     document.body.classList.toggle("curtain-ambient-off", document.hidden);
-    if (document.hidden && phase === "anim") {
+    if (document.hidden && opening) {
       cancelRaf();
       render(1);
       finishOpen();
