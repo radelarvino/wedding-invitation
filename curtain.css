@@ -8,6 +8,9 @@
   --c-navy: var(--navy);
   --c-pink: var(--pink);
   --c-cream: var(--cream);
+  --ct-duration: 3.2s;
+  --light-span: 70%;
+  --light-hold: 2;
 
   --ct-deep: color-mix(in srgb, var(--c-navy) 96%, var(--c-pink));
   --ct-mid: color-mix(in srgb, var(--c-navy) 84%, var(--c-cream));
@@ -37,14 +40,14 @@
 
 #curtain.is-live .ct-pleat { animation: none; }
 
-/* Latar panggung: menutup welcome sampai tirai mulai tersingkap */
-.curtain__stage::before {
-  content: "";
+/* Latar panggung: menutup welcome sampai puncak cahaya. Elemen nyata supaya
+   opasitasnya bisa ditulis langsung tanpa variabel pada leluhur. */
+.curtain__backdrop {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: var(--bd-o, 1);
+  opacity: 1;
   background:
     radial-gradient(120% 90% at 50% 34%,
       color-mix(in srgb, var(--c-navy) 88%, var(--c-pink)) 0%,
@@ -67,50 +70,42 @@
   outline-offset: -6px;
 }
 
-/* Cahaya panggung: pink terang menyeluruh atas–bawah, penuh satu layar, dan
-   tetap mengisi halaman sampai tirai selesai keluar frame. Dipasang di luar
-   #curtain supaya tidak ikut hilang bersama kain. Warna diambil langsung dari
-   palet :root — var(--c-*) hanya berlaku di dalam #curtain. */
+/* Dua belahan cahaya. Di puncak keduanya mencakup --light-span (70%) lebar
+   layar, penuh tinggi. Keduanya bergeser mengikuti celah tirai memakai
+   transform saja; inti putih-hangat turunan --cream, tepi pink dari palet. */
 .stage-light {
+  --light-span: 70%;
   position: fixed;
   inset: 0;
-  z-index: 59;
+  z-index: 61;
   pointer-events: none;
-  opacity: var(--light-o, 0);
-  background:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--pink-3) 82%, var(--cream)) 0%,
-      color-mix(in srgb, var(--pink-2) 84%, var(--cream)) 20%,
-      color-mix(in srgb, var(--pink-2) 94%, var(--pink)) 50%,
-      color-mix(in srgb, var(--pink-2) 84%, var(--cream)) 80%,
-      color-mix(in srgb, var(--pink-3) 82%, var(--cream)) 100%);
-  transition: opacity 0.4s ease;
+  opacity: 0;
 }
 
-/* Cahaya pink masuk dari tengah ke kiri/kanan, tempo konstan dan simetris. */
-body.curtain-reveal .stage-light {
-  animation: lightWipe 3.4s linear both;
-  -webkit-clip-path: inset(0 50% 0 50%);
-  clip-path: inset(0 50% 0 50%);
-}
-
-@keyframes lightWipe {
-  from { -webkit-clip-path: inset(0 50% 0 50%); clip-path: inset(0 50% 0 50%); }
-  to   { -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); }
-}
-
-/* Kolom cahaya memanjang vertikal penuh layar, seperti pendar di welcome
-   page tetapi jauh lebih terang. */
-.stage-light::before {
-  content: "";
+.light-half {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(36% 100% at 50% 50%,
-    color-mix(in srgb, var(--pink-3) 92%, var(--cream)) 0%,
-    color-mix(in srgb, var(--pink-2) 72%, transparent) 48%,
-    transparent 78%);
-  opacity: 0.95;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--light-span) / 2);
+  will-change: transform;
+}
+
+.light-half--l {
+  left: calc((100% - var(--light-span)) / 2);
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--pink) 26%, transparent) 12%,
+    color-mix(in srgb, var(--cream) 72%, var(--pink)) 46%,
+    color-mix(in srgb, var(--cream) 94%, var(--pink)) 100%);
+}
+
+.light-half--r {
+  right: calc((100% - var(--light-span)) / 2);
+  background: linear-gradient(270deg,
+    transparent 0%,
+    color-mix(in srgb, var(--pink) 26%, transparent) 12%,
+    color-mix(in srgb, var(--cream) 72%, var(--pink)) 46%,
+    color-mix(in srgb, var(--cream) 94%, var(--pink)) 100%);
 }
 
 /* ---------- Panel tirai ---------- */
@@ -123,7 +118,7 @@ body.curtain-reveal .stage-light {
   pointer-events: none;
   /* Kain yang sudah berkumpul di tepi ikut memudar, sehingga tidak ada
      sisa garis/garis lipatan setelah tirai terbuka. */
-  opacity: var(--panel-o, 1);
+  opacity: 1;
 }
 
 .curtain__panel--l {
@@ -164,20 +159,19 @@ body.curtain-reveal .stage-light {
       color-mix(in srgb, var(--c-navy) 48%, transparent) 100%);
 }
 
-/* Tekstur beludru HD: noise 320 px + tenunan halus, statis (tanpa filter
-   yang dianimasikan), jadi tetap tajam di layar padat. */
+/* Tekstur beludru: tile WebP statis (386 byte) dengan blending normal.
+   Tidak ada filter atau mix-blend-mode yang berubah tiap frame. */
 .curtain__pleats::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  opacity: 0.13;
-  mix-blend-mode: soft-light;
+  opacity: 0.16;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("assets/curtain-velvet.webp"),
     repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px);
-  background-size: 320px 320px, 4px 4px;
+  background-size: 128px 128px, 4px 4px;
 }
 
 /* Satu helai kain utuh per lipatan. Kain tidak dipotong atau dihilangkan:
@@ -229,26 +223,8 @@ body.curtain-reveal .stage-light {
 .curtain__panel--l .ct-pleat { transform-origin: left top; }
 .curtain__panel--r .ct-pleat { transform-origin: right top; }
 
-/* Saat lipatan berkumpul, tepi kain bisa renggang beberapa piksel karena
-   masing-masing punya fase dan jitter sendiri. Kain tambahan di belakang
-   lipatan berikutnya menutup renggang itu supaya cahaya panggung tidak
-   bocor lewat kisi-kisi. Sisipan luar (dekat celah tengah) sengaja tidak
-   diberi kain tambahan agar celah tetap bersih. */
-.ct-pleat::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 30px;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--c-navy) 97%, var(--c-pink));
-}
-
-/* Selalu menjulur ke lipatan berikutnya (ke luar), sehingga tertutup oleh
-   kain lipatan itu sendiri dan tidak menutup gradasinya. */
-.ct-pleat:not(:last-child)::after { right: -30px; }
-
-#curtain.is-live .ct-pleat { will-change: transform; }
+/* Layer dipromosikan sejak siaga, bukan saat animasi mulai. */
+.ct-pleat { will-change: transform; }
 
 /* ---------- Rangkaian sakura di tepi atas tirai ----------
    Setiap panel membawa separuh rangkaian. Saat tertutup kedua separuh
@@ -267,7 +243,7 @@ body.curtain-reveal .stage-light {
   background-repeat: repeat-x;
   background-size: calc(100vw / 3) 100%;
   opacity: 0.8;
-  transform: scaleX(var(--gs, 1));
+  will-change: transform, opacity;
 }
 
 .curtain__panel--l .curtain__garland {
@@ -282,8 +258,6 @@ body.curtain-reveal .stage-light {
   transform-origin: right top;
 }
 
-#curtain.is-live .curtain__garland { will-change: transform; }
-
 /* ---------- Lampu lantai hangat di bawah tirai ----------
    Bukan pita pink, melainkan pantulan cahaya cream dari lantai seperti
    cahaya latar di halaman sambutan. Kedua panel membawa separuh pantulan
@@ -296,8 +270,7 @@ body.curtain-reveal .stage-light {
   z-index: 3;
   height: clamp(170px, 30vh, 360px);
   pointer-events: none;
-  opacity: calc(0.6 * var(--foot-o, 1));
-  mix-blend-mode: screen;
+  opacity: 0.6;
 }
 
 .curtain__panel--l .curtain__footlight {
@@ -347,14 +320,7 @@ body.curtain-reveal .stage-light {
     color-mix(in srgb, var(--c-cream) 30%, transparent) 50%,
     color-mix(in srgb, var(--c-cream) 16%, transparent) 58%,
     transparent 100%);
-  mix-blend-mode: screen;
-  animation: ctSheen 8.4s ease-in-out infinite;
-}
-
-@keyframes ctSheen {
-  0%, 62%   { transform: translateX(0); opacity: 0; }
-  68%       { opacity: 1; }
-  86%, 100% { transform: translateX(560%); opacity: 0; }
+  opacity: 0;
 }
 
 /* ---------- Monogram heksagonal: cangkangnya terbelah seperti telur ---------- */
@@ -367,10 +333,11 @@ body.curtain-reveal .stage-light {
   aspect-ratio: 1 / 1.08;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  opacity: var(--mono-o, 1);
-  transition: opacity 0.3s ease;
+  opacity: 1;
   animation: monoFloat 5.5s ease-in-out infinite;
 }
+
+body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
 
 @keyframes monoFloat {
   0%, 100% { translate: 0 0; }
@@ -429,27 +396,10 @@ body.curtain-reveal .stage-light {
 
 .mono-shell--l {
   clip-path: polygon(50% 0, 50% 100%, 4% 75%, 4% 25%);
-  transform: translateX(calc(-22px * var(--shell-o, 0))) rotate(calc(-7deg * var(--shell-o, 0)));
-  opacity: calc(1 - var(--shell-o, 0));
 }
 
 .mono-shell--r {
   clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%);
-  transform: translateX(calc(22px * var(--shell-o, 0))) rotate(calc(7deg * var(--shell-o, 0)));
-  opacity: calc(1 - var(--shell-o, 0));
-}
-
-/* Retakan tak beraturan di tengah cangkang, muncul saat heksagon membelah. */
-.mono-crack {
-  position: absolute;
-  left: 50%;
-  top: 2%;
-  bottom: 2%;
-  width: 7px;
-  translate: -50% 0;
-  pointer-events: none;
-  opacity: calc(var(--shell-o, 0) * 0.92);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 120' preserveAspectRatio='none'%3E%3Cpath d='M4 0 L2 11 L6 21 L2 33 L6 44 L2 56 L6 67 L2 79 L6 90 L2 102 L6 111 L4 120' stroke='%23f7b6ca' stroke-width='2.2' fill='none' stroke-linejoin='round'/%3E%3Cpath d='M2 33 L0 38 M6 67 L8 72 M2 79 L0 84' stroke='%23f0e4cc' stroke-width='1' fill='none'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 .mono-text {
@@ -470,16 +420,12 @@ body.curtain-reveal .stage-light {
 
 .mono-text--l {
   clip-path: inset(0 50% 0 0);
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--erase, 0%)), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 calc(100% - var(--erase, 0%)), transparent 100%);
-  transform: translate(-50%, -50%) translateY(-0.05em) translateX(calc(-16px * var(--shell-o, 0)));
+  transform: translate(-50%, -50%) translateY(-0.05em);
 }
 
 .mono-text--r {
   clip-path: inset(0 0 0 50%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 var(--erase, 0%));
-  mask-image: linear-gradient(90deg, transparent 0%, #000 var(--erase, 0%));
-  transform: translate(-50%, -50%) translateY(-0.05em) translateX(calc(16px * var(--shell-o, 0)));
+  transform: translate(-50%, -50%) translateY(-0.05em);
 }
 
 .mono-text i {
@@ -515,8 +461,6 @@ body.curtain-reveal .stage-light {
 }
 
 /* ---------- Keadaan gerak ---------- */
-#curtain.is-live .curtain__mono { opacity: var(--mono-o, 0); }
-
 #curtain.is-leaving {
   opacity: 0;
   transition: opacity 0.38s ease;
@@ -526,56 +470,10 @@ body.curtain-reveal .stage-light {
 #curtain.is-moving .curtain__sheen { animation: none; opacity: 0; }
 
 /* ---------- Halaman sambutan di belakang ----------
-   Konten ditahan sampai cahaya selesai memudar, lalu membuka dari tengah ke
-   kiri/kanan secara simetris (clip-path), disertai fade dan sedikit naik. */
-body.curtain-reveal #cover .cover-content {
-  opacity: 0;
-  -webkit-clip-path: inset(0 50% 0 50%);
-  clip-path: inset(0 50% 0 50%);
-  transform: translate3d(0, 14px, 0) scale(0.99);
-  transition:
-    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-body.curtain-reveal.curtain-text #cover .cover-content {
-  opacity: 1;
-  transform: none;
-  animation: coverCenterOut 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes coverCenterOut {
-  from { -webkit-clip-path: inset(0 50% 0 50%); clip-path: inset(0 50% 0 50%); }
-  to   { -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); }
-}
-
-body.curtain-reveal #cover .anim {
-  animation: ctTextIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Seluruh konten masuk bersamaan dalam satu gerak 0,4 detik. */
-.rv-word { display: inline-block; }
-
-body.curtain-text #cover .rv-word {
-  animation: rvWordIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes rvWordIn {
-  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.965); }
-  to   { opacity: 1; transform: none; }
-}
-
-/* Ranting bingkai ikut masuk bersama teks (memakai translate agar tidak
-   mengubah rotasi/posisi asli tiap ranting). */
-body.curtain-text #cover .cover-frame .floral,
-body.curtain-text #cover > .floral {
-  animation: floralReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes floralReveal {
-  from { opacity: 0; translate: 0 12px; }
-  to   { opacity: 1; translate: 0 0; }
-}
+   Welcome sudah ter-render penuh sejak siaga. Tidak ada animasi masuk
+   sendiri: yang "membuka dari tengah" adalah celah tirai dan lubang cahaya
+   yang sama-sama digerakkan oleh progres p. Animasi lama (.anim, .rv-word,
+   coverCenterOut) sengaja dihapus supaya tidak berjalan dobel. */
 
 /* Angin pada ranting bingkai: tangkai dan kuntum ikut melentur bersama,
    desain bunganya tidak diubah sama sekali. */
@@ -612,6 +510,13 @@ body.curtain-done #cover .cover-kicker .orn {
   transform: none !important;
 }
 
+/* Layer dilepas setelah sequence selesai. */
+body.curtain-done .ct-pleat,
+body.curtain-done .curtain__garland,
+body.curtain-done .light-half {
+  will-change: auto;
+}
+
 /* Lepas jeda animasi bingkai bunga sampul yang disiapkan untuk tirai lama. */
 @media (prefers-reduced-motion: no-preference) {
   html.js body.curtain-anim #cover .anim,
@@ -621,11 +526,6 @@ body.curtain-done #cover .cover-kicker .orn {
   html.js body.curtain-anim #cover .cover-names.ready .l {
     animation-play-state: running !important;
   }
-}
-
-@keyframes ctTextIn {
-  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.99); }
-  to   { opacity: 1; transform: none; }
 }
 
 /* ---------- Responsif ---------- */
@@ -643,7 +543,7 @@ body.curtain-done #cover .cover-kicker .orn {
 @media (max-width: 599px) {
   .curtain__mono { top: 44%; width: clamp(108px, 30vw, 150px); }
   .mono-text { font-size: clamp(1.4rem, 8vw, 2.2rem); }
-  .curtain__pleats::after { background-size: 200px 200px, 4px 4px; }
+  .curtain__pleats::after { background-size: 128px 128px, 4px 4px; }
   .curtain__footlight { height: clamp(150px, 28vh, 260px); }
 }
 

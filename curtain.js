@@ -14,8 +14,21 @@
   var panels = Array.prototype.slice.call(curtain.querySelectorAll(".curtain__panel"));
   var strips = Array.prototype.slice.call(curtain.querySelectorAll(".ct-pleat"));
   var stageLight = document.getElementById("stageLight");
+  var backdrop = curtain.querySelector(".curtain__backdrop");
+  var mono = curtain.querySelector(".curtain__mono");
+  var shellL = curtain.querySelector(".mono-shell--l");
+  var shellR = curtain.querySelector(".mono-shell--r");
+  var textL = curtain.querySelector(".mono-text--l");
+  var textR = curtain.querySelector(".mono-text--r");
+  var lightL = stageLight && stageLight.querySelector(".light-half--l");
+  var lightR = stageLight && stageLight.querySelector(".light-half--r");
   var reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = function () { return reduceQuery.matches; };
+
+  var ctDuration = 3200;   // dari token --ct-duration, dibaca sekali saat siaga
+  var lightTriggered = false;
+  var lightHold = 0;
+  var focusMoved = false;
 
   var vw = window.innerWidth;
   var vh = window.innerHeight;
@@ -24,10 +37,8 @@
   var openTimer = 0;
   var fadeTimer = 0;
   var hideTimer = 0;
-  var revealTimer = 0;
   var doneTimer = 0;
   var phase = "idle";     // idle | drag | anim | open
-  var textShown = false;
   var startX = 0;
   var startY = 0;
   var startP = 0;
@@ -42,9 +53,9 @@
   /* ---------- Utilitas ---------- */
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  /* Tempo konstan: kain bergerak dengan kecepatan tetap yang smooth. */
+  /* Mulai dan berakhir lembut, tetap berbasis waktu (bukan hitungan frame). */
   function easeOpen(t) {
-    return t;
+    return t * t * (3 - 2 * t);
   }
 
   function easeInOut(t) {
@@ -67,10 +78,6 @@
     if (hideTimer) {
       clearTimeout(hideTimer);
       hideTimer = 0;
-    }
-    if (revealTimer) {
-      clearTimeout(revealTimer);
-      revealTimer = 0;
     }
     if (doneTimer) {
       clearTimeout(doneTimer);
@@ -98,22 +105,18 @@
 
       list.forEach(function (el, i) {
         var off = el.offsetLeft + el.offsetWidth / 2;
+        // Panel kanan memakai urutan cermin dari kiri, jadi setiap frame
+        // kedua sisi benar-benar ekuivalen (termasuk lift/phase).
+        var seq = isLeft ? i : n - 1 - i;
         el._side = side;
         el._panelIndex = isLeft ? 0 : 1;
         el._off = el.offsetLeft;
         el._wid = el.offsetWidth;
-        // jarak lipatan ke tepi luar panel → semua kain berkumpul di tepi
         el._mx = isLeft ? off : Math.max(0, panelW - off);
-        // Stagger identik: dari tengah ke luar pada kedua panel, tanpa jeda
-        // tambahan, supaya kiri dan kanan bergerak bersamaan.
-        var step = 0.028 + (i % 3) * 0.004;
-        el._delay = (isLeft ? n - 1 - i : i) * step / 2.8;
+        el._delay = (n - 1 - seq) * 0.01;
         el._dur = 1;
-        // Lipatan dekat tepi dalam ditarik lebih kuat (tempat tangan orang
-        // memegang gorden); sedikit ketidakteraturan agar tidak kaku.
-        el._inner = isLeft ? i / (n - 1) : (n - 1 - i) / (n - 1);
-        el._jitter = ((i * 37) % 11) / 11;
-        el._lift = ((i * 17) % 7) / 7;
+        el._inner = seq / (n - 1);
+        el._lift = seq < 6 ? seq / 6 : (11 - seq) / 6;
       });
     });
 
@@ -138,20 +141,15 @@
       var local = d >= 0.999 ? 1 : (p - d) / (1 - d);
       local = clamp(local * (el._dur || 1), 0, 1);
 
-      /* Gerak linier dengan tempo tetap — tidak ada akselerasi mendadak. */
-      var se = local;
+      var se = easeOpen(local);
+      /* Kemiringan maksimal 3°, tanpa jitter: kiri dan kanan cermin. */
+      var bend = Math.min(3, 3 * Math.sin(Math.PI * Math.sqrt(local)) *
+        (0.62 + 0.55 * el._inner));
 
-      /* Tepi dalam (dekat tangan) miring paling kuat; kemiringan memuncak
-         awal tarikan lalu lurus lagi saat kain selesai dikumpulkan. */
-      var bend = 9 * Math.sin(Math.PI * Math.sqrt(local)) *
-        (0.62 + 0.55 * el._inner);
-
-      el.style.setProperty("--ct-comp", se.toFixed(3));
-      var dx = el._side * (el._mx * se * (0.42 + 0.06 * el._jitter) + exit);
-      el.style.setProperty("--dx", dx.toFixed(2) + "px");
-      /* Kain tetap solid: jangan gepeng, cukup sedikit mengumpul lalu
-         digeser keluar frame. */
+      var dx = el._side * (el._mx * se * 0.42 + exit);
       var sc = 1 - 0.36 * se;
+      el.style.setProperty("--dx", dx.toFixed(2) + "px");
+      el.style.setProperty("--ct-comp", se.toFixed(3));
       el.style.setProperty("--sc", sc.toFixed(3));
 
       if (el._panelIndex === 0) {
@@ -161,85 +159,72 @@
         var lEdge = el._off + el._wid * (1 - sc) + dx;
         if (lEdge < panelEdge[1]) panelEdge[1] = lEdge;
       }
-      el.style.setProperty("--ty",
-        (se * (3 + 5 * el._lift) + Math.sin(local * Math.PI * 3) * 1.6 * (1 - local)).toFixed(2) + "px");
+      el.style.setProperty("--ty", (se * (3 + 5 * el._lift)).toFixed(2) + "px");
       el.style.setProperty("--sk", (el._side * bend).toFixed(2) + "deg");
     }
 
-    // Rangkaian bunga mengikuti tepi dalam kain yang ditarik: sisi luar
-    // tetap di bingkai, sisi dalam menyusut bersama lipatan. Lampu lantai
-    // ikut meredup saat tirai membuka.
-    var footO = 1 - clamp((p - 0.35) / 0.5, 0, 1);
+    /* Kilatan sekali per pembukaan, tepat saat p melewati 5%. Histeresis:
+       drag yang dibatalkan sebelum p 3% mengembalikan keadaan siaga. */
+    if (!lightTriggered && p > 0.05) {
+      lightTriggered = true;
+      lightHold = 2;
+      if (backdrop) backdrop.style.opacity = "0";
+      if (mono) mono.style.opacity = "0";
+    } else if (lightTriggered && phase === "drag" && p < 0.03) {
+      lightTriggered = false;
+      lightHold = 0;
+      if (backdrop) backdrop.style.opacity = "1";
+      if (mono) mono.style.opacity = "1";
+    }
 
+    /* Lubang cahaya tidak pernah lebih lebar dari celah kain. Dua frame
+       pertama ditahan di puncak (--light-hold). */
+    var gapL = Math.max(0, vw / 2 - panelEdge[0]);
+    var gapR = Math.max(0, panelEdge[1] - vw / 2);
+    var gap = (gapL + gapR) / 2;
+    if (lightTriggered && lightHold > 0) {
+      lightHold--;
+      gap = 0;
+    }
+    var lightFade = lightTriggered
+      ? (1 - clamp((p - 0.7) / 0.12, 0, 1)).toFixed(3)
+      : "0";
+    if (lightL) lightL.style.transform = "translate3d(" + (-gap).toFixed(2) + "px,0,0)";
+    if (lightR) lightR.style.transform = "translate3d(" + gap.toFixed(2) + "px,0,0)";
+    if (stageLight) stageLight.style.opacity = lightFade;
+
+    /* Heksagon terbelah bersih di sumbu tengah (maks 24 px), lalu dibuang
+       di puncak cahaya — bukan memudar sampai tengah jalan. */
+    var split = 24 * clamp(p / 0.05, 0, 1);
+    if (shellL) shellL.style.transform = "translate3d(" + (-split).toFixed(2) + "px,0,0)";
+    if (shellR) shellR.style.transform = "translate3d(" + split.toFixed(2) + "px,0,0)";
+    if (textL) textL.style.transform =
+      "translate(calc(-50% - " + split.toFixed(2) + "px), -50%) translateY(-0.05em)";
+    if (textR) textR.style.transform =
+      "translate(calc(-50% + " + split.toFixed(2) + "px), -50%) translateY(-0.05em)";
+
+    var panelOut = 1 - clamp((p - 0.9) / 0.1, 0, 1);
     for (var j = 0; j < panels.length; j++) {
       var pd = panels[j];
-      var panelW = pd._w || vw * 0.504;
-      var gs = j === 0
-        ? clamp(panelEdge[0] / panelW, 0, 1)
-        : clamp((panelW - panelEdge[1]) / panelW, 0, 1);
-
+      pd.style.opacity = panelOut.toFixed(3);
+      var innerEdge = j === 0 ? panelEdge[0] : panelEdge[1];
+      var baseEdge = j === 0 ? pd._w : vw - pd._w;
       if (pd._garland) {
-        pd._garland.style.setProperty("--gs", gs.toFixed(3));
+        pd._garland.style.transform =
+          "translate3d(" + (innerEdge - baseEdge).toFixed(2) + "px,0,0)";
+        pd._garland.style.opacity =
+          (0.8 * (1 - clamp((p - 0.55) / 0.35, 0, 1))).toFixed(3);
       }
       if (pd._footlight) {
-        pd._footlight.style.setProperty("--foot-o", footO.toFixed(3));
+        pd._footlight.style.opacity =
+          (0.6 * (1 - clamp((p - 0.35) / 0.5, 0, 1))).toFixed(3);
       }
     }
 
-    var bd = 1 - clamp(p / 0.2, 0, 1);
-    /* Cahaya menyala penuh sejak celah pertama dan tetap memenuhi halaman
-      sampai tirai selesai keluar frame; pemudanya diatur finishOpen(). */
-    var lightIn = clamp(p / 0.06, 0, 1);
-    var panelOut = 1 - clamp((p - 0.9) / 0.1, 0, 1);
-    var shellOpen = clamp(p / 0.34, 0, 1);
-
-    curtain.style.setProperty("--panel-o", panelOut.toFixed(3));
-    curtain.style.setProperty("--bd-o", bd.toFixed(3));
-    curtain.style.setProperty("--shell-o", shellOpen.toFixed(3));
-    curtain.style.setProperty("--erase", (shellOpen * 100).toFixed(1) + "%");
-    curtain.style.setProperty("--mono-o", String(1 - clamp((p - 0.34) / 0.16, 0, 1)));
-    if (stageLight) stageLight.style.setProperty("--light-o", lightIn.toFixed(3));
-  }
-
-  /* ---------- Teks welcome dipecah per kata untuk shape-in bertahap ---------- */
-  function splitWords() {
-    var targets = document.querySelectorAll(
-      "#cover .cover-content .anim, #cover .guest-card label, " +
-      "#cover .guest-card .guest-name, #cover .btn-open, #cover .cover-foot"
-    );
-    var wi = 0;
-
-    Array.prototype.forEach.call(targets, function (el) {
-      if (!el || el.dataset.words === "1") return;
-      var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
-      var nodes = [];
-      var node;
-
-      while ((node = walker.nextNode())) {
-        if (node.nodeValue && node.nodeValue.trim()) nodes.push(node);
-      }
-
-      nodes.forEach(function (textNode) {
-        var parts = textNode.nodeValue.split(/(\s+)/);
-        var frag = document.createDocumentFragment();
-
-        parts.forEach(function (part) {
-          if (!part || /^\s+$/.test(part)) {
-            if (part) frag.appendChild(document.createTextNode(part));
-            return;
-          }
-          var word = document.createElement("span");
-          word.className = "rv-word";
-          word.style.setProperty("--wi", String(wi++));
-          word.textContent = part;
-          frag.appendChild(word);
-        });
-
-        textNode.parentNode.replaceChild(frag, textNode);
-      });
-
-      el.dataset.words = "1";
-    });
+    if (!focusMoved && p >= 0.82) {
+      focusMoved = true;
+      focusOpenButton();
+    }
   }
 
   /* ---------- Bunga sakura jatuh (dipicu setelah tirai selesai) ---------- */
@@ -292,7 +277,6 @@
 
     if (reduce()) {
       curtain.classList.add("is-leaving");
-      document.body.classList.add("curtain-text");
       window.setTimeout(finishOpen, 320);
       return;
     }
@@ -309,7 +293,7 @@
     function startOpening() {
       var from = p;
       var started = 0;
-      var duration = 3600 * (1 - openBoost);
+      var duration = ctDuration * (1 - openBoost);
       openBoost = 0;
 
       function step(now) {
@@ -361,20 +345,14 @@
       spawnSakura();
     }, reduce() ? 0 : 460);
 
-    /* Jeda 1 detik dengan halaman penuh cahaya, baru welcome shape-in. */
-    revealTimer = window.setTimeout(function () {
-      revealTimer = 0;
-      textShown = true;
-      document.body.classList.add("curtain-text");
-
-      doneTimer = window.setTimeout(function () {
-        doneTimer = 0;
-        document.body.classList.add("curtain-done");
-        document.body.classList.remove("curtain-reveal", "curtain-text");
-        /* Cahaya memudar tepat setelah gerak masuk 0,4 detik selesai. */
-        if (stageLight) stageLight.style.setProperty("--light-o", "0");
-      }, reduce() ? 0 : 400);
-    }, reduce() ? 0 : 1000);
+    /* Tidak ada jeda tunggu: welcome sudah berada di balik cahaya sejak
+       p 5%. Cahaya surut bersama celah dan habis di render(1). */
+    if (stageLight) stageLight.style.opacity = "0";
+    doneTimer = window.setTimeout(function () {
+      doneTimer = 0;
+      document.body.classList.add("curtain-done");
+      document.body.classList.remove("curtain-reveal", "curtain-text");
+    }, reduce() ? 0 : 60);
 
     focusOpenButton();
   }
@@ -392,7 +370,12 @@
     cancelRaf();
     var wasHidden = curtain.hidden;
     curtain.hidden = false;
-    if (stageLight) stageLight.style.setProperty("--light-o", "0");
+    lightTriggered = false;
+    lightHold = 0;
+    focusMoved = false;
+    if (stageLight) stageLight.style.opacity = "0";
+    if (backdrop) backdrop.style.opacity = "1";
+    if (mono) mono.style.opacity = "1";
     curtain.removeAttribute("aria-hidden");
     curtain.style.pointerEvents = "";
     curtain.classList.remove("is-leaving", "is-moving", "is-live", "is-anticipating");
@@ -401,7 +384,6 @@
     );
     if (wasHidden) measure(true);
 
-    textShown = false;
     clearSakura();
 
     Array.prototype.forEach.call(
@@ -531,15 +513,15 @@
         curtain.classList.remove("is-moving", "is-live");
         curtain.classList.add("is-idle");
         document.body.classList.remove("curtain-text", "curtain-reveal");
-        textShown = false;
-        closing = false;
+            closing = false;
       }
     }
     raf = requestAnimationFrame(step);
   }
 
   /* ---------- Pasang semua ---------- */
-  splitWords();
+  var token = parseFloat(getComputedStyle(curtain).getPropertyValue("--ct-duration"));
+  if (token > 0) ctDuration = token * 1000;
   measure();
 
   curtain.classList.add("is-idle");
@@ -557,6 +539,14 @@
   });
 
   window.addEventListener("resize", measure, { passive: true });
+  document.addEventListener("visibilitychange", function () {
+    document.body.classList.toggle("curtain-ambient-off", document.hidden);
+    if (document.hidden && phase === "anim") {
+      cancelRaf();
+      render(1);
+      finishOpen();
+    }
+  });
   reduceQuery.addEventListener("change", function () {
     if (reduce() && phase === "idle") {
       curtain.classList.remove("is-moving");

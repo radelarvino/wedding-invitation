@@ -30,7 +30,7 @@
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
 <link rel="stylesheet" href="style.css?v=50">
-<link rel="stylesheet" href="curtain.css?v=12">
+<link rel="stylesheet" href="curtain.css?v=14">
 </head>
 <body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -98,6 +98,7 @@
 <!-- Tirai panggung pembuka -->
 <div id="curtain" class="curtain" role="dialog" aria-modal="true" aria-label="Tirai undangan pernikahan Ramiz dan Denayu">
   <div class="curtain__stage" tabindex="0" role="button" aria-label="Buka tirai undangan">
+    <span class="curtain__backdrop" aria-hidden="true"></span>
     <div class="curtain__panel curtain__panel--l" aria-hidden="true">
       <div class="curtain__pleats">
         <span class="ct-pleat" style="--i:0;--w:10.5"></span>
@@ -119,18 +120,18 @@
 
     <div class="curtain__panel curtain__panel--r" aria-hidden="true">
       <div class="curtain__pleats">
-        <span class="ct-pleat" style="--i:0;--w:10.5"></span>
-        <span class="ct-pleat" style="--i:1;--w:8"></span>
-        <span class="ct-pleat" style="--i:2;--w:9.5"></span>
+        <span class="ct-pleat" style="--i:0;--w:4"></span>
+        <span class="ct-pleat" style="--i:1;--w:7"></span>
+        <span class="ct-pleat" style="--i:2;--w:10"></span>
         <span class="ct-pleat" style="--i:3;--w:7.5"></span>
-        <span class="ct-pleat" style="--i:4;--w:10"></span>
-        <span class="ct-pleat" style="--i:5;--w:8"></span>
-        <span class="ct-pleat" style="--i:6;--w:9.5"></span>
-        <span class="ct-pleat" style="--i:7;--w:8.5"></span>
+        <span class="ct-pleat" style="--i:4;--w:8.5"></span>
+        <span class="ct-pleat" style="--i:5;--w:9.5"></span>
+        <span class="ct-pleat" style="--i:6;--w:8"></span>
+        <span class="ct-pleat" style="--i:7;--w:10"></span>
         <span class="ct-pleat" style="--i:8;--w:7.5"></span>
-        <span class="ct-pleat" style="--i:9;--w:10"></span>
-        <span class="ct-pleat" style="--i:10;--w:7"></span>
-        <span class="ct-pleat" style="--i:11;--w:4"></span>
+        <span class="ct-pleat" style="--i:9;--w:9.5"></span>
+        <span class="ct-pleat" style="--i:10;--w:8"></span>
+        <span class="ct-pleat" style="--i:11;--w:10.5"></span>
       </div>
       <span class="curtain__garland" aria-hidden="true"></span>
       <span class="curtain__footlight" aria-hidden="true"></span>
@@ -142,14 +143,16 @@
       <span class="mono-hex">
         <span class="mono-shell mono-shell--l"></span>
         <span class="mono-shell mono-shell--r"></span>
-        <span class="mono-crack"></span>
       </span>
       <span class="mono-text mono-text--l">R <i>&amp;</i> D</span>
       <span class="mono-text mono-text--r">R <i>&amp;</i> D</span>
     </div>
   </div>
 </div>
-<div class="stage-light" id="stageLight" aria-hidden="true"></div>
+<div class="stage-light" id="stageLight" aria-hidden="true">
+  <span class="light-half light-half--l"></span>
+  <span class="light-half light-half--r"></span>
+</div>
 <div class="sakura-fall" id="sakuraFall" aria-hidden="true"></div>
 <noscript><style>#curtain{display:none}</style></noscript>
 
@@ -448,6 +451,6 @@
 
 <script src="config.js"></script>
 <script src="script.js?v=37"></script>
-<script src="curtain.js?v=8"></script>
+<script src="curtain.js?v=11"></script>
 </body>
 </html>
