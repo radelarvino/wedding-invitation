@@ -557,6 +557,14 @@ body.curtain-anim #cover .floral.run .fl-in img {
    elemen diketik dari tengah ke kiri/kanan: clip-path inset menyempit lalu
    membuka, berurutan mengikuti --i. Tiap elemen punya layer sendiri sehingga
    tidak ada satu clip besar yang menggesel seluruh halaman. */
+/* Sembunyikan konten sejak tirai mulai bergerak sampai reveal dimulai.
+   Tanpa ini elemen .anim yang sudah selesai terlihat lebih dulu lewat
+   celah, lalu tersentak ke opacity 0 saat welcome masuk (kedip 1x). */
+body.curtain-anim:not(.welcome-in) #cover .cover-content {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 body.curtain-done:not(.welcome-in) #cover .cover-content {
   opacity: 0;
   transform: scale(0.92);
@@ -580,7 +588,8 @@ body.welcome-in #cover .cover-content > * {
 /* Ketikan dari tengah ke kiri/kanan. Stagger diperlebar (100 ms) sehingga
    maksimal ~6 elemen aktif bersamaan, bukan 8 — lebih sedikit paint/frame. */
 body.welcome-play #cover .cover-content > * {
-  animation: typeReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  opacity: 0;
+  animation: typeReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--i, 0) * 100ms);
   will-change: clip-path, opacity;
 }
