@@ -328,7 +328,7 @@ function renderContent() {
        tiap kartu yang berputar sendiri-sendiri. */
     evEl.innerHTML = `<div class="ev-pages">${evs.map((e, i) => `<article class="evc card reveal" style="--d:${i * 120}ms">
       <div class="evp" style="--ei:${i}">
-        ${e.photo ? `<img src="${esc(e.photo)}" alt="${esc(e.name)}" loading="lazy">` : `<div class="evp-fallback"><span class="evp-mono">${esc(a.nick.charAt(0))}<i>&amp;</i>${esc(b.nick.charAt(0))}</span><span class="evp-name">${esc(e.name)}</span></div>`}
+        ${e.photo ? `<img src="${esc(e.photo)}" alt="${esc(e.name)}" loading="lazy" decoding="async" width="1200" height="1600" style="--photo-pos:${esc(e.photoPos || '50% 30%')}">` : `<div class="evp-fallback"><span class="evp-mono">${esc(a.nick.charAt(0))}<i>&amp;</i>${esc(b.nick.charAt(0))}</span><span class="evp-name">${esc(e.name)}</span></div>`}
       </div>
       <div class="evb">
         <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
