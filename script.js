@@ -2219,7 +2219,7 @@ function initFloral() {
 
 
 /* ====== 12c. HUJAN BUNGA SAKURA ======
-   Satu sprite dari assets/sakura-bloom.svg — bentuknya sama dengan bunga
+   Satu sprite dari assets/img/bunga-satu.webp?v=2 — bentuknya sama dengan bunga
    yang dipakai di bagian Mempelai. Tiap bunga turun sendiri-sendiri dengan
    jeda, pelan, dan lembut; tidak ada kelompok yang jatuh bersamaan.
    Kanvas tetap ringan karena hanya satu gambar yang digambar berulang. */
@@ -2249,7 +2249,7 @@ function initPetals() {
 
   /* Satu bunga digambar ke kanvas kecil supaya SVG tidak diraster ulang
      setiap frame. 96 px cukup tajam untuk ukuran tampil maksimal ~46 px. */
-  const ART = "assets/sakura-bloom.svg";
+  const ART = "assets/img/bunga-satu.webp?v=2";
   const SPRITE_PX = 96;
   const makeSprite = img => {
     const s = document.createElement("canvas");

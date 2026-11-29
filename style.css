@@ -4684,7 +4684,7 @@ main > section.s-closing {
   z-index: 2;
 }
 
-/* ---------- Kuntum sakura dari assets/sakura-corner.png ----------
+/* ---------- Kuntum sakura dari assets/img/bunga-satu.webp?v=2 ----------
    Hanya bunga (tanpa tangkai) pada bingkai foto mempelai, kartu Akad Nikah,
    kartu Resepsi, sudut section acara, dan penutup. */
 .floral.flower {
@@ -9233,7 +9233,7 @@ main > section {
   position: absolute;
   inset: 0;
   background:
-    url("assets/sakura-flowers.svg?v=19") center / 165% no-repeat,
+    url("assets/img/bunga-kluster.webp?v=2") center / 165% no-repeat,
     radial-gradient(70% 46% at 50% 102%, rgba(234, 131, 167, 0.14), transparent 70%);
   opacity: 0.11;
 }
@@ -9357,7 +9357,7 @@ main > section {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("assets/sakura-flowers.svg?v=19") center top / 94% auto no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=2") center top / 94% auto no-repeat;
   opacity: 0.15;
 }
 
@@ -9365,7 +9365,7 @@ main > section {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("assets/sakura-flowers.svg?v=19") center bottom / 94% auto no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=2") center bottom / 94% auto no-repeat;
   opacity: 0.18;
 }
 
@@ -9771,7 +9771,7 @@ main > section {
   position: absolute;
   width: clamp(150px, 23vw, 330px);
   aspect-ratio: 820 / 210;
-  background: url("assets/sakura-flowers.svg?v=19") center / contain no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=2") center / contain no-repeat;
   opacity: 0.28;
   filter: drop-shadow(0 0 20px rgba(234, 131, 167, 0.18));
 }
@@ -10928,7 +10928,7 @@ html.js #cerita .jr-item.is-in,
   position: absolute;
   inset: 0;
   background:
-    url("assets/sakura-flowers.svg?v=19") 50% 9% / 138% auto no-repeat,
+    url("assets/img/bunga-kluster.webp?v=2") 50% 9% / 138% auto no-repeat,
     radial-gradient(58% 32% at 50% 104%, rgba(234, 131, 167, 0.12), transparent 72%);
   opacity: 0.2;
   pointer-events: none;
@@ -12882,7 +12882,7 @@ body.open main {
     z-index: -1;
     width: clamp(150px, 23vw, 212px);
     aspect-ratio: 820 / 210;
-    background: url("assets/sakura-flowers.svg?v=19") center / contain no-repeat;
+    background: url("assets/img/bunga-kluster.webp?v=2") center / contain no-repeat;
     pointer-events: none;
     opacity: 0.18;
     filter: drop-shadow(0 0 16px rgba(234, 131, 167, 0.12));
@@ -14128,7 +14128,7 @@ body.open main {
   aspect-ratio: auto;
   transform: none;
   opacity: 0.5;
-  background: url("assets/sakura-branch-h.svg?v=21") repeat-x center bottom / auto 100%;
+  background: url("assets/img/bunga-kluster-h.webp?v=1") repeat-x center bottom / auto 100%;
   filter:
     saturate(1.02)
     drop-shadow(0 0 18px rgba(234, 131, 167, 0.14))
@@ -14473,7 +14473,7 @@ html.js #cerita .jr-item.lit .jr-num::after {
   aspect-ratio: auto;
   transform: none;
   opacity: 0.52;
-  background: url("assets/sakura-branch-h.svg?v=22") left bottom / calc(100% / 3) 100% repeat-x;
+  background: url("assets/img/bunga-kluster-h.webp?v=1") left bottom / calc(100% / 3) 100% repeat-x;
 }
 
 @media (max-width: 1023.98px) {

@@ -125,6 +125,11 @@
         el._off = el.offsetLeft;
         el._wid = el.offsetWidth;
         el._mx = isLeft ? off : Math.max(0, panelW - off);
+        /* Potongan gambar tirai: panel kiri separuh kiri, panel kanan
+           separuh kanan, mengikuti lipatan saat kain bergerak. */
+        el.style.backgroundSize = (panelW * 2).toFixed(1) + "px 100%";
+        el.style.backgroundPosition =
+          (-(isLeft ? el.offsetLeft : panelW + el.offsetLeft)).toFixed(1) + "px 0";
         el._delay = (n - 1 - seq) * 0.01;
         el._dur = 1;
         el._inner = seq / (n - 1);
@@ -269,11 +274,12 @@
   function spawnSakura() {
     var host = document.getElementById("sakuraFall");
     if (!host || reduce()) return;
-    var count = vw < 480 ? 9 : 14;
+    /* Sakura jatuh: ~20 desktop, ~12 HP, bergantian dua bentuk bunga. */
+    var count = vw < 600 ? 12 : 20;
 
     for (var i = 0; i < count; i++) {
       var bloom = document.createElement("span");
-      bloom.className = "sakura-petal";
+      bloom.className = "sakura-petal" + (i % 3 === 0 ? " sakura-petal--kluster" : "");
       bloom.style.left = (6 + Math.random() * 88).toFixed(2) + "%";
       bloom.style.setProperty("--dx", (Math.random() * 140 - 70).toFixed(0) + "px");
       bloom.style.setProperty("--rot", (Math.random() * 460 - 160).toFixed(0) + "deg");
@@ -684,6 +690,8 @@
   /* ---------- Pasang semua ---------- */
   var token = parseFloat(getComputedStyle(curtain).getPropertyValue("--ct-duration"));
   if (token > 0) ctDuration = token * 1000;
+  curtain.style.setProperty("--curtain-img", 'url("assets/img/tirai-cover.webp?v=16")');
+  curtain.classList.add("has-cover-image");
   measure();
 
   curtain.classList.add("is-idle");
