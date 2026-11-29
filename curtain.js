@@ -436,7 +436,7 @@
       wipeTimer = window.setTimeout(function () {
         wipeTimer = 0;
         document.body.classList.remove("welcome-play");
-      }, 1500);
+      }, 1650);
     }
 
     if (stageLight) {

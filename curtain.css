@@ -544,6 +544,14 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
 
 #curtain.is-moving .curtain__sheen { animation: none; opacity: 0; }
 
+/* Hentikan animasi latar yang tidak perlu saat rangkaian tirai berjalan,
+   supaya frame budget dipakai penuh untuk kain + cahaya + welcome. */
+body.curtain-anim #slides img,
+body.curtain-anim #cover .floral.run .fl-in svg,
+body.curtain-anim #cover .floral.run .fl-in img {
+  animation-play-state: paused;
+}
+
 /* ---------- Halaman sambutan di belakang ----------
    Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, tiap
    elemen diketik dari tengah ke kiri/kanan: clip-path inset menyempit lalu
@@ -569,23 +577,23 @@ body.welcome-in #cover .cover-content > * {
   opacity: 1;
 }
 
+/* Ketikan dari tengah ke kiri/kanan. Stagger diperlebar (100 ms) sehingga
+   maksimal ~6 elemen aktif bersamaan, bukan 8 — lebih sedikit paint/frame. */
 body.welcome-play #cover .cover-content > * {
-  animation: typeReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(var(--i, 0) * 85ms);
-  will-change: clip-path, transform, opacity;
+  animation: typeReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 100ms);
+  will-change: clip-path, opacity;
 }
 
 @keyframes typeReveal {
   0% {
     opacity: 0;
-    transform: translateY(8px) scaleY(0.94);
     -webkit-clip-path: inset(0 50% 0 50%);
     clip-path: inset(0 50% 0 50%);
   }
-  35% { opacity: 1; }
+  32% { opacity: 1; }
   100% {
     opacity: 1;
-    transform: none;
     -webkit-clip-path: inset(0 0 0 0);
     clip-path: inset(0 0 0 0);
   }
@@ -596,8 +604,6 @@ body.welcome-play #cover .cover-content > * {
 body.welcome-in #cover.leave .cover-content > *,
 body.welcome-play #cover.leave .cover-content > * {
   animation: none;
-  -webkit-clip-path: none;
-  clip-path: none;
   transform: none;
   opacity: 1;
   will-change: auto;
