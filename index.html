@@ -30,7 +30,7 @@
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
 <link rel="stylesheet" href="style.css?v=50">
-<link rel="stylesheet" href="curtain.css?v=41">
+<link rel="stylesheet" href="curtain.css?v=42">
 </head>
 <body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -146,6 +146,27 @@
       </span>
       <span class="mono-text mono-text--l">R <i>&amp;</i> D</span>
       <span class="mono-text mono-text--r">R <i>&amp;</i> D</span>
+    </div>
+
+    <!-- Versi love (?love=1): heksagon diganti jantung berlapis 3D -->
+    <div class="curtain__love" aria-hidden="true">
+      <svg class="love-defs" width="0" height="0"><defs>
+        <linearGradient id="loveGrad" x1="0" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stop-color="var(--c-cream)"/>
+          <stop offset="42%" stop-color="var(--c-pink)"/>
+          <stop offset="76%" stop-color="var(--pink-2)"/>
+          <stop offset="100%" stop-color="var(--c-navy)"/>
+        </linearGradient>
+      </defs></svg>
+      <span class="love-aura"></span>
+      <span class="love-orbit"></span>
+      <span class="love-half love-half--l"><svg viewBox="0 0 100 100"><path d="M50 22 C42 8 14 8 10 36 C6 62 50 92 50 92 Z"/></svg></span>
+      <span class="love-half love-half--r"><svg viewBox="0 0 100 100"><path d="M50 22 C58 8 86 8 90 36 C94 62 50 92 50 92 Z"/></svg></span>
+      <span class="love-word">Love</span>
+      <span class="love-spark love-spark--1"></span>
+      <span class="love-spark love-spark--2"></span>
+      <span class="love-spark love-spark--3"></span>
+      <span class="love-spark love-spark--4"></span>
     </div>
   </div>
 </div>
@@ -452,6 +473,6 @@
 
 <script src="config.js"></script>
 <script src="script.js?v=38"></script>
-<script src="curtain.js?v=28"></script>
+<script src="curtain.js?v=29"></script>
 </body>
 </html>

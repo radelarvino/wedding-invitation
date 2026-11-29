@@ -23,6 +23,13 @@
   var reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = function () { return reduceQuery.matches; };
 
+  /* Versi love: ?love=1 mengganti heksagon dengan jantung 4D. */
+  var loveMode = new URLSearchParams(window.location.search).get("love") === "1";
+  if (loveMode) document.body.classList.add("love-mode");
+  var loveL = curtain.querySelector(".love-half--l");
+  var loveR = curtain.querySelector(".love-half--r");
+  var loveWord = curtain.querySelector(".love-word");
+
   var ctDuration = 3200;   // dari token --ct-duration, dibaca sekali saat siaga
   var BURST_AT = 0.14;     // celah selebar referensi: kilat pink masuk
   var LIGHT_FADE_AT = 0.4; // pink mulai surut menjelang tengah bukaan
@@ -218,6 +225,15 @@
       mono.style.opacity = "1";
       mono.style.setProperty("--mono-glow",
         (0.38 * (1 - clamp(p / 0.6, 0, 1))).toFixed(3));
+    }
+    if (loveMode) {
+      var loveSplit = 10 * clamp(p / 0.05, 0, 1);
+      if (loveL) loveL.style.transform =
+        "translate3d(" + (edgeL - vw / 2 - loveSplit).toFixed(2) + "px,0,0)";
+      if (loveR) loveR.style.transform =
+        "translate3d(" + (edgeR - vw / 2 + loveSplit).toFixed(2) + "px,0,0)";
+      if (loveWord) loveWord.style.setProperty("--love-word-op",
+        (1 - clamp(p / 0.35, 0, 1)).toFixed(3));
     }
 
     var panelOut = 1 - clamp((p - 0.9) / 0.1, 0, 1);
