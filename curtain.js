@@ -53,9 +53,10 @@
   /* ---------- Utilitas ---------- */
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  /* Mulai dan berakhir lembut, tetap berbasis waktu (bukan hitungan frame). */
+  /* Gerak konstan: tirai terbuka perlahan dan rata, tanpa akselerasi
+     mendadak di tengah jalan. Tetap berbasis waktu (bukan hitungan frame). */
   function easeOpen(t) {
-    return t * t * (3 - 2 * t);
+    return t;
   }
 
   function easeInOut(t) {
@@ -129,7 +130,10 @@
 
     /* Di akhir animasi seluruh kain benar-benar keluar frame, bukan cuma
        mengumpul di tepi. */
-    var exit = clamp((p - 0.62) / 0.38, 0, 1) * vw * 0.78;
+    /* Keluar frame diperlambat di awal dan akhir, jadi tidak ada lonjakan
+       kecepatan mendadak saat kain mulai disingkirkan. */
+    var ep = clamp((p - 0.62) / 0.38, 0, 1);
+    var exit = ep * ep * (3 - 2 * ep) * vw * 0.78;
     /* Tepi kain paling dalam di bagian atas: batas tempat rangkaian bunga
        menempel. Kiri memakai tepi kanan terjauh, kanan memakai tepi kiri
        terdekat. */
@@ -173,11 +177,19 @@
       lightHold = 2;
       if (backdrop) backdrop.style.opacity = "0";
       if (mono) mono.style.opacity = "0";
+      if (stageLight) {
+        stageLight.style.transition = "none";
+        stageLight.style.opacity = "1";
+      }
     } else if (lightTriggered && phase === "drag" && p < 0.03) {
       lightTriggered = false;
       lightHold = 0;
       if (backdrop) backdrop.style.opacity = "1";
       if (mono) mono.style.opacity = "1";
+      if (stageLight) {
+        stageLight.style.transition = "none";
+        stageLight.style.opacity = "0";
+      }
     }
 
     /* Lubang cahaya tidak pernah lebih lebar dari celah kain. Dua frame
@@ -189,12 +201,10 @@
       lightHold--;
       gap = 0;
     }
-    var lightFade = lightTriggered
-      ? (1 - clamp((p - 0.7) / 0.12, 0, 1)).toFixed(3)
-      : "0";
+    /* Cahaya tetap penuh sampai tirai selesai; pemudanya dilakukan sekali
+       di finishOpen supaya tidak ada bagian yang terpotong. */
     if (lightL) lightL.style.transform = "translate3d(" + (-gap).toFixed(2) + "px,0,0)";
     if (lightR) lightR.style.transform = "translate3d(" + gap.toFixed(2) + "px,0,0)";
-    if (stageLight) stageLight.style.opacity = lightFade;
 
     /* Heksagon terbelah bersih di sumbu tengah (maks 24 px), lalu dibuang
        di puncak cahaya — bukan memudar sampai tengah jalan. */
@@ -210,11 +220,15 @@
     for (var j = 0; j < panels.length; j++) {
       var pd = panels[j];
       pd.style.opacity = panelOut.toFixed(3);
-      var innerEdge = j === 0 ? panelEdge[0] : panelEdge[1];
-      var baseEdge = j === 0 ? pd._w : vw - pd._w;
+      /* panelEdge disimpan dalam koordinat lokal panel. Untuk panel kanan
+         ditambah posisi panelnya supaya ujung garland benar-benar menempel
+         pada tepi kain (sebelumnya separuh garland ikut ke kiri). */
+      var innerEdge = j === 0
+        ? panelEdge[0]
+        : panelEdge[1] + (vw - pd._w);
       if (pd._garland) {
         pd._garland.style.transform =
-          "translate3d(" + (innerEdge - baseEdge).toFixed(2) + "px,0,0)";
+          "translate3d(" + (innerEdge - vw / 2).toFixed(2) + "px,0,0)";
         pd._garland.style.opacity =
           (0.8 * (1 - clamp((p - 0.55) / 0.35, 0, 1))).toFixed(3);
       }
@@ -350,7 +364,10 @@
 
     /* Tidak ada jeda tunggu: welcome sudah berada di balik cahaya sejak
        p 5%. Cahaya surut bersama celah dan habis di render(1). */
-    if (stageLight) stageLight.style.opacity = "0";
+    if (stageLight) {
+      stageLight.style.transition = "";
+      requestAnimationFrame(function () { stageLight.style.opacity = "0"; });
+    }
     doneTimer = window.setTimeout(function () {
       doneTimer = 0;
       document.body.classList.add("curtain-done");
@@ -376,7 +393,10 @@
     lightTriggered = false;
     lightHold = 0;
     focusMoved = false;
-    if (stageLight) stageLight.style.opacity = "0";
+    if (stageLight) {
+      stageLight.style.transition = "none";
+      stageLight.style.opacity = "0";
+    }
     if (backdrop) backdrop.style.opacity = "1";
     if (mono) mono.style.opacity = "1";
     curtain.removeAttribute("aria-hidden");

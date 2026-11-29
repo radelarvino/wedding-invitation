@@ -8,7 +8,7 @@
   --c-navy: var(--navy);
   --c-pink: var(--pink);
   --c-cream: var(--cream);
-  --ct-duration: 3.2s;
+  --ct-duration: 2s;
   --light-span: 70%;
   --light-hold: 2;
 
@@ -74,38 +74,80 @@
    layar, penuh tinggi. Keduanya bergeser mengikuti celah tirai memakai
    transform saja; inti putih-hangat turunan --cream, tepi pink dari palet. */
 .stage-light {
-  --light-span: 70%;
   position: fixed;
   inset: 0;
   z-index: 61;
   pointer-events: none;
   opacity: 0;
+  transition: opacity 0.6s ease;
 }
 
+/* Lapisan 1: cahaya menyeluruh, penuh satu layar tanpa tepi yang terpotong. */
+.light-wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0.92;
+  background:
+    radial-gradient(90% 100% at 50% 50%,
+      color-mix(in srgb, var(--cream) 96%, var(--pink)) 0%,
+      color-mix(in srgb, var(--pink-2) 82%, var(--cream)) 52%,
+      color-mix(in srgb, var(--pink) 62%, var(--cream)) 100%);
+  animation: lightBreathe 6s ease-in-out infinite alternate;
+}
+
+/* Lapisan 2: sinar matahari yang masuk dari celah tirai. Tiap berkas dibuat
+   lebih lebar dari layar supaya ujungnya tidak pernah terlihat terpotong. */
+.light-rays {
+  position: absolute;
+  inset: -30% -30%;
+  opacity: 0.5;
+  background: repeating-linear-gradient(102deg,
+    transparent 0 9%,
+    color-mix(in srgb, var(--cream) 34%, transparent) 11%,
+    transparent 13% 22%);
+  animation: rayDrift 9s ease-in-out infinite alternate;
+}
+
+/* Lapisan 3: dua berkas dari celah, mengikuti tepi kain. */
 .light-half {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: calc(var(--light-span) / 2);
+  top: -10%;
+  bottom: -10%;
+  width: 60vw;
   will-change: transform;
 }
 
 .light-half--l {
-  left: calc((100% - var(--light-span)) / 2);
+  left: -10vw;
   background: linear-gradient(90deg,
     transparent 0%,
-    color-mix(in srgb, var(--pink) 26%, transparent) 12%,
-    color-mix(in srgb, var(--cream) 72%, var(--pink)) 46%,
-    color-mix(in srgb, var(--cream) 94%, var(--pink)) 100%);
+    color-mix(in srgb, var(--pink) 18%, transparent) 22%,
+    color-mix(in srgb, var(--cream) 70%, var(--pink)) 64%,
+    color-mix(in srgb, var(--cream) 96%, var(--pink)) 100%);
 }
 
 .light-half--r {
-  right: calc((100% - var(--light-span)) / 2);
+  right: -10vw;
   background: linear-gradient(270deg,
     transparent 0%,
-    color-mix(in srgb, var(--pink) 26%, transparent) 12%,
-    color-mix(in srgb, var(--cream) 72%, var(--pink)) 46%,
-    color-mix(in srgb, var(--cream) 94%, var(--pink)) 100%);
+    color-mix(in srgb, var(--pink) 18%, transparent) 22%,
+    color-mix(in srgb, var(--cream) 70%, var(--pink)) 64%,
+    color-mix(in srgb, var(--cream) 96%, var(--pink)) 100%);
+}
+
+@keyframes lightBreathe {
+  from { opacity: 0.88; }
+  to   { opacity: 1; }
+}
+
+@keyframes rayDrift {
+  from { transform: translate3d(-1.5%, 0, 0); }
+  to   { transform: translate3d(1.5%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light-wash,
+  .light-rays { animation: none; }
 }
 
 /* ---------- Panel tirai ---------- */
