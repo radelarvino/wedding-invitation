@@ -31,6 +31,8 @@
   var burstTriggered = false;
   var fadeStarted = false;
   var welcomeTriggered = false;
+  var opening = false;
+  var wipeTimer = 0;
   var lastGap = 0;
 
   var vw = window.innerWidth;
@@ -185,7 +187,7 @@
         stageLight.style.transition = "none";
         stageLight.style.opacity = "0.88";
       }
-    } else if (lightTriggered && phase === "drag" && p < 0.03) {
+    } else if (lightTriggered && !opening && p < 0.03) {
       lightTriggered = false;
       if (backdrop) backdrop.style.opacity = "1";
       if (mono) mono.style.opacity = "1";
@@ -268,6 +270,9 @@
     burstTriggered = true;
 
     if (stageLight) {
+      /* Commit dulu nilai pink dari frame drag (bisa terjadi di task yang
+         sama dengan pelepasan) supaya transisi kilat/surut punya titik awal. */
+      void stageLight.offsetWidth;
       stageLight.style.setProperty("--gap", Math.max(0, lastGap).toFixed(0) + "px");
       stageLight.style.transition = "opacity 0.24s ease";
       stageLight.style.opacity = "1";
@@ -281,7 +286,11 @@
     if (fadeStarted || progress < LIGHT_FADE_AT) return;
     fadeStarted = true;
     if (stageLight) {
+      /* Kilat dan surut bisa jatuh di frame yang sama (drag dilepas di atas
+         40%). Commit transisi dulu supaya pink benar-benar memudar, bukan
+         langsung lompat ke 0. */
       stageLight.style.transition = "opacity 0.5s ease";
+      void stageLight.offsetWidth;
       stageLight.style.opacity = "0";
     }
   }
@@ -297,7 +306,12 @@
     if (phase === "open" || phase === "anim") return;
 
     cancelRaf();
+    if (wipeTimer) {
+      clearTimeout(wipeTimer);
+      wipeTimer = 0;
+    }
     closing = false;
+    opening = true;
     phase = "anim";
     curtain.classList.add("is-live", "is-moving");
     curtain.classList.remove("is-idle");
@@ -316,7 +330,7 @@
 
     if (reduce()) {
       curtain.classList.add("is-leaving");
-      window.setTimeout(finishOpen, 320);
+      openTimer = window.setTimeout(finishOpen, 320);
       return;
     }
 
@@ -362,6 +376,9 @@
   }
 
   function finishOpen() {
+    if (phase === "open") return;
+    opening = false;
+    closing = false;
     phase = "open";
     cancelRaf();
     render(1);
@@ -383,8 +400,8 @@
         document.querySelectorAll("#cover .cover-frame .floral, #cover > .floral"),
         function (el) { el.classList.add("in"); }
       );
-      /* Tirai sudah keluar frame: bunga sakura mulai jatuh. Cahaya masih
-        penuh dan akan menemani jeda sebelum welcome muncul. */
+      /* Tirai sudah keluar frame: bunga sakura mulai jatuh. Welcome sudah
+        berjalan di belakang kain sejak bukaan mencapai tengah. */
       spawnSakura();
     }, reduce() ? 0 : 460);
 
@@ -414,6 +431,12 @@
     if (!reduce() && content) {
       document.body.classList.add("welcome-play");
       content.addEventListener("animationend", onWipeEnd);
+      /* Fallback kalau wipe dibatalkan (misal tombol ditekan) sehingga
+         animationend tidak pernah firing. */
+      wipeTimer = window.setTimeout(function () {
+        wipeTimer = 0;
+        document.body.classList.remove("welcome-play");
+      }, 1900);
     }
 
     if (stageLight) {
@@ -432,6 +455,10 @@
     if (e.animationName !== "welcomeWipe") return;
     var content = e.currentTarget;
     content.removeEventListener("animationend", onWipeEnd);
+    if (wipeTimer) {
+      clearTimeout(wipeTimer);
+      wipeTimer = 0;
+    }
     document.body.classList.remove("welcome-play");
   }
 
@@ -446,6 +473,11 @@
   /* ---------- Tutup / kembalikan tirai ---------- */
   function closeCurtain(instant) {
     cancelRaf();
+    if (wipeTimer) {
+      clearTimeout(wipeTimer);
+      wipeTimer = 0;
+    }
+    opening = false;
     var wasHidden = curtain.hidden;
     curtain.hidden = false;
     lightTriggered = false;
@@ -463,6 +495,7 @@
     if (mono) mono.style.opacity = "1";
     curtain.removeAttribute("aria-hidden");
     curtain.style.pointerEvents = "";
+    stage.setAttribute("tabindex", "0");
     curtain.classList.remove("is-leaving", "is-moving", "is-live");
     document.body.classList.remove(
       "curtain-reveal", "curtain-text", "curtain-done", "welcome-in", "welcome-play",
@@ -577,6 +610,7 @@
   }
 
   function springBack() {
+    opening = false;
     phase = "anim";
     var from = p;
     var started = 0;
@@ -637,7 +671,7 @@
   window.addEventListener("resize", measure, { passive: true });
   document.addEventListener("visibilitychange", function () {
     document.body.classList.toggle("curtain-ambient-off", document.hidden);
-    if (document.hidden && phase === "anim") {
+    if (document.hidden && opening) {
       cancelRaf();
       render(1);
       finishOpen();
