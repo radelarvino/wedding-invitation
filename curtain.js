@@ -204,8 +204,8 @@
        sedikit; kilat dan wipe dijadwalkan terpisah. */
 
     /* Heksagon tidak dibuang: dua belahnya ikut tepi dalam panel masing-
-       masing, seperti garland. Retakan 24 px tetap ada di awal bukaan. */
-    var split = 24 * clamp(p / 0.05, 0, 1);
+       masing, seperti garland. Jahitan 12 px tetap ada di awal bukaan. */
+    var split = 12 * clamp(p / 0.05, 0, 1);
     var monoL = edgeL - vw / 2 - split;
     var monoR = edgeR - vw / 2 + split;
     if (shellL) shellL.style.transform = "translate3d(" + monoL.toFixed(2) + "px,0,0)";
@@ -217,7 +217,7 @@
     if (mono) {
       mono.style.opacity = "1";
       mono.style.setProperty("--mono-glow",
-        (0.72 * (1 - clamp(p / 0.6, 0, 1))).toFixed(3));
+        (0.38 * (1 - clamp(p / 0.6, 0, 1))).toFixed(3));
     }
 
     var panelOut = 1 - clamp((p - 0.9) / 0.1, 0, 1);

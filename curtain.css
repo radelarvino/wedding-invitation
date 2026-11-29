@@ -432,10 +432,10 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   inset: -28%;
   pointer-events: none;
   background: radial-gradient(closest-side at 50% 50%,
-    color-mix(in srgb, var(--c-cream) 44%, transparent) 0%,
-    color-mix(in srgb, var(--c-pink) 22%, transparent) 48%,
+    color-mix(in srgb, var(--ct-lit) 32%, transparent) 0%,
+    color-mix(in srgb, var(--c-pink) 12%, transparent) 48%,
     transparent 78%);
-  opacity: var(--mono-glow, 0.72);
+  opacity: var(--mono-glow, 0.38);
 }
 
 .mono-hex {
@@ -446,15 +446,16 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
 .mono-shell {
   position: absolute;
   inset: 0;
+  /* Sama dengan kain: navy beludru + sedikit pink, bukan aksen cream yang
+     bertabrakan. Tanpa drop shadow supaya tidak terlihat menempel di atas. */
   background: linear-gradient(155deg,
-    color-mix(in srgb, var(--c-cream) 92%, var(--c-pink)) 0%,
-    color-mix(in srgb, var(--c-pink) 82%, var(--c-cream)) 24%,
-    color-mix(in srgb, var(--pink-2) 76%, var(--c-cream)) 48%,
-    color-mix(in srgb, var(--c-pink) 78%, var(--c-navy)) 76%,
-    color-mix(in srgb, var(--c-cream) 88%, var(--pink-2)) 100%);
+    var(--ct-mid) 0%,
+    var(--ct-lit) 26%,
+    var(--ct-deep) 62%,
+    var(--ct-mid) 100%);
   box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, var(--c-cream) 88%, var(--c-pink)),
-    0 10px 26px color-mix(in srgb, var(--c-navy) 62%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--ct-line) 46%, var(--ct-deep)),
+    inset 0 10px 22px color-mix(in srgb, var(--c-navy) 58%, transparent);
 }
 
 .mono-shell::before {
@@ -462,9 +463,9 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   position: absolute;
   inset: 2px;
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--c-navy) 78%, var(--c-pink)) 0%,
-    color-mix(in srgb, var(--pink-2) 58%, var(--c-navy)) 44%,
-    color-mix(in srgb, var(--c-navy) 82%, var(--c-cream)) 100%);
+    var(--ct-deep) 0%,
+    var(--ct-mid) 46%,
+    var(--ct-ink) 100%);
 }
 
 .mono-shell::after {
@@ -472,9 +473,9 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--c-pink) 72%, var(--c-cream)) 0 2px, transparent 3px),
-    radial-gradient(circle at 50% 90%, color-mix(in srgb, var(--c-pink) 60%, var(--c-cream)) 0 2px, transparent 3px),
-    linear-gradient(180deg, transparent 18%, color-mix(in srgb, var(--c-cream) 12%, transparent) 50%, transparent 82%);
+    radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--ct-line) 78%, var(--ct-deep)) 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 90%, color-mix(in srgb, var(--ct-line) 68%, var(--ct-deep)) 0 2px, transparent 3px),
+    linear-gradient(180deg, transparent 18%, color-mix(in srgb, var(--ct-lit) 14%, transparent) 50%, transparent 82%);
 }
 
 .mono-shell--l {
