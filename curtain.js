@@ -23,6 +23,13 @@
   var reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = function () { return reduceQuery.matches; };
 
+  /* Versi love: ?love=1 mengganti heksagon dengan jantung 4D. */
+  var loveMode = new URLSearchParams(window.location.search).get("love") === "1";
+  if (loveMode) document.body.classList.add("love-mode");
+  var loveL = curtain.querySelector(".love-half--l");
+  var loveR = curtain.querySelector(".love-half--r");
+  var loveWord = curtain.querySelector(".love-word");
+
   var ctDuration = 3200;   // dari token --ct-duration, dibaca sekali saat siaga
   var BURST_AT = 0.14;     // celah selebar referensi: kilat pink masuk
   var LIGHT_FADE_AT = 0.4; // pink mulai surut menjelang tengah bukaan
@@ -148,14 +155,20 @@
       var local = d >= 0.999 ? 1 : (p - d) / (1 - d);
       local = clamp(local * (el._dur || 1), 0, 1);
 
-      var se = easeOpen(local);
-      /* Kemiringan maksimal 3°, tanpa jitter: kiri dan kanan cermin. */
-      var bend = Math.min(3, 3 * Math.sin(Math.PI * Math.sqrt(local)) *
-        (0.62 + 0.55 * el._inner));
+      /* Tangan menarik dari bawah: bawah berangkat lebih cepat (ease-out),
+         atas menyusul lebih lambat (ease-in). Kain jadi lentur, bukan papan. */
+      var seBottom = easeOpen(1 - Math.pow(1 - local, 2.1));
+      var seTop = easeOpen(Math.pow(local, 1.5));
+      var se = 0.68 * seBottom + 0.32 * seTop;
+      var lag = seBottom - seTop;
+      /* Kemiringan mengikuti selisih bawah-atas: makin jauh kaki berjalan,
+         makin miring kain. Kiri/kanan tetap cermin. */
+      var bend = Math.min(5.5, (4 + 2 * el._inner) *
+        Math.sin(Math.PI * Math.sqrt(local)) * (0.5 + 0.9 * lag));
 
       var dx = el._side * (el._mx * se * 0.42 + exit);
-      var sc = 1 - 0.36 * se;
-      var ty = se * (3 + 5 * el._lift);
+      var sc = 1 - 0.36 * seTop;
+      var ty = seBottom * (3 + 5 * el._lift);
       var sk = el._side * bend;
 
       /* Satu penulisan transform per lipatan: tidak ada variabel CSS yang
@@ -218,6 +231,17 @@
       mono.style.opacity = "1";
       mono.style.setProperty("--mono-glow",
         (0.38 * (1 - clamp(p / 0.6, 0, 1))).toFixed(3));
+    }
+    if (loveMode) {
+      /* Jantung adalah gagang yang dijahit tepat di ujung pinggir kain:
+         sisi belahnya harus berimpitan dengan tepi dalam panel, tanpa
+         jarak sedikit pun (loveSplit = 0). */
+      if (loveL) loveL.style.transform =
+        "translate3d(" + (edgeL - vw / 2).toFixed(2) + "px,0,0)";
+      if (loveR) loveR.style.transform =
+        "translate3d(" + (edgeR - vw / 2 + vw * 0.004).toFixed(2) + "px,0,0)";
+      if (loveWord) loveWord.style.setProperty("--love-word-op",
+        (1 - clamp(p / 0.35, 0, 1)).toFixed(3));
     }
 
     var panelOut = 1 - clamp((p - 0.9) / 0.1, 0, 1);

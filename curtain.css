@@ -519,6 +519,160 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   color: color-mix(in srgb, var(--c-pink) 74%, var(--c-cream));
 }
 
+/* ---------- Versi love: jantung 4D menggantikan heksagon ----------
+   Diaktifkan dengan ?love=1. Semua lapisan hanya menganimasikan transform
+   dan opacity, jadi tetap bisa dikomposit. */
+.curtain__love { display: none; }
+
+body.love-mode .curtain__mono { display: none; }
+
+body.love-mode .curtain__love {
+  display: block;
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  z-index: 8;
+  width: clamp(84px, 11vw, 132px);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  transform-style: preserve-3d;
+  perspective: 900px;
+  pointer-events: none;
+}
+
+.love-defs { position: absolute; }
+
+.love-aura {
+  position: absolute;
+  inset: -38%;
+  border-radius: 50%;
+  transform: translateZ(-90px);
+  background: radial-gradient(closest-side at 50% 50%,
+    color-mix(in srgb, var(--c-pink) 34%, transparent) 0%,
+    color-mix(in srgb, var(--pink-2) 16%, transparent) 52%,
+    transparent 78%);
+  animation: loveAura 5.5s ease-in-out infinite alternate;
+}
+
+.love-orbit {
+  position: absolute;
+  inset: 4%;
+  border: 1px solid color-mix(in srgb, var(--ct-line) 70%, transparent);
+  border-radius: 50%;
+  transform: rotateX(74deg) translateZ(-24px);
+  animation: loveOrbit 9s linear infinite;
+}
+
+.love-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border: 1px solid color-mix(in srgb, var(--c-cream) 40%, transparent);
+  border-radius: 50%;
+}
+
+.love-half {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* Pita pengikat: gagang ini terasa dijahit pada kain, bukan melayang. */
+.love-half::before {
+  content: "";
+  position: absolute;
+  top: 54%;
+  width: 46%;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ct-line) 72%, var(--c-cream)) 55%,
+    color-mix(in srgb, var(--ct-line) 46%, transparent) 100%);
+  transform: translateZ(20px);
+}
+
+.love-half--l::before { right: 78%; transform: rotate(180deg) translateZ(20px); }
+.love-half--r::before { left: 78%; }
+
+.love-half svg {
+  width: 100%;
+  height: 100%;
+  fill: url(#loveGrad);
+  transform-origin: 50% 70%;
+  transform: translateZ(34px);
+  animation: loveBeat 2.6s cubic-bezier(0.34, 1.4, 0.5, 1) infinite;
+}
+
+.love-word {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-family: var(--font-script);
+  font-size: clamp(0.95rem, 2.4vw, 1.6rem);
+  line-height: 1;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--c-cream) 94%, var(--c-pink));
+  text-shadow: 0 6px 16px color-mix(in srgb, var(--c-navy) 70%, transparent);
+  transform: translate(-50%, -50%) translateZ(48px);
+  opacity: var(--love-word-op, 1);
+  animation: loveWord 4.2s ease-in-out infinite;
+}
+
+.love-word i {
+  font-style: normal;
+  font-size: 0.62em;
+  vertical-align: 0.12em;
+  /* Pink di atas jantung pink tidak terlihat: pakai navy berpink. */
+  color: color-mix(in srgb, var(--c-navy) 74%, var(--pink-2));
+  text-shadow: 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+}
+
+.love-spark {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: clamp(4px, 0.8vw, 7px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, #fff 72%, var(--pink-2));
+  transform: translateZ(62px);
+  animation: loveSpark 3.4s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+
+.love-spark--1 { --x: 12%; --y: 26%; --d: -0.2s; }
+.love-spark--2 { --x: 86%; --y: 18%; --d: -1.1s; }
+.love-spark--3 { --x: 78%; --y: 84%; --d: -1.9s; }
+.love-spark--4 { --x: 18%; --y: 78%; --d: -2.6s; }
+
+@keyframes loveAura {
+  from { opacity: 0.55; transform: translateZ(-90px) scale(0.9); }
+  to   { opacity: 1;    transform: translateZ(-90px) scale(1.12); }
+}
+
+@keyframes loveOrbit {
+  from { transform: rotateX(74deg) rotateZ(0deg) translateZ(-24px); }
+  to   { transform: rotateX(74deg) rotateZ(360deg) translateZ(-24px); }
+}
+
+@keyframes loveBeat {
+  0%, 100% { transform: translateZ(34px) scale(1); }
+  18%      { transform: translateZ(34px) scale(1.06); }
+  38%      { transform: translateZ(34px) scale(0.98); }
+  58%      { transform: translateZ(34px) scale(1.03); }
+}
+
+@keyframes loveWord {
+  0%, 100% { transform: translate(-50%, -50%) translateZ(48px) scale(1); }
+  50%      { transform: translate(-50%, -54%) translateZ(58px) scale(1.04); }
+}
+
+@keyframes loveSpark {
+  0%, 100% { opacity: 0.2; transform: translateZ(62px) scale(0.6); }
+  50%      { opacity: 1;   transform: translateZ(78px) scale(1); }
+}
+
 /* ---------- Bunga sakura jatuh (setelah tirai selesai) ---------- */
 .sakura-fall {
   position: fixed;
@@ -709,6 +863,7 @@ body.curtain-done .curtain__garland {
   .curtain__mono,
   .stage-light::after,
   .light-burst,
+  .curtain__love *,
   .sakura-petal,
   .floral.run .fl-in,
   .floral.run .fl-in svg,
