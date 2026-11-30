@@ -8,7 +8,15 @@
   --c-navy: var(--navy);
   --c-pink: var(--pink);
   --c-cream: var(--cream);
-  --ct-duration: 3.2s;
+  --ct-duration: 2.6s;
+
+  /* Kain HD: 1366x768 untuk layar biasa, 1920x1080 untuk DPR tinggi.
+     Keduanya 16:9 sehingga pemotongan background seragam di semua breakpoint. */
+  --curtain-img:
+    image-set(
+      url("assets/img/tirai_navy_desktop_1366x768.jpg?v=1") 1x,
+      url("assets/img/tirai_navy_desktop_1920x1080.jpg?v=1") 2x
+    );
 
   --ct-deep: color-mix(in srgb, var(--c-navy) 96%, var(--c-pink));
   --ct-mid: color-mix(in srgb, var(--c-navy) 84%, var(--c-cream));
@@ -32,6 +40,13 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: contain;
+}
+
+/* Desktop besar tetap memakai master 1920x1080. */
+@media (min-width: 1600px) {
+  #curtain {
+    --curtain-img: url("assets/img/tirai_navy_desktop_1920x1080.jpg?v=1");
+  }
 }
 
 #curtain[hidden] { display: none !important; }
@@ -58,10 +73,204 @@
   position: absolute;
   inset: 0;
   isolation: isolate;
-  cursor: grab;
+  perspective: 1200px;
+  perspective-origin: 50% 48%;
+  transform-style: preserve-3d;
+  cursor: default;
 }
 
-.curtain__stage:active { cursor: grabbing; }
+/* Sorotan panggung interaktif mengikuti pointer (GPU-composited transform) */
+.curtain__spotlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  width: clamp(360px, 54vmax, 760px);
+  height: clamp(360px, 54vmax, 760px);
+  margin-left: calc(clamp(360px, 54vmax, 760px) / -2);
+  margin-top: calc(clamp(360px, 54vmax, 760px) / -2);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%,
+    color-mix(in srgb, var(--c-cream) 16%, transparent) 0%,
+    color-mix(in srgb, var(--c-pink) 9%, transparent) 38%,
+    transparent 72%);
+  mix-blend-mode: screen;
+  transform: translate3d(50vw, 44vh, 0);
+  transition: opacity 0.6s ease;
+  will-change: transform, opacity;
+}
+
+#curtain.has-pointer .curtain__spotlight { opacity: 0.72; }
+#curtain.is-moving .curtain__spotlight { opacity: 0.25; }
+
+/* Kanvas partikel volumetrik & cahaya celah (Canvas2D GPU-composited) */
+.curtain__fx {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Zona tangkap: tirai hanya mulai terbuka bila ditarik dari pita bawah.
+   Tingginya 3.4 rem di atas safe-area bawah agar ergonomis di mobile & desktop,
+   dilengkapi indikator tarik minimalis yang memudar saat tirai bergerak. */
+.curtain__grab-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  height: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  background: linear-gradient(180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--c-navy) 44%, transparent) 100%);
+  transition: opacity 0.35s ease;
+}
+
+.curtain__grab-zone:active { cursor: grabbing; }
+#curtain.is-moving .curtain__grab-zone { opacity: 0; pointer-events: none; }
+
+.grab-pill {
+  position: relative;
+  width: 56px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-cream) 42%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c-pink) 38%, transparent);
+  overflow: hidden;
+  transition: transform 0.28s ease, background-color 0.28s ease;
+}
+
+.curtain__grab-zone:hover .grab-pill {
+  transform: scaleX(1.22);
+  background: color-mix(in srgb, var(--c-cream) 72%, transparent);
+}
+
+.grab-chevrons {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, #fff 90%, var(--c-cream)) 50%,
+    transparent 100%);
+  transform: translateX(-100%);
+  animation: grabShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes grabShimmer {
+  0%   { transform: translateX(-100%); opacity: 0; }
+  30%  { opacity: 1; }
+  70%  { transform: translateX(100%); opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+.grab-hint {
+  font-family: var(--font-sans, 'Jost', sans-serif);
+  font-size: clamp(0.62rem, 1.4vw, 0.72rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c-cream) 68%, var(--c-pink));
+  text-shadow: 0 1px 6px rgba(4, 10, 28, 0.8);
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+/* Dua lapis kedalaman di belakang kain: memberi kesan 4D saat tirai
+   terbuka. Hanya transform/opacity yang dianimasikan. */
+.curtain__depth {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.curtain__depth i {
+  position: absolute;
+  inset: -12%;
+  display: block;
+  background: radial-gradient(60% 70% at 50% 50%,
+    color-mix(in srgb, var(--c-navy) 66%, var(--pink)) 0%,
+    transparent 72%);
+  opacity: 0.5;
+  will-change: transform, opacity;
+}
+
+.curtain__depth i:first-child {
+  transform: translateZ(-90px) scale(1.1);
+  animation: depthDrift 9s ease-in-out infinite alternate;
+}
+
+.curtain__depth i:last-child {
+  transform: translateZ(-40px) scale(0.9);
+  opacity: 0.28;
+  animation: depthDrift 11s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes depthDrift {
+  from { transform: translate3d(-2%, 0, -90px) scale(1.05); }
+  to   { transform: translate3d(2%, 2%, -50px) scale(1.12); }
+}
+
+/* Cahaya ambien ala halaman welcome: tiga pendar radial lembut di
+   belakang kain. Hanya opacity yang beranimasi, tanpa blur/filter. */
+.curtain__glow {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.4;
+  will-change: opacity;
+  animation: glowBreath 10s ease-in-out infinite alternate;
+}
+
+.curtain__glow--a {
+  width: 52vmax;
+  height: 52vmax;
+  left: -16vmax;
+  top: -12vmax;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--pink) 22%, transparent) 0%, transparent 68%);
+}
+
+.curtain__glow--b {
+  width: 56vmax;
+  height: 56vmax;
+  right: -20vmax;
+  top: 22vh;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--c-navy) 34%, #4a70a8) 0%, transparent 68%);
+  animation-delay: -4s;
+}
+
+.curtain__glow--c {
+  width: 46vmax;
+  height: 46vmax;
+  left: 16vw;
+  bottom: -16vmax;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--cream) 22%, transparent) 0%, transparent 68%);
+  animation-delay: -7s;
+}
+
+@keyframes glowBreath {
+  from { opacity: 0.26; }
+  to   { opacity: 0.52; }
+}
 
 .curtain__stage:focus-visible {
   outline: 2px solid var(--ct-line);
@@ -191,6 +400,7 @@
   z-index: 3;
   width: 50.4%;
   pointer-events: none;
+  transform-style: preserve-3d;
   /* Kain yang sudah berkumpul di tepi ikut memudar, sehingga tidak ada
      sisa garis/garis lipatan setelah tirai terbuka. */
   opacity: 1;
@@ -198,21 +408,36 @@
 
 .curtain__panel--l {
   left: 0;
-  transform-origin: left center;
-  transition: transform 0.22s cubic-bezier(0.3, 0.8, 0.3, 1);
+  transform-origin: left top;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .curtain__panel--r {
   right: 0;
-  transform-origin: right center;
-  transition: transform 0.22s cubic-bezier(0.3, 0.8, 0.3, 1);
+  transform-origin: right top;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .curtain__pleats {
   position: absolute;
   inset: 0;
-  display: flex;
+  display: block;
   overflow: hidden;
+  background-color: var(--c-navy);
+  background-image: var(--curtain-img, none);
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  transform-style: preserve-3d;
+}
+
+.curtain__panel--l .curtain__pleats {
+  background-position: 0% 0%;
+}
+
+.curtain__panel--r .curtain__pleats {
+  background-position: 100% 0%;
 }
 
 /* Bayangan atas (di bawah pelmet) dan bawah (dekat lantai) */
@@ -249,34 +474,27 @@
    0,4vw per sisi. Kedua helai kain bertemu tepat di 50vw tanpa tumpang
    tindih maupun celah: tidak ada garis gelap saat tertutup, tidak ada
    garis terang saat terbuka. Pseudo-element mengikuti kontainer pleats. */
+/* Kedua kontainer pleats sengaja tumpang tindih 1 px di tengah supaya
+   pembulatan device pixel tidak menyisakan garis gelap vertical. */
 .curtain__panel--l .curtain__pleats,
-.curtain__panel--l .curtain__footlight { right: 0.4vw; }
+.curtain__panel--l .curtain__footlight { right: calc(0.4vw - 0.5px); }
 
 .curtain__panel--r .curtain__pleats,
-.curtain__panel--r .curtain__footlight { left: 0.4vw; }
+.curtain__panel--r .curtain__footlight { left: calc(0.4vw - 0.5px); }
 
 /* Satu helai kain utuh per lipatan. Kain tidak dipotong atau dihilangkan:
    tarikan bawah dibuat dengan kemiringan (skew) pada titik atas, sehingga
    bagian bawah melangkah lebih dulu dan atasnya ikut tertarik. */
 .ct-pleat {
-  --fabric:
-    linear-gradient(90deg,
-      color-mix(in srgb, var(--c-navy) 98%, var(--c-pink)) 0%,
-      color-mix(in srgb, var(--c-navy) 82%, var(--c-cream)) 30%,
-      color-mix(in srgb, var(--c-navy) 72%, var(--c-cream)) 50%,
-      color-mix(in srgb, var(--c-navy) 88%, var(--c-pink)) 76%,
-      color-mix(in srgb, var(--c-navy) 97%, var(--c-pink)) 100%);
-  position: relative;
-  flex: 0 0 calc(var(--w, 8.33) * 1%);
-  height: 100%;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg,
-      color-mix(in srgb, var(--c-navy) 92%, transparent) 0%,
-      transparent 20%),
-    var(--fabric);
-  transform: translate3d(var(--dx, 0), var(--ty, 0), 0)
-    skewY(var(--sk, 0deg)) scaleX(var(--sc, 1));
+  display: none;
+}
+
+/* Citra tirai baru: tiap lipatan membawa potongan gambar yang sama,
+   jadi kain tetap bergerak mengikuti transform lipatan. */
+#curtain.has-cover-image .ct-pleat {
+  background-color: color-mix(in srgb, var(--pink) 42%, var(--c-cream));
+  background-image: var(--curtain-img, none);
+  background-repeat: no-repeat;
 }
 
 .ct-pleat:nth-child(2n) {
@@ -304,39 +522,28 @@
 .curtain__panel--l .ct-pleat { transform-origin: left top; }
 .curtain__panel--r .ct-pleat { transform-origin: right top; }
 
-/* Layer dipromosikan sejak siaga, bukan saat animasi mulai. */
-.ct-pleat { will-change: transform; }
+/* Layer dipromosikan sejak siaga, bukan saat animasi mulai.
+   transform-style: preserve-3d & backface-visibility menjaga ketajaman lipatan 3D. */
+.ct-pleat {
+  will-change: transform;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
 
-/* ---------- Rangkaian sakura di tepi atas tirai ----------
-   Setiap panel membawa separuh rangkaian. Saat tertutup kedua separuh
-   bertemu tepat di tengah dan membentuk satu bentang utuh; saat tirai
-   ditarik, masing-masing ikut panelnya sehingga tidak lagi menyambung.
-   Petak gambar dibuat 1/3 lebar layar (2 petak di ponsel) agar proporsi
-   kuntum sama dengan rangkaian mempelai. */
-.curtain__garland {
+/* Kilau spekular & bayangan lembah lipatan 3D dinamis (opacity di-update JS) */
+.ct-pleat::after {
+  content: "";
   position: absolute;
-  top: 0;
-  z-index: 4;
-  width: 50vw;
-  height: clamp(72px, 11vw, 138px);
+  inset: 0;
   pointer-events: none;
-  background-image: url("assets/sakura-branch-h.svg?v=22");
-  background-repeat: repeat-x;
-  background-size: calc(100vw / 3) 100%;
-  opacity: 0.8;
-  will-change: transform, opacity;
-}
-
-.curtain__panel--l .curtain__garland {
-  left: 0;
-  background-position: 0% 50%;
-  transform-origin: left top;
-}
-
-.curtain__panel--r .curtain__garland {
-  right: 0;
-  background-position: 100% 50%;
-  transform-origin: right top;
+  background: linear-gradient(90deg,
+    rgba(4, 10, 28, 0.45) 0%,
+    transparent 24%,
+    color-mix(in srgb, var(--c-cream) 28%, rgba(255, 255, 255, 0.22)) 50%,
+    transparent 76%,
+    rgba(4, 10, 28, 0.45) 100%);
+  opacity: var(--lit, 0.12);
+  will-change: opacity;
 }
 
 /* ---------- Lampu lantai hangat di bawah tirai ----------
@@ -349,9 +556,9 @@
   right: 0;
   bottom: 0;
   z-index: 3;
-  height: clamp(170px, 30vh, 360px);
+  height: clamp(110px, 20vh, 230px);
   pointer-events: none;
-  opacity: 0.6;
+  opacity: 0.32;
 }
 
 .curtain__panel--l .curtain__footlight {
@@ -404,18 +611,83 @@
   opacity: 0;
 }
 
-/* ---------- Monogram heksagonal: cangkangnya terbelah seperti telur ---------- */
+/* Sapuan cahaya diam saat tirai menunggu: satu transform linear, tidak
+   menyentuh layout, dan langsung dimatikan saat animasi bukaan berjalan. */
+#curtain.is-idle .curtain__sheen {
+  animation: sheenSweep 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes sheenSweep {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  14%  { opacity: 0.26; }
+  55%  { transform: translate3d(420%, 0, 0); opacity: 0.1; }
+  85%  { opacity: 0; }
+  100% { transform: translate3d(420%, 0, 0); opacity: 0; }
+}
+
+/* ---------- Monogram heksagonal 3D: cangkangnya terbelah & berputar dalam ruang 3D ---------- */
 .curtain__mono {
   position: absolute;
   top: 44%;
   left: 50%;
   z-index: 8;
-  width: clamp(120px, 18vw, 210px);
+  width: clamp(144px, 19vw, 224px);
   aspect-ratio: 1 / 1.08;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+  transform: translate3d(-50%, -50%, 30px);
+  transform-style: preserve-3d;
+  perspective: 900px;
+  /* Heksagon tetap bisa diklik untuk masuk, walaupun gesture geser
+     sekarang hanya aktif dari pita bawah. */
+  pointer-events: auto;
+  cursor: pointer;
   opacity: 1;
+  will-change: transform;
   animation: monoFloat 5.5s ease-in-out infinite;
+}
+
+.mono-ring {
+  position: absolute;
+  inset: -16%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ct-line) 42%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--c-pink) 16%, transparent);
+  transform: translateZ(-22px) rotateX(68deg);
+  pointer-events: none;
+  animation: monoRingSpin 18s linear infinite;
+}
+
+.mono-ring::after {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--c-cream) 32%, transparent);
+}
+
+@keyframes monoRingSpin {
+  from { transform: translateZ(-22px) rotateX(68deg) rotateZ(0deg); }
+  to   { transform: translateZ(-22px) rotateX(68deg) rotateZ(360deg); }
+}
+
+.mono-glint {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%),
+    color-mix(in srgb, #fff 36%, transparent) 0%,
+    color-mix(in srgb, var(--c-cream) 14%, transparent) 32%,
+    transparent 65%);
+  transform: translateZ(10px);
+  pointer-events: none;
+  opacity: var(--glint-op, 0.55);
+  transition: opacity 0.3s ease;
+}
+
+#curtain.is-moving .mono-ring,
+#curtain.is-moving .mono-glint {
+  opacity: 0;
+  transition: opacity 0.25s ease;
 }
 
 body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
@@ -441,11 +713,14 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
 .mono-hex {
   position: absolute;
   inset: 0;
+  transform-style: preserve-3d;
 }
 
 .mono-shell {
   position: absolute;
   inset: 0;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
   /* Sama dengan kain: navy beludru + sedikit pink, bukan aksen cream yang
      bertabrakan. Tanpa drop shadow supaya tidak terlihat menempel di atas. */
   background: linear-gradient(155deg,
@@ -478,6 +753,30 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
     linear-gradient(180deg, transparent 18%, color-mix(in srgb, var(--ct-lit) 14%, transparent) 50%, transparent 82%);
 }
 
+/* Tirai navy: heksagon ikut palet navy kain supaya menyatu, teks cream
+   tetap terbaca jelas. */
+#curtain.has-cover-image .mono-shell {
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--c-navy) 72%, var(--c-cream)) 0%,
+    color-mix(in srgb, var(--c-navy) 84%, var(--pink)) 46%,
+    var(--c-navy) 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ct-line) 48%, var(--c-navy)),
+    inset 0 10px 22px rgba(4, 10, 28, 0.55);
+}
+
+#curtain.has-cover-image .mono-shell::before {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--c-navy) 80%, var(--pink)) 0%,
+    var(--c-navy) 52%,
+    color-mix(in srgb, var(--c-navy) 84%, var(--c-cream)) 100%);
+}
+
+#curtain.has-cover-image .mono-text {
+  color: color-mix(in srgb, var(--c-cream) 92%, var(--pink));
+  text-shadow: 0 1px 0 rgba(4, 10, 28, 0.9), 0 8px 18px rgba(4, 10, 28, 0.8);
+}
+
 .mono-shell--l {
   clip-path: polygon(50% 0, 50% 100%, 4% 75%, 4% 25%);
 }
@@ -492,7 +791,7 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
   top: 50%;
   z-index: 2;
   font-family: var(--font-script);
-  font-size: clamp(1.5rem, 4.2vw, 3rem);
+  font-size: clamp(1.45rem, 3.1vw, 2.35rem);
   line-height: 1;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -503,13 +802,13 @@ body.curtain-ambient-off .curtain__mono { animation-play-state: paused; }
 }
 
 .mono-text--l {
-  clip-path: inset(0 50% 0 0);
-  transform: translate(-50%, -50%) translateY(-0.05em);
+  clip-path: inset(-25% 50% -25% -25%);
+  transform: translate3d(-50%, -50%, 24px) translateY(-0.04em);
 }
 
 .mono-text--r {
-  clip-path: inset(0 0 0 50%);
-  transform: translate(-50%, -50%) translateY(-0.05em);
+  clip-path: inset(-25% -25% -25% 50%);
+  transform: translate3d(-50%, -50%, 24px) translateY(-0.04em);
 }
 
 .mono-text i {
@@ -537,7 +836,10 @@ body.love-mode .curtain__love {
   transform: translate(-50%, -50%);
   transform-style: preserve-3d;
   perspective: 900px;
-  pointer-events: none;
+  /* Sama seperti heksagon: jantung tetap bisa diklik walau gesture geser
+     hanya aktif dari pita bawah. */
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .love-defs { position: absolute; }
@@ -687,9 +989,14 @@ body.love-mode .curtain__love {
   top: -8%;
   width: clamp(13px, 2vw, 22px);
   aspect-ratio: 1;
-  background: url("assets/sakura-flower.svg") center / contain no-repeat;
+  background: url("assets/img/bunga-satu.webp?v=4") center / contain no-repeat;
   opacity: 0;
   animation: ctSakuraFall linear forwards;
+}
+
+.sakura-petal--kluster {
+  width: clamp(20px, 3.2vw, 38px);
+  background-image: url("assets/img/bunga-kluster.webp?v=4");
 }
 
 @keyframes ctSakuraFall {
@@ -817,8 +1124,7 @@ body.curtain-done #cover .cover-kicker .orn {
 }
 
 /* Layer dilepas setelah sequence selesai. */
-body.curtain-done .ct-pleat,
-body.curtain-done .curtain__garland {
+body.curtain-done .ct-pleat {
   will-change: auto;
 }
 
@@ -834,33 +1140,24 @@ body.curtain-done .curtain__garland {
 }
 
 /* ---------- Responsif ---------- */
-@media (max-width: 699.98px) {
-  .curtain__garland {
-    height: clamp(60px, 17.78vw, 100px);
-    background-size: 66.667vw 100%;
-  }
-
-  /* Separuh kanan mulai dari tengah petak, jadi potongan tengah jatuh di
-     antara kuntum (bukan membelah bunga) dan bentang tetap menyambung. */
-  .curtain__panel--r .curtain__garland { background-position: -50vw 50%; }
-}
-
 @media (max-width: 599px) {
-  .curtain__mono { top: 44%; width: clamp(108px, 30vw, 150px); }
-  .mono-text { font-size: clamp(1.4rem, 8vw, 2.2rem); }
+  .curtain__mono { top: 44%; width: clamp(134px, 35vw, 178px); }
+  .mono-text { font-size: clamp(1.32rem, 5.6vw, 1.82rem); }
   .curtain__pleats::after { background-size: 128px 128px, 4px 4px; }
   .curtain__footlight { height: clamp(150px, 28vh, 260px); }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {
-  .curtain__mono { top: 40%; width: clamp(96px, 18vw, 150px); }
-  .mono-text { font-size: clamp(1.2rem, 5vw, 1.9rem); }
+  .curtain__mono { top: 40%; width: clamp(112px, 20vw, 160px); }
+  .mono-text { font-size: clamp(1.12rem, 4.2vw, 1.68rem); }
 }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .curtain__sheen,
   .curtain__mono,
+  .mono-ring,
+  .grab-chevrons,
   .stage-light::after,
   .light-burst,
   .curtain__love *,
@@ -869,6 +1166,11 @@ body.curtain-done .curtain__garland {
   .floral.run .fl-in svg,
   .floral.run .fl-in img {
     animation: none !important;
+  }
+
+  .curtain__fx,
+  .curtain__spotlight {
+    display: none !important;
   }
 
   #curtain {

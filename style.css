@@ -4684,7 +4684,7 @@ main > section.s-closing {
   z-index: 2;
 }
 
-/* ---------- Kuntum sakura dari assets/sakura-corner.png ----------
+/* ---------- Kuntum sakura dari assets/img/bunga-satu.webp?v=4 ----------
    Hanya bunga (tanpa tangkai) pada bingkai foto mempelai, kartu Akad Nikah,
    kartu Resepsi, sudut section acara, dan penutup. */
 .floral.flower {
@@ -4698,7 +4698,7 @@ main > section.s-closing {
 }
 
 #mempelai .ph > .floral.flower {
-  --fw: clamp(92px, 11vw, 128px);
+  --fw: clamp(46px, 12vw, 62px);
 }
 
 /* Penutup: rumpun diangkat agar kuntumnya benar-benar terlihat di dalam layar,
@@ -4726,22 +4726,22 @@ main > section.s-closing {
 /* Rumpun digeser sedikit keluar bingkai supaya kuntum utuh dan tidak
    tertutup tepi lengkung foto. */
 #mempelai .ph > .floral.flower.tl {
-  top: calc(var(--fw) * -0.26);
-  left: calc(var(--fw) * -0.3);
+  top: calc(var(--fw) * -0.2);
+  left: calc(var(--fw) * -0.24);
 }
 
 #mempelai .ph > .floral.flower.br {
-  right: calc(var(--fw) * -0.3);
-  bottom: calc(var(--fw) * -0.26);
+  right: calc(var(--fw) * -0.24);
+  bottom: calc(var(--fw) * -0.2);
 }
 
 @media (min-width: 600px) {
   #mempelai .ph > .floral.flower.tl {
-    left: calc(var(--fw) * -0.5);
+    left: calc(var(--fw) * -0.32);
   }
 
   #mempelai .ph > .floral.flower.br {
-    right: calc(var(--fw) * -0.5);
+    right: calc(var(--fw) * -0.32);
   }
 }
 
@@ -6713,7 +6713,7 @@ main > section.s-closing {
   overflow: hidden;
   border: 1px solid rgba(244, 169, 193, 0.38);
   border-radius: 20px;
-  background: rgba(19, 34, 74, 0.1);
+  background: transparent;
   box-shadow:
     0 20px 46px -24px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -6753,7 +6753,7 @@ main > section.s-closing {
 }
 
 #acara .evb {
-  background: rgba(13, 25, 54, 0.1);
+  background: rgba(13, 25, 54, 0.03);
 }
 
 #acara .ev-eyebrow {
@@ -8454,7 +8454,7 @@ html.js #penutup .nick.reveal {
    Sampul membingkai kedua halaman; punggung buku berada di tengah.
    --------------------------------------------------------------------- */
 #acara .ev {
-  --ev-tint: 0.1;
+  --ev-tint: 0.04;
   position: relative;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
@@ -8462,9 +8462,8 @@ html.js #penutup .nick.reveal {
   border: 1px solid rgba(244, 169, 193, 0.4);
   border-radius: 26px;
   background:
-    linear-gradient(180deg, rgba(244, 169, 193, 0.08), transparent 16%, transparent 84%, rgba(244, 169, 193, 0.05)),
-    /* Latar biru kartu 35%; tint foto tetap 10% lewat --ev-tint. */
-    rgba(12, 24, 52, 0.35);
+    linear-gradient(180deg, rgba(244, 169, 193, 0.05), transparent 16%, transparent 84%, rgba(244, 169, 193, 0.04)),
+    rgba(12, 24, 52, 0.06);
   box-shadow:
     0 28px 58px -34px rgba(0, 0, 0, 0.72),
     0 0 44px rgba(234, 131, 167, 0.06),
@@ -9233,7 +9232,7 @@ main > section {
   position: absolute;
   inset: 0;
   background:
-    url("assets/sakura-flowers.svg?v=19") center / 165% no-repeat,
+    url("assets/img/bunga-kluster.webp?v=4") center / 165% no-repeat,
     radial-gradient(70% 46% at 50% 102%, rgba(234, 131, 167, 0.14), transparent 70%);
   opacity: 0.11;
 }
@@ -9357,7 +9356,7 @@ main > section {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("assets/sakura-flowers.svg?v=19") center top / 94% auto no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=4") center top / 94% auto no-repeat;
   opacity: 0.15;
 }
 
@@ -9365,7 +9364,7 @@ main > section {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("assets/sakura-flowers.svg?v=19") center bottom / 94% auto no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=4") center bottom / 94% auto no-repeat;
   opacity: 0.18;
 }
 
@@ -9771,7 +9770,7 @@ main > section {
   position: absolute;
   width: clamp(150px, 23vw, 330px);
   aspect-ratio: 820 / 210;
-  background: url("assets/sakura-flowers.svg?v=19") center / contain no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=4") center / contain no-repeat;
   opacity: 0.28;
   filter: drop-shadow(0 0 20px rgba(234, 131, 167, 0.18));
 }
@@ -10426,8 +10425,6 @@ html.js #cerita .jr-item.reveal.is-in,
 
 html.js .card.is-in,
 .card.is-in,
-html.js .venue-card.is-in,
-.venue-card.is-in,
 html.js .rsvp-card.is-in,
 .rsvp-card.is-in,
 html.js #cerita .jr-item.is-in,
@@ -10928,7 +10925,7 @@ html.js #cerita .jr-item.is-in,
   position: absolute;
   inset: 0;
   background:
-    url("assets/sakura-flowers.svg?v=19") 50% 9% / 138% auto no-repeat,
+    url("assets/img/bunga-kluster.webp?v=4") 50% 9% / 138% auto no-repeat,
     radial-gradient(58% 32% at 50% 104%, rgba(234, 131, 167, 0.12), transparent 72%);
   opacity: 0.2;
   pointer-events: none;
@@ -12882,7 +12879,7 @@ body.open main {
     z-index: -1;
     width: clamp(150px, 23vw, 212px);
     aspect-ratio: 820 / 210;
-    background: url("assets/sakura-flowers.svg?v=19") center / contain no-repeat;
+    background: url("assets/img/bunga-kluster.webp?v=4") center / contain no-repeat;
     pointer-events: none;
     opacity: 0.18;
     filter: drop-shadow(0 0 16px rgba(234, 131, 167, 0.12));
@@ -13392,16 +13389,14 @@ body.open main {
   pointer-events: none;
 }
 
-/* Bunga pada bingkai foto lebih kecil di desktop; tablet & ponsel tetap. */
+/* Bunga pada bingkai foto lebih kecil & proporsional di desktop. */
 @media (min-width: 1024px) {
-  /* Selektor dibuat sepanjang aturan lama agar benar-benar menang
-     spesifisitas, bukan sekadar menambah aturan yang kalah. */
   #mempelai .pair > .person:first-child .ph > .floral.flower {
-    --fw: clamp(70px, 7.2vw, 90px);
+    --fw: clamp(54px, 5.2vw, 70px);
   }
 
   #mempelai .pair > .person:last-child .ph > .floral.flower {
-    --fw: clamp(64px, 6.6vw, 82px);
+    --fw: clamp(50px, 4.8vw, 66px);
   }
 }
 
@@ -14128,7 +14123,7 @@ body.open main {
   aspect-ratio: auto;
   transform: none;
   opacity: 0.5;
-  background: url("assets/sakura-branch-h.svg?v=21") repeat-x center bottom / auto 100%;
+  background: url("assets/img/bunga-kluster-h.webp?v=6") repeat-x center bottom / auto 100%;
   filter:
     saturate(1.02)
     drop-shadow(0 0 18px rgba(234, 131, 167, 0.14))
@@ -14441,7 +14436,7 @@ html.js #cerita .jr-item.lit .jr-num::after {
    tangkai, bukan memotong bunga.
    --------------------------------------------------------------------- */
 #mempelai {
-  --sakura-band-h: clamp(78px, 9vw, 132px);
+  --sakura-band-h: clamp(44px, 5.2vw, 72px);
 }
 
 #mempelai > .sakura-top {
@@ -14472,8 +14467,8 @@ html.js #cerita .jr-item.lit .jr-num::after {
   height: var(--sakura-band-h);
   aspect-ratio: auto;
   transform: none;
-  opacity: 0.52;
-  background: url("assets/sakura-branch-h.svg?v=22") left bottom / calc(100% / 3) 100% repeat-x;
+  opacity: 0.4;
+  background: url("assets/img/bunga-kluster-h.webp?v=6") left bottom / auto 100% repeat-x;
 }
 
 @media (max-width: 1023.98px) {
@@ -14491,7 +14486,7 @@ html.js #cerita .jr-item.lit .jr-num::after {
 
 @media (max-width: 599.98px) {
   #mempelai {
-    --sakura-band-h: clamp(56px, 15vw, 82px);
+    --sakura-band-h: clamp(34px, 8.5vw, 50px);
   }
 
   /* Di layar sempit ranting dirapatkan ke tepi supaya bunganya tidak
@@ -14678,7 +14673,7 @@ html.js #cerita .jr-item.lit .jr-num::after {
   border-color: rgba(12, 24, 52, 0.1);
   background:
     linear-gradient(180deg, rgba(244, 169, 193, 0.06), transparent 18%, transparent 82%, rgba(244, 169, 193, 0.04)),
-    rgba(12, 24, 52, 0.35);
+    rgba(12, 24, 52, 0.30);
 }
 
 #acara .ev::before {
