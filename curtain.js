@@ -11,15 +11,22 @@
   if (!curtain) return;
 
   var stage = curtain.querySelector(".curtain__stage");
+  var grabZone = curtain.querySelector(".curtain__grab-zone");
   var panels = Array.prototype.slice.call(curtain.querySelectorAll(".curtain__panel"));
   var strips = Array.prototype.slice.call(curtain.querySelectorAll(".ct-pleat"));
   var stageLight = document.getElementById("stageLight");
   var backdrop = curtain.querySelector(".curtain__backdrop");
+  var depthLayer = curtain.querySelector(".curtain__depth");
+  var spotlight = curtain.querySelector(".curtain__spotlight");
+  var fxCanvas = curtain.querySelector(".curtain__fx");
+  var fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
   var mono = curtain.querySelector(".curtain__mono");
+  var monoGlint = curtain.querySelector(".mono-glint");
   var shellL = curtain.querySelector(".mono-shell--l");
   var shellR = curtain.querySelector(".mono-shell--r");
   var textL = curtain.querySelector(".mono-text--l");
   var textR = curtain.querySelector(".mono-text--r");
+  var loveWrap = curtain.querySelector(".curtain__love");
   var reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = function () { return reduceQuery.matches; };
 
@@ -44,6 +51,7 @@
 
   var vw = window.innerWidth;
   var vh = window.innerHeight;
+  var grabBottom = 32;    // tinggi pita tangkap: 2 rem + safe-area bawah
   var p = 0;              // 0 tertutup, 1 terbuka
   var raf = 0;
   var openTimer = 0;
@@ -57,17 +65,30 @@
   var lastX = 0;
   var lastT = 0;
   var velocity = 0;
+  var velSmooth = 0;
   var dragged = false;
+  var fromHex = false;
   var pointerId = null;
   var closing = false;
+
+  /* State 3D interaktif & partikel volumetrik */
+  var targetNx = 0;
+  var targetNy = 0;
+  var curNx = 0;
+  var curNy = 0;
+  var hasPointer = false;
+  var idleRaf = 0;
+  var fxDpr = 1;
+  var seamCenter = vw / 2;
+  var motes = [];
 
   /* ---------- Utilitas ---------- */
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  /* Satu kecepatan statis: tirai terbuka linear, tanpa anticipation dan
-     tanpa akselerasi tambahan. Tetap berbasis waktu, bukan hitungan frame. */
+  /* Gerak kain mengikuti tarigan tangan: awal pelan, tengah cepat, akhir
+     melambat saat lipatan mengumpul. Tetap berbasis waktu, bukan frame. */
   function easeOpen(t) {
-    return t;
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
 
   function easeInOut(t) {
@@ -97,105 +118,72 @@
     }
   }
 
-  /* ---------- Ukur panel: bobot geser & fase per lipatan ---------- */
+  /* ---------- Ukur panel ---------- */
   function measure(silent) {
     vw = window.innerWidth;
     vh = window.innerHeight;
+    if (grabZone) {
+      grabBottom = parseFloat(getComputedStyle(grabZone).height) || 54;
+    }
+    if (fxCanvas) {
+      fxDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      fxCanvas.width = Math.max(1, Math.floor(vw * fxDpr));
+      fxCanvas.height = Math.max(1, Math.floor(vh * fxDpr));
+    }
     if (curtain.hidden) return;
 
     panels.forEach(function (panel) {
       var isLeft = panel.classList.contains("curtain__panel--l");
-      var side = isLeft ? -1 : 1;
-      var panelW = panel.getBoundingClientRect().width || vw * 0.504;
-      var list = Array.prototype.slice.call(panel.querySelectorAll(".ct-pleat"));
-      var n = list.length;
-
-      panel._side = side;
-      panel._w = panelW;
-      panel._garland = panel.querySelector(".curtain__garland");
+      panel._side = isLeft ? -1 : 1;
+      panel._w = panel.getBoundingClientRect().width || vw * 0.504;
       panel._footlight = panel.querySelector(".curtain__footlight");
-
-      list.forEach(function (el, i) {
-        var off = el.offsetLeft + el.offsetWidth / 2;
-        // Panel kanan memakai urutan cermin dari kiri, jadi setiap frame
-        // kedua sisi benar-benar ekuivalen (termasuk lift/phase).
-        var seq = isLeft ? i : n - 1 - i;
-        el._side = side;
-        el._panelIndex = isLeft ? 0 : 1;
-        el._off = el.offsetLeft;
-        el._wid = el.offsetWidth;
-        el._mx = isLeft ? off : Math.max(0, panelW - off);
-        /* Potongan gambar tirai: panel kiri separuh kiri, panel kanan
-           separuh kanan, mengikuti lipatan saat kain bergerak. */
-        el.style.backgroundSize = (panelW * 2).toFixed(1) + "px 100%";
-        el.style.backgroundPosition =
-          (-(isLeft ? el.offsetLeft : panelW + el.offsetLeft)).toFixed(1) + "px 0";
-        el._delay = (n - 1 - seq) * 0.01;
-        el._dur = 1;
-        el._inner = seq / (n - 1);
-        el._lift = seq < 6 ? seq / 6 : (11 - seq) / 6;
-      });
     });
 
     if (silent !== true) render(p);
   }
 
-  /* ---------- Gambar satu frame ---------- */
-  function render(progress) {
+  /* ---------- Gambar satu frame (60fps GPU-composited) ---------- */
+  function render(progress, timeSec) {
     p = progress;
+    var tNow = typeof timeSec === "number" ? timeSec : performance.now() * 0.001;
+    var idleAmp = (1 - clamp(p / 0.15, 0, 1)) * (reduce() ? 0 : 1);
+    var se = easeOpen(p);
+    var arc = Math.sin(Math.PI * p);
 
-    /* Di akhir animasi seluruh kain benar-benar keluar frame, bukan cuma
-       mengumpul di tepi. Keluar frame mengikuti satu kecepatan linear yang
-       sama dengan bukaan, tanpa lonjakan di awal/akhir. */
-    var ep = clamp((p - 0.62) / 0.38, 0, 1);
-    var exit = ep * vw * 0.78;
-    /* Tepi kain paling dalam di bagian atas: batas tempat rangkaian bunga
-       menempel. Kiri memakai tepi kanan terjauh, kanan memakai tepi kiri
-       terdekat. */
-    var panelEdge = [0, Infinity];
+    var edgeL = vw * 0.5;
+    var edgeR = vw * 0.5;
+    var panelOut = 1 - clamp((p - 0.88) / 0.12, 0, 1);
 
-    for (var i = 0; i < strips.length; i++) {
-      var el = strips[i];
-      var d = el._delay || 0;
-      var local = d >= 0.999 ? 1 : (p - d) / (1 - d);
-      local = clamp(local * (el._dur || 1), 0, 1);
+    for (var j = 0; j < panels.length; j++) {
+      var pd = panels[j];
+      var side = pd._side || (j === 0 ? -1 : 1);
+      var pw = pd._w || vw * 0.504;
 
-      /* Tangan menarik dari bawah: bawah berangkat lebih cepat (ease-out),
-         atas menyusul lebih lambat (ease-in). Kain jadi lentur, bukan papan. */
-      var seBottom = easeOpen(1 - Math.pow(1 - local, 2.1));
-      var seTop = easeOpen(Math.pow(local, 1.5));
-      var se = 0.68 * seBottom + 0.32 * seTop;
-      var lag = seBottom - seTop;
-      /* Kemiringan mengikuti selisih bawah-atas: makin jauh kaki berjalan,
-         makin miring kain. Kiri/kanan tetap cermin. */
-      var bend = Math.min(5.5, (4 + 2 * el._inner) *
-        Math.sin(Math.PI * Math.sqrt(local)) * (0.5 + 0.9 * lag));
+      var breeze = idleAmp * Math.sin(tNow * 1.15 + side * 0.5) * 0.0035;
+      var tx = side * se * pw * 0.96;
+      var sc = 1 - 0.36 * se + breeze;
+      var sk = -side * 3.6 * arc;
+      var ry = side * 6.5 * arc;
 
-      var dx = el._side * (el._mx * se * 0.42 + exit);
-      var sc = 1 - 0.36 * seTop;
-      var ty = seBottom * (3 + 5 * el._lift);
-      var sk = el._side * bend;
+      pd.style.transform = "translate3d(" + tx.toFixed(2) + "px,0,0) skewX(" +
+        sk.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg) scaleX(" +
+        sc.toFixed(4) + ")";
+      pd.style.opacity = panelOut.toFixed(3);
 
-      /* Satu penulisan transform per lipatan: tidak ada variabel CSS yang
-         diubah berulang kali, jadi style recalc per frame lebih ringan. */
-      el.style.transform = "translate3d(" + dx.toFixed(2) + "px," +
-        ty.toFixed(2) + "px,0) skewY(" + sk.toFixed(2) + "deg) scaleX(" +
-        sc.toFixed(3) + ")";
+      if (pd._footlight) {
+        pd._footlight.style.opacity =
+          (0.32 * (1 - clamp((p - 0.35) / 0.5, 0, 1))).toFixed(3);
+      }
 
-      if (el._panelIndex === 0) {
-        var rEdge = el._off + el._wid * sc + dx;
-        if (rEdge > panelEdge[0]) panelEdge[0] = rEdge;
-      } else if (el._panelIndex === 1) {
-        var lEdge = el._off + el._wid * (1 - sc) + dx;
-        if (lEdge < panelEdge[1]) panelEdge[1] = lEdge;
+      if (side < 0) {
+        edgeL = Math.max(0, pw * sc + tx);
+      } else {
+        edgeR = Math.min(vw, vw - (pw * sc - tx));
       }
     }
 
-    /* Tepi dalam kain: dipakai celah, garland, dan heksagon. */
-    var rightW = panels[1] ? panels[1]._w : vw * 0.504;
-    var edgeL = panelEdge[0];
-    var edgeR = panelEdge[1] + (vw - rightW);
     lastGap = Math.max(0, edgeR - edgeL);
+    seamCenter = (edgeL + edgeR) * 0.5;
 
     /* Pink sudah terlihat melalui celah sejak 5%. Histeresis: drag yang
        dibatalkan sebelum p 3% mengembalikan keadaan siaga. */
@@ -222,16 +210,22 @@
        sedikit; kilat dan wipe dijadwalkan terpisah. */
 
     /* Heksagon tidak dibuang: dua belahnya ikut tepi dalam panel masing-
-       masing, seperti garland. Jahitan 12 px tetap ada di awal bukaan. */
+       masing dan berengsel dalam ruang 3D saat tirai terbuka. */
+    var splitRatio = clamp(p / 0.25, 0, 1);
     var split = 12 * clamp(p / 0.05, 0, 1);
+    var hingeDeg = 32 * splitRatio;
     var monoL = edgeL - vw / 2 - split;
     var monoR = edgeR - vw / 2 + split;
-    if (shellL) shellL.style.transform = "translate3d(" + monoL.toFixed(2) + "px,0,0)";
-    if (shellR) shellR.style.transform = "translate3d(" + monoR.toFixed(2) + "px,0,0)";
+    if (shellL) shellL.style.transform =
+      "translate3d(" + monoL.toFixed(2) + "px,0,0) rotateY(" + (-hingeDeg).toFixed(2) + "deg)";
+    if (shellR) shellR.style.transform =
+      "translate3d(" + monoR.toFixed(2) + "px,0,0) rotateY(" + hingeDeg.toFixed(2) + "deg)";
     if (textL) textL.style.transform =
-      "translate(calc(-50% + " + monoL.toFixed(2) + "px), -50%) translateY(-0.05em)";
+      "translate3d(calc(-50% + " + monoL.toFixed(2) + "px), -50%, 24px) translateY(-0.05em) rotateY(" +
+      (-hingeDeg).toFixed(2) + "deg)";
     if (textR) textR.style.transform =
-      "translate(calc(-50% + " + monoR.toFixed(2) + "px), -50%) translateY(-0.05em)";
+      "translate3d(calc(-50% + " + monoR.toFixed(2) + "px), -50%, 24px) translateY(-0.05em) rotateY(" +
+      hingeDeg.toFixed(2) + "deg)";
     if (mono) {
       mono.style.opacity = "1";
       mono.style.setProperty("--mono-glow",
@@ -244,30 +238,12 @@
       if (loveL) loveL.style.transform =
         "translate3d(" + (edgeL - vw / 2).toFixed(2) + "px,0,0)";
       if (loveR) loveR.style.transform =
-        "translate3d(" + (edgeR - vw / 2 + vw * 0.004).toFixed(2) + "px,0,0)";
+        "translate3d(" + (edgeR - vw / 2).toFixed(2) + "px,0,0)";
       if (loveWord) loveWord.style.setProperty("--love-word-op",
         (1 - clamp(p / 0.35, 0, 1)).toFixed(3));
     }
 
-    var panelOut = 1 - clamp((p - 0.9) / 0.1, 0, 1);
-    for (var j = 0; j < panels.length; j++) {
-      var pd = panels[j];
-      pd.style.opacity = panelOut.toFixed(3);
-      /* panelEdge disimpan dalam koordinat lokal panel. Untuk panel kanan
-         ditambah posisi panelnya supaya ujung garland benar-benar menempel
-         pada tepi kain (sebelumnya separuh garland ikut ke kiri). */
-      var innerEdge = j === 0 ? edgeL : edgeR;
-      if (pd._garland) {
-        pd._garland.style.transform =
-          "translate3d(" + (innerEdge - vw / 2).toFixed(2) + "px,0,0)";
-        pd._garland.style.opacity =
-          (0.8 * (1 - clamp((p - 0.55) / 0.35, 0, 1))).toFixed(3);
-      }
-      if (pd._footlight) {
-        pd._footlight.style.opacity =
-          (0.6 * (1 - clamp((p - 0.35) / 0.5, 0, 1))).toFixed(3);
-      }
-    }
+    renderFx(tNow);
   }
 
   /* ---------- Bunga sakura jatuh (dipicu setelah tirai selesai) ---------- */
@@ -349,6 +325,7 @@
     closing = false;
     opening = true;
     phase = "anim";
+    stopIdle();
     curtain.classList.add("is-live", "is-moving");
     curtain.classList.remove("is-idle");
     document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim", "curtain-ambient-off");
@@ -558,6 +535,7 @@
       curtain.classList.add("is-idle");
       phase = "idle";
       stage.setAttribute("tabindex", "0");
+      startIdle();
       return;
     }
 
@@ -581,6 +559,7 @@
         curtain.classList.add("is-idle");
         document.body.classList.remove("curtain-text");
         stage.setAttribute("tabindex", "0");
+        startIdle();
       }
     }
 
@@ -589,8 +568,16 @@
 
   /* ---------- Interaksi pointer (drag / tap) ---------- */
   function onDown(e) {
-    if (phase === "open" || phase === "anim" || e.button === 2) return;
+    if (phase === "open" || phase === "anim" || phase === "drag" || e.button === 2) return;
+    /* Geser hanya aktif dari pita bawah (≈2 rem di atas padding/safe-area).
+       Heksagon dikecualikan: klik di sana tetap membuka tirai. Klik di
+       tempat lain diabaikan; keyboard Enter/Space pada stage tetap jalan. */
+    fromHex = !!(e.target && e.target.closest &&
+      e.target.closest(".curtain__mono, .curtain__love"));
+    var rect = stage.getBoundingClientRect();
+    if (!fromHex && e.clientY < rect.bottom - grabBottom) return;
     cancelRaf();
+    stopIdle();
     phase = "drag";
     closing = false;
     pointerId = e.pointerId;
@@ -599,6 +586,7 @@
     startP = p;
     lastT = performance.now();
     velocity = 0;
+    velSmooth = 0;
     dragged = false;
 
     curtain.classList.add("is-live", "is-moving");
@@ -609,6 +597,9 @@
 
   function onMove(e) {
     if (phase !== "drag" || e.pointerId !== pointerId) return;
+    /* Klik heksagon bukan gerakan menarik: jangan pernah mengubah progress
+       lewat gerakan pointer yang kebetulan dimulai di monogram. */
+    if (fromHex) return;
 
     var now = performance.now();
     var dx = e.clientX - startX;
@@ -622,6 +613,7 @@
 
     var dt = Math.max(1, now - lastT);
     velocity = Math.abs(e.clientX - lastX) / dt;
+    velSmooth = velSmooth * 0.65 + velocity * 0.35;
     lastX = e.clientX;
     lastT = now;
 
@@ -640,7 +632,7 @@
       return;
     }
 
-    if (p >= 0.4 || velocity > 0.55) {
+    if (p >= 0.36 || velSmooth > 0.45) {
       openCurtain();
     } else {
       springBack();
@@ -682,19 +674,160 @@
         curtain.classList.remove("is-moving", "is-live");
         curtain.classList.add("is-idle");
         document.body.classList.remove("curtain-text", "curtain-reveal", "curtain-ambient-off");
+        startIdle();
       }
     }
     raf = requestAnimationFrame(step);
   }
 
+  /* ---------- Partikel volumetrik & cahaya celah (Canvas2D) ---------- */
+  function initMotes() {
+    motes.length = 0;
+    var count = vw < 600 ? 22 : 38;
+    for (var i = 0; i < count; i++) {
+      motes.push({
+        x: Math.random() * vw,
+        y: Math.random() * vh,
+        z: 0.25 + Math.random() * 0.75,
+        r: 1 + Math.random() * 2.4,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -0.15 - Math.random() * 0.32,
+        ph: Math.random() * Math.PI * 2,
+        warm: i % 3 === 0
+      });
+    }
+  }
+
+  function renderFx(tSec) {
+    if (!fxCtx || !fxCanvas || reduce()) return;
+    var w = fxCanvas.width;
+    var h = fxCanvas.height;
+    fxCtx.clearRect(0, 0, w, h);
+
+    if (p >= 0.98) return;
+    fxCtx.save();
+    fxCtx.scale(fxDpr, fxDpr);
+
+    /* 1. Berkas cahaya celah anamorfik saat kain mulai tersingkap */
+    if (lastGap > 1 && p < 0.75) {
+      var beamAlpha = clamp(lastGap / 90, 0, 1) * (1 - clamp((p - 0.42) / 0.33, 0, 1));
+      var beamW = Math.max(14, lastGap * 1.45);
+      var grad = fxCtx.createLinearGradient(seamCenter - beamW, 0, seamCenter + beamW, 0);
+      grad.addColorStop(0, "rgba(255, 224, 232, 0)");
+      grad.addColorStop(0.38, "rgba(255, 214, 226, " + (0.28 * beamAlpha).toFixed(3) + ")");
+      grad.addColorStop(0.5, "rgba(255, 252, 248, " + (0.72 * beamAlpha).toFixed(3) + ")");
+      grad.addColorStop(0.62, "rgba(255, 214, 226, " + (0.28 * beamAlpha).toFixed(3) + ")");
+      grad.addColorStop(1, "rgba(255, 224, 232, 0)");
+      fxCtx.fillStyle = grad;
+      fxCtx.fillRect(seamCenter - beamW, 0, beamW * 2, vh);
+    }
+
+    /* 2. Partikel debu panggung & bokeh champagne-blush */
+    var wake = p > 0.02 ? (1 + p * 6.5) : 1;
+    var fadeOut = 1 - clamp((p - 0.72) / 0.26, 0, 1);
+    for (var i = 0; i < motes.length; i++) {
+      var m = motes[i];
+      var pushX = p > 0.02 ? (m.x < vw * 0.5 ? -1 : 1) * p * 1.4 * m.z : 0;
+      m.x += (m.vx + Math.sin(tSec * 0.8 + m.ph) * 0.16) * m.z + pushX;
+      m.y += m.vy * wake * m.z;
+
+      if (m.y < -12) { m.y = vh + 12; m.x = Math.random() * vw; }
+      if (m.x < -12) m.x = vw + 12;
+      if (m.x > vw + 12) m.x = -12;
+
+      var pulse = 0.45 + 0.55 * Math.sin(tSec * 1.6 + m.ph);
+      var alpha = (0.14 + 0.32 * m.z) * pulse * fadeOut;
+      if (alpha <= 0.01) continue;
+
+      var rad = m.r * (0.75 + 0.6 * m.z);
+      fxCtx.beginPath();
+      fxCtx.arc(m.x, m.y, rad, 0, Math.PI * 2);
+      fxCtx.fillStyle = m.warm
+        ? "rgba(252, 240, 228, " + alpha.toFixed(3) + ")"
+        : "rgba(248, 200, 214, " + alpha.toFixed(3) + ")";
+      fxCtx.fill();
+    }
+
+    fxCtx.restore();
+  }
+
+  /* ---------- Loop 3D interaktif saat diam (hembusan + paralaks kursor) ---------- */
+  function startIdle() {
+    if (idleRaf || reduce() || phase !== "idle" || document.hidden) return;
+    function tick(now) {
+      if (phase !== "idle" || document.hidden || reduce()) {
+        idleRaf = 0;
+        return;
+      }
+      curNx += (targetNx - curNx) * 0.085;
+      curNy += (targetNy - curNy) * 0.085;
+
+      if (depthLayer) {
+        depthLayer.style.transform =
+          "translate3d(" + (curNx * 18).toFixed(2) + "px," +
+          (curNy * 12).toFixed(2) + "px,0) rotateY(" +
+          (curNx * 3.5).toFixed(2) + "deg) rotateX(" +
+          (-curNy * 2.5).toFixed(2) + "deg)";
+      }
+      if (spotlight && hasPointer) {
+        var sx = (curNx + 0.5) * vw;
+        var sy = (curNy + 0.5) * vh;
+        spotlight.style.transform =
+          "translate3d(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px,0)";
+      }
+      var tiltTarget = loveMode ? loveWrap : mono;
+      if (tiltTarget) {
+        tiltTarget.style.transform =
+          "translate3d(-50%, -50%, 30px) rotateY(" +
+          (curNx * 14).toFixed(2) + "deg) rotateX(" +
+          (-curNy * 11).toFixed(2) + "deg)";
+      }
+      if (monoGlint && hasPointer) {
+        monoGlint.style.setProperty("--gx", ((curNx + 0.5) * 100).toFixed(1) + "%");
+        monoGlint.style.setProperty("--gy", ((curNy + 0.5) * 100).toFixed(1) + "%");
+      }
+
+      render(0, now * 0.001);
+      idleRaf = requestAnimationFrame(tick);
+    }
+    idleRaf = requestAnimationFrame(tick);
+  }
+
+  function stopIdle() {
+    if (idleRaf) {
+      cancelAnimationFrame(idleRaf);
+      idleRaf = 0;
+    }
+  }
+
   /* ---------- Pasang semua ---------- */
   var token = parseFloat(getComputedStyle(curtain).getPropertyValue("--ct-duration"));
   if (token > 0) ctDuration = token * 1000;
-  curtain.style.setProperty("--curtain-img", 'url("assets/img/tirai-cover.webp?v=16")');
   curtain.classList.add("has-cover-image");
+  initMotes();
   measure();
 
   curtain.classList.add("is-idle");
+  startIdle();
+
+  function parallax(e) {
+    if (reduce() || phase !== "idle") return;
+    var r = stage.getBoundingClientRect();
+    targetNx = clamp((e.clientX - r.left) / r.width - 0.5, -0.5, 0.5);
+    targetNy = clamp((e.clientY - r.top) / r.height - 0.5, -0.5, 0.5);
+    if (!hasPointer) {
+      hasPointer = true;
+      curtain.classList.add("has-pointer");
+    }
+  }
+  function parallaxReset() {
+    targetNx = 0;
+    targetNy = 0;
+    hasPointer = false;
+    curtain.classList.remove("has-pointer");
+  }
+  stage.addEventListener("pointermove", parallax, { passive: true });
+  stage.addEventListener("pointerleave", parallaxReset);
 
   stage.addEventListener("pointerdown", onDown);
   stage.addEventListener("pointermove", onMove);
@@ -708,18 +841,29 @@
     }
   });
 
-  window.addEventListener("resize", measure, { passive: true });
+  window.addEventListener("resize", function () {
+    initMotes();
+    measure();
+  }, { passive: true });
   document.addEventListener("visibilitychange", function () {
     document.body.classList.toggle("curtain-ambient-off", document.hidden);
-    if (document.hidden && opening) {
-      cancelRaf();
-      render(1);
-      finishOpen();
+    if (document.hidden) {
+      stopIdle();
+      if (opening) {
+        cancelRaf();
+        render(1);
+        finishOpen();
+      }
+    } else if (phase === "idle") {
+      startIdle();
     }
   });
   reduceQuery.addEventListener("change", function () {
-    if (reduce() && phase === "idle") {
-      curtain.classList.remove("is-moving");
+    if (reduce()) {
+      stopIdle();
+      if (phase === "idle") curtain.classList.remove("is-moving");
+    } else if (phase === "idle") {
+      startIdle();
     }
   });
 

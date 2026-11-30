@@ -1878,9 +1878,12 @@ document.addEventListener("visibilitychange", () => {
 /* ====== 12. ANIMATIONS (REVEAL, TILT) ====== */
 const revealObserver = new IntersectionObserver(entries => {
   entries.forEach(entry => {
-    /* Dua arah: elemen terbuka saat masuk layar dan menutup lagi saat
-       pengguna beralih ke bagian lain, lalu animasi masuk diputar ulang. */
-    entry.target.classList.toggle("is-in", entry.isIntersecting);
+    /* Satu arah: setelah masuk layar, kelas is-in dipertahankan. Toggle
+       dua arah membuat transform reveal mengayun elemen melewati threshold
+       berulang kali di bawah halaman sehingga border kartu bergetar. */
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add("is-in");
+    revealObserver.unobserve(entry.target);
   });
 }, { threshold: 0.06, rootMargin: "0px 0px -6% 0px" });
 
@@ -1892,7 +1895,7 @@ let revealStarted = false;
  */
 function observeReveals(scope = document) {
   if (!revealStarted) return;
-  /* Tetap diamati agar kelas is-in bisa dilepas saat elemen keluar layar. */
+  /* Elemen berhenti diamati setelah reveal pertama; tidak ada toggle balik. */
   scope.querySelectorAll(".reveal").forEach(el => revealObserver.observe(el));
 }
 
@@ -2134,21 +2137,17 @@ addEventListener("scroll", () => {
   }
 }, { passive: true });
 
-/* Rumpun sakura untuk sudut bingkai: tiga kuntum, kuncup, dan daun kecil
-   yang saling menumpuk rapat. Digambar untuk sudut kiri-atas lalu
-   dicerminkan CSS ke sudut kanan-atas, sehingga selalu "memeluk" sudut
-   kotak foto tanpa tangkai yang mencuat keluar. */
+/* Rumpun sakura simpel & HD untuk sudut bingkai: 2 kuntum, 1 kuncup,
+   dan 2 daun halus agar proporsional dan tidak menutupi foto. */
 const FLOWER_ART = `<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><g class="wind">
-<circle class="halo" cx="62" cy="66" r="74" fill="url(#flHalo)"/>
+<circle class="halo" cx="72" cy="72" r="56" fill="url(#flHalo)"/>
 <g class="tw tw1">
-<g opacity=".95">
-<g transform="translate(86 92) rotate(-24)"><path class="lf" style="--bd:-1.4s" d="M0 0c7-9 18-11 27-7-6 9-17 12-27 7z" fill="#9db9d3"/></g>
-<g transform="translate(30 88) rotate(58)"><path class="lf" style="--bd:-2.1s" d="M0 0c7-9 18-11 27-7-6 9-17 12-27 7z" fill="#a9c1d8"/></g>
-<g transform="translate(104 58) rotate(-38)"><path class="lf" style="--bd:-0.8s" d="M0 0c7-9 18-11 27-7-6 9-17 12-27 7z" fill="#9db9d3"/></g>
-<g transform="translate(98 26) rotate(-6)"><path class="lf" style="--bd:-1.9s" d="M0 0c6-8 15-10 23-6-5 8-14 10-23 6z" fill="#a9c1d8"/></g>
+<g opacity=".88">
+<g transform="translate(96 86) rotate(-26)"><path class="lf" style="--bd:-1.4s" d="M0 0c6-8 16-9 24-5-5 8-15 10-24 5z" fill="#9db9d3"/></g>
+<g transform="translate(38 96) rotate(56)"><path class="lf" style="--bd:-2.1s" d="M0 0c6-8 16-9 24-5-5 8-15 10-24 5z" fill="#a9c1d8"/></g>
 </g>
-${bloomG(64, 64, 6, 2.55, 0)}${bloomG(116, 26, -16, 1.7, -1.1)}${bloomG(30, 108, 26, 1.35, -2.2)}${bloomG(90, 104, 10, 1.1, -0.5)}
-${budG(132, 52, 26)}${budG(14, 70, -34)}${budG(64, 126, 64)}
+${bloomG(68, 68, 8, 2.3, 0)}${bloomG(114, 38, -18, 1.45, -1.2)}
+${budG(44, 114, 24)}
 </g>
 </g></svg>`;
 
@@ -2219,7 +2218,7 @@ function initFloral() {
 
 
 /* ====== 12c. HUJAN BUNGA SAKURA ======
-   Satu sprite dari assets/img/bunga-satu.webp?v=2 — bentuknya sama dengan bunga
+   Satu sprite dari assets/img/bunga-satu.webp?v=4 — bentuknya sama dengan bunga
    yang dipakai di bagian Mempelai. Tiap bunga turun sendiri-sendiri dengan
    jeda, pelan, dan lembut; tidak ada kelompok yang jatuh bersamaan.
    Kanvas tetap ringan karena hanya satu gambar yang digambar berulang. */
@@ -2249,7 +2248,7 @@ function initPetals() {
 
   /* Satu bunga digambar ke kanvas kecil supaya SVG tidak diraster ulang
      setiap frame. 96 px cukup tajam untuk ukuran tampil maksimal ~46 px. */
-  const ART = "assets/img/bunga-satu.webp?v=2";
+  const ART = "assets/img/bunga-satu.webp?v=4";
   const SPRITE_PX = 96;
   const makeSprite = img => {
     const s = document.createElement("canvas");

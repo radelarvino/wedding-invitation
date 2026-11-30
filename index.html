@@ -29,8 +29,8 @@
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/jost-var.woff2" crossorigin>
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=53">
-<link rel="stylesheet" href="curtain.css?v=51">
+<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="curtain.css?v=66">
 </head>
 <body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -64,20 +64,14 @@
 <radialGradient id="flPetal" cx="50%" cy="90%" r="100%"><stop offset="0" stop-color="#ea83a7"/><stop offset=".55" stop-color="#f7b6ca"/><stop offset="1" stop-color="#fce3ec"/></radialGradient>
 <path id="fl-petal" d="M0 0C-2.4 -2.2 -4.4 -5.8 -5.5 -9.6C-6.3 -12.7 -6.1 -15.8 -4.4 -17.2C-3.3 -18 -1.9 -17.6 -1 -16.4C-.7 -16 -.4 -15.6 -.18 -15.1C-.1 -14.9 0 -14.7 0 -14.6C0 -14.7 .1 -14.9 .18 -15.1C.4 -15.6 .7 -16 1 -16.4C1.9 -17.6 3.3 -18 4.4 -17.2C6.1 -15.8 6.3 -12.7 5.5 -9.6C4.4 -5.8 2.4 -2.2 0 0Z"/>
 <g id="fl-bloom">
-  <g fill="url(#flPetal)" stroke="#ea83a7" stroke-width=".35" stroke-linejoin="round">
+  <g fill="url(#flPetal)" stroke="#ea83a7" stroke-width=".28" stroke-linejoin="round">
     <use href="#fl-petal"/><use href="#fl-petal" transform="rotate(72)"/><use href="#fl-petal" transform="rotate(144)"/><use href="#fl-petal" transform="rotate(216)"/><use href="#fl-petal" transform="rotate(288)"/>
   </g>
-  <g stroke="#e0759a" stroke-width=".3" stroke-linecap="round" opacity=".5" fill="none">
-    <path d="M0 -1.6V-12.4"/><path d="M0 -1.6V-12.4" transform="rotate(72)"/><path d="M0 -1.6V-12.4" transform="rotate(144)"/><path d="M0 -1.6V-12.4" transform="rotate(216)"/><path d="M0 -1.6V-12.4" transform="rotate(288)"/>
+  <g fill="#d9557f" opacity=".82">
+    <circle cx="0" cy="-4.4" r=".55"/><circle cx="4.2" cy="-1.4" r=".55"/><circle cx="2.6" cy="3.6" r=".55"/><circle cx="-2.6" cy="3.6" r=".55"/><circle cx="-4.2" cy="-1.4" r=".55"/>
   </g>
-  <g stroke="#d9557f" stroke-width=".4" stroke-linecap="round" fill="none">
-    <path d="M0 0L-3.3 -5.6M0 0L-1.2 -6.5M0 0L1.2 -6.5M0 0L3.3 -5.6"/>
-  </g>
-  <g fill="#e0759a">
-    <circle cx="-3.3" cy="-5.6" r=".5"/><circle cx="-1.2" cy="-6.5" r=".5"/><circle cx="1.2" cy="-6.5" r=".5"/><circle cx="3.3" cy="-5.6" r=".5"/>
-  </g>
-  <circle r="1.55" fill="#f0d9ae"/>
-  <circle r=".7" fill="#e3b678"/>
+  <circle r="1.8" fill="#f7e2bc"/>
+  <circle r=".85" fill="#e0b06e"/>
 </g>
 <symbol id="i-flower" viewBox="0 0 24 24"><path d="M12 7c1.5-3 5-4 6-2s-1 4.5-4 5c3 .5 5 3 3.5 5S14 15 12 12c-2 3-4 5-5.5 3S6 10.5 9 10c-3-.5-5-3-4-5s4.5-1 6 2z"/><circle cx="12" cy="12" r="1.6"/></symbol>
 </defs></svg>
@@ -93,12 +87,22 @@
 
 <canvas id="petals" aria-hidden="true"></canvas>
 
-<audio id="bgm" src="assets/audio/Justice - Flower In A Hurricane.mp3" loop preload="metadata"></audio>
+<audio id="bgm" src="assets/audio/Justice - Flower In A Hurricane (ft Tame Impala, SZA, King Gizzard & the Lizard Wizard) [from GTAVI].mp3" loop preload="metadata"></audio>
 
 <!-- Tirai panggung pembuka -->
 <div id="curtain" class="curtain" role="dialog" aria-modal="true" aria-label="Tirai undangan pernikahan Ramiz dan Denayu">
   <div class="curtain__stage" tabindex="0" role="button" aria-label="Buka tirai undangan">
     <span class="curtain__backdrop" aria-hidden="true"></span>
+    <span class="curtain__glow curtain__glow--a" aria-hidden="true"></span>
+    <span class="curtain__glow curtain__glow--b" aria-hidden="true"></span>
+    <span class="curtain__glow curtain__glow--c" aria-hidden="true"></span>
+    <span class="curtain__depth" aria-hidden="true"><i></i><i></i></span>
+    <span class="curtain__spotlight" aria-hidden="true"></span>
+    <canvas class="curtain__fx" aria-hidden="true"></canvas>
+    <span class="curtain__grab-zone" aria-hidden="true">
+      <span class="grab-pill"><span class="grab-chevrons"></span></span>
+      <span class="grab-hint">Geser pita bawah atau ketuk monogram</span>
+    </span>
     <div class="curtain__panel curtain__panel--l" aria-hidden="true">
       <div class="curtain__pleats">
         <span class="ct-pleat" style="--i:0;--w:10.5"></span>
@@ -114,7 +118,6 @@
         <span class="ct-pleat" style="--i:10;--w:7"></span>
         <span class="ct-pleat" style="--i:11;--w:4"></span>
       </div>
-      <span class="curtain__garland" aria-hidden="true"></span>
       <span class="curtain__footlight" aria-hidden="true"></span>
     </div>
 
@@ -133,16 +136,17 @@
         <span class="ct-pleat" style="--i:10;--w:8"></span>
         <span class="ct-pleat" style="--i:11;--w:10.5"></span>
       </div>
-      <span class="curtain__garland" aria-hidden="true"></span>
       <span class="curtain__footlight" aria-hidden="true"></span>
     </div>
 
     <div class="curtain__sheen" aria-hidden="true"></div>
 
     <div class="curtain__mono" aria-hidden="true">
+      <span class="mono-ring"></span>
       <span class="mono-hex">
         <span class="mono-shell mono-shell--l"></span>
         <span class="mono-shell mono-shell--r"></span>
+        <span class="mono-glint"></span>
       </span>
       <span class="mono-text mono-text--l">R <i>&amp;</i> D</span>
       <span class="mono-text mono-text--r">R <i>&amp;</i> D</span>
@@ -237,8 +241,8 @@
 </section>
 
 <section id="mempelai" class="s-couple">
-  <span class="sakura-top left" aria-hidden="true"><img src="assets/img/bunga-kluster-h.webp?v=1" alt="" draggable="false"></span>
-  <span class="sakura-top right" aria-hidden="true"><img src="assets/img/bunga-kluster-h.webp?v=1" alt="" draggable="false"></span>
+  <span class="sakura-top left" aria-hidden="true"><img src="assets/img/bunga-kluster-h.webp?v=6" alt="" draggable="false"></span>
+  <span class="sakura-top right" aria-hidden="true"><img src="assets/img/bunga-kluster-h.webp?v=6" alt="" draggable="false"></span>
   <span class="sakura-bottom" aria-hidden="true"></span>
   <div class="wrap">
     <header class="sec-head reveal">
@@ -472,7 +476,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="script.js?v=39"></script>
-<script src="curtain.js?v=38"></script>
+<script src="script.js?v=41"></script>
+<script src="curtain.js?v=61"></script>
 </body>
 </html>
