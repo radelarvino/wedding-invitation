@@ -179,7 +179,7 @@
 
 .grab-hint {
   font-family: var(--font-sans, 'Jost', sans-serif);
-  font-size: clamp(0.62rem, 1.4vw, 0.72rem);
+  font-size: clamp(0.7rem, 1.4vw, 0.72rem);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--c-cream) 68%, var(--c-pink));
@@ -288,6 +288,10 @@
   z-index: 59;
   pointer-events: none;
   opacity: 0;
+  /* Wash pink mengikuti celah di antara dua panel. Dengan begitu, sisi luar
+     tirai selalu tetap navy dan tidak pernah membocorkan halaman pink. */
+  -webkit-clip-path: inset(0 max(0px, calc((100% - var(--ct-gap, 0px)) / 2)));
+  clip-path: inset(0 max(0px, calc((100% - var(--ct-gap, 0px)) / 2)));
   transition: opacity 1.2s ease;
 }
 
@@ -430,6 +434,9 @@
   background-repeat: no-repeat;
   background-size: 200% 100%;
   transform-style: preserve-3d;
+  /* Satu layer tekstur besar: scaleX saat membuka tidak memicu raster
+     ulang tiap frame. */
+  will-change: transform;
 }
 
 .curtain__panel--l .curtain__pleats {
@@ -1016,17 +1023,61 @@ body.love-mode .curtain__love {
 
 /* Hentikan animasi latar yang tidak perlu saat rangkaian tirai berjalan,
    supaya frame budget dipakai penuh untuk kain + cahaya + welcome. */
-body.curtain-anim #slides img,
-body.curtain-anim #cover .floral.run .fl-in svg,
-body.curtain-anim #cover .floral.run .fl-in img {
+body.curtain-anim:not(.curtain-done) #slides img,
+body.curtain-anim:not(.curtain-done) #cover .floral.run .fl-in svg,
+body.curtain-anim:not(.curtain-done) #cover .floral.run .fl-in img,
+body.curtain-anim:not(.curtain-done) .curtain__glow,
+body.curtain-anim:not(.curtain-done) .curtain__depth i,
+body.curtain-anim:not(.curtain-done) .curtain__sheen,
+body.curtain-anim:not(.curtain-done) .grab-chevrons,
+body.curtain-anim:not(.curtain-done) .mono-ring,
+body.curtain-anim:not(.curtain-done) .curtain__mono {
   animation-play-state: paused;
 }
 
+/* Kaca kartu tamu memakai backdrop-filter. Selama kain bergerak di atasnya,
+   area di belakang kaca berubah tiap frame sehingga blur harus dihitung
+   ulang terus-menerus. Blur dimatikan hanya saat bukaan, lalu kembali lagi
+   setelah .curtain-done; latar gradien kartu tetap sama. */
+body.curtain-anim:not(.curtain-done) #cover .guest-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Bayangan teks nama berukuran besar juga membuat repaint mahal saat celah
+   tirai berubah. Tanpa bayangan selama transisi, nama tetap terbaca dari
+   warna ivory-nya dan efek penuh kembali ketika sampul sudah diam. */
+body.curtain-anim:not(.curtain-done) #cover .cover-names {
+  text-shadow: none;
+}
+
+/* Selama tirai masih menutup, sampul sepenuhnya tersembunyi di belakang
+   kain. Animasi latar sampul (foto slow-zoom + 44 kuntum yang bergoyang)
+   dihentikan total agar tidak ada raster/paint yang terbuang untuk gambar
+   yang tidak terlihat. curtain.js mencabut .curtain-hold setelah tirai
+   selesai terbuka, jadi animasi kembali berjalan tepat saat sampul tampil. */
+body.curtain-hold #slides img,
+body.curtain-hold #cover .cover-frame .floral .fl-in,
+body.curtain-hold #cover .cover-frame .floral svg,
+body.curtain-hold #cover .cover-frame .floral svg g g g,
+body.curtain-hold #cover > .floral .fl-in,
+body.curtain-hold #cover > .floral svg g g g {
+  animation-play-state: paused;
+}
+
+/* Ranting bunga bingkai adalah SVG paling berat di halaman. Selama kain
+   bergerak, ranting disembunyikan dari paint (bukan sekadar dijeda) supaya
+   raster SVG besar tidak berebut frame dengan tirai. Begitu .curtain-done
+   masuk, ranting tampil normal dan goyangannya lanjut. */
+body.curtain-anim:not(.curtain-done) #cover .cover-frame .floral,
+body.curtain-anim:not(.curtain-done) #cover > .floral {
+  display: none;
+}
+
 /* ---------- Halaman sambutan di belakang ----------
-   Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, tiap
-   elemen diketik dari tengah ke kiri/kanan: clip-path inset menyempit lalu
-   membuka, berurutan mengikuti --i. Tiap elemen punya layer sendiri sehingga
-   tidak ada satu clip besar yang menggesel seluruh halaman. */
+   Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, satu
+   wipe lembut membuka keseluruhan komposisi, lalu konten menyusul dengan
+   gerak pendek. Satu mask lebih mulus daripada clip-path pada tiap elemen. */
 /* Sembunyikan konten sejak tirai mulai bergerak sampai reveal dimulai.
    Tanpa ini elemen .anim yang sudah selesai terlihat lebih dulu lewat
    celah, lalu tersentak ke opacity 0 saat welcome masuk (kedip 1x). */
@@ -1055,26 +1106,39 @@ body.welcome-in #cover .cover-content > * {
   opacity: 1;
 }
 
-/* Ketikan dari tengah ke kiri/kanan. Stagger diperlebar (100 ms) sehingga
-   maksimal ~6 elemen aktif bersamaan, bukan 8 — lebih sedikit paint/frame. */
-body.welcome-play #cover .cover-content > * {
-  opacity: 0;
-  animation: typeReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 100ms);
-  will-change: clip-path, opacity;
+/* Satu wipe di level komposisi membuat peralihan lebih tenang, sementara
+   anak-anaknya hanya naik tipis dan memudar bergiliran. */
+body.welcome-play #cover .cover-content {
+  animation: welcomeMaskIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes typeReveal {
-  0% {
-    opacity: 0;
+body.welcome-play #cover .cover-content > * {
+  opacity: 0;
+  animation: welcomeItemIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.12s + var(--i, 0) * 70ms);
+}
+
+@keyframes welcomeMaskIn {
+  from {
+    opacity: 0.72;
     -webkit-clip-path: inset(0 50% 0 50%);
     clip-path: inset(0 50% 0 50%);
   }
-  32% { opacity: 1; }
-  100% {
+  to {
     opacity: 1;
     -webkit-clip-path: inset(0 0 0 0);
     clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes welcomeItemIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

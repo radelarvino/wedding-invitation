@@ -14,14 +14,14 @@ const C = {
       nick: "Ramiz",
       role: "Mempelai Pria",
       parents: "Putra dari Bapak Alm. Andi Munadi & Ibu Huswatun Hasanah",
-      photo: ""
+      photo: "assets/prewed-640.webp"
     },
     {
       full: "Denayu Tiara",
       nick: "Denayu",
       role: "Mempelai Wanita",
       parents: "Putri dari Bapak A & Ibu B",
-      photo: ""
+      photo: "assets/dummy-prewed-portrait.webp"
     }
   ],
   motive: "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama.",
@@ -33,8 +33,8 @@ const C = {
   ],
   /* only:"priority" = hanya tampil untuk tamu prioritas */
   events: [
-    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "09.00 – 10.00 WIB", start: "2027-01-11T09:00:00+07:00", end: "2027-01-11T10:00:00+07:00", photo: "" },
-    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "10.30 – 12.00 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T12:00:00+07:00", photo: "" }
+    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "09.00 – 10.00 WIB", start: "2027-01-11T09:00:00+07:00", end: "2027-01-11T10:00:00+07:00", photo: "assets/prewed-640.webp" },
+    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "10.30 – 12.00 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T12:00:00+07:00", photo: "assets/dummy-prewed-wide.webp" }
   ],
   venueName: "Roemah Kraton",
   venueShort: "Roemah Kraton, Tebet, Jakarta Selatan",
@@ -273,7 +273,9 @@ function splitText(el) {
   el.setAttribute("aria-label", text);
   el.classList.add("split");
   el.innerHTML = [...text].map((ch, i) =>
-    `<span class="ch" aria-hidden="true" style="--k:${i}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`
+    ch === " "
+      ? `<span class="ch" aria-hidden="true" style="--k:${i}">&nbsp;</span><wbr>`
+      : `<span class="ch" aria-hidden="true" style="--k:${i}">${esc(ch)}</span>`
   ).join("");
 }
 
@@ -2137,7 +2139,7 @@ addEventListener("scroll", () => {
   }
 }, { passive: true });
 
-/* Rumpun sakura simpel & HD untuk sudut bingkai: 2 kuntum, 1 kuncup,
+/* Rumpun sakura simpel untuk aksen kartu: 2 kuntum, 1 kuncup,
    dan 2 daun halus agar proporsional dan tidak menutupi foto. */
 const FLOWER_ART = `<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><g class="wind">
 <circle class="halo" cx="72" cy="72" r="56" fill="url(#flHalo)"/>
@@ -2154,13 +2156,11 @@ ${budG(44, 114, 24)}
 const coverFlorals = [];
 
 function initFloral() {
-  /* Ranting sampul tetap memakai ilustrasi batang. Untuk bingkai foto mempelai
-     serta kartu Akad Nikah & Tasyakuran, dipakai kuntum sakura dari
-     assets/sakura-640.jpg yang sudah dipotong bersih: hanya bunga, tanpa
-     tangkai dan daun. */
+  /* Sampul memakai ilustrasi ranting utuh. Foto mempelai dan kartu acara
+     memakai rumpun bunga sakura di sudut luar bingkai agar seragam. */
   const groups = [
     [".cover-frame", "tl tr bl br", "branch"],
-    ["#pair .person .ph", "tl", "flower"],
+    ["#pair .person .ph", "tl bl", "flower"],
     ["#ev", "tl tr bl br", "flower"],
     [".s-event", "tl tr", "flower"],
     [".s-closing", "bl br", "flower"]
@@ -2171,10 +2171,12 @@ function initFloral() {
       if (!host || host.dataset.fl) return;
       host.dataset.fl = "1";
       const isCover = kind === "branch";
-      /* Foto mempelai memakai satu rumpun: kiri-atas untuk orang pertama,
-         kanan-atas (dicerminkan) untuk orang kedua agar seimbang. */
+      const hasBranch = kind === "branch" || kind === "pair-branch";
+      /* Foto mempelai memakai rumpun bunga di sisi luar tiap bingkai:
+         kiri-atas & kiri-bawah untuk mempelai pria, kanan-atas & kanan-bawah
+         untuk mempelai wanita agar seimbang dan tidak menutupi ampersand. */
       const positions = sel === "#pair .person .ph"
-        ? [idx % 2 === 0 ? "tl" : "tr"]
+        ? (idx % 2 === 0 ? ["tl", "bl"] : ["tr", "br"])
         : pos.split(" ");
       const items = positions.map(p => {
         const el = document.createElement("span");
@@ -2182,7 +2184,7 @@ function initFloral() {
         el.setAttribute("aria-hidden", "true");
         el.innerHTML = `<span class="fl-in">${isCover
           ? (C.floralImg ? `<img src="${esc(C.floralImg)}" alt="" draggable="false">` : COVER_ART)
-          : FLOWER_ART}</span>`;
+          : (hasBranch ? COVER_ART : FLOWER_ART)}</span>`;
         host.appendChild(el);
         return el;
       });

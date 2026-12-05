@@ -479,25 +479,18 @@ button {
   z-index: 1;
   pointer-events: none;
   border-radius: clamp(16px, 2.6vw, 28px);
+  /* Garis tepi 1 px datar: tampilan hampir sama dengan gradien tipis,
+     tetapi tanpa mask-composite yang mahal saat tirai bergerak di
+     depannya. */
+  border: 1px solid rgba(232, 192, 184, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(240, 169, 191, 0.10);
   opacity: 0;
   animation: frameDraw 1.2s 0.3s ease-out forwards;
 }
 
+/* Mask gradien lama diganti border datar di atas. */
 .cover-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(135deg,
-    rgba(240, 169, 191, 0.72) 0%,
-    rgba(229, 207, 168, 0.42) 26%,
-    rgba(229, 207, 168, 0.22) 50%,
-    rgba(229, 207, 168, 0.42) 74%,
-    rgba(240, 169, 191, 0.72) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  display: none;
 }
 
 @keyframes frameDraw {
@@ -510,8 +503,14 @@ button {
   height: clamp(30px, 4.8vw, 46px);
   overflow: visible;
   opacity: 0;
-  filter: drop-shadow(0 2px 6px rgba(8, 13, 26, 0.45));
+  /* Filter drop-shadow baru dipasang setelah tirai selesai: saat kain
+     bergerak, bayangan SVG ini memaksa raster ulang tiap frame. */
+  filter: none;
   animation: cornerIn 0.9s 1.4s var(--ease-out) forwards;
+}
+
+body.curtain-done .cover-frame .cf {
+  filter: drop-shadow(0 2px 6px rgba(8, 13, 26, 0.45));
 }
 
 .cover-frame .cf.bl { left: 0; bottom: 0; translate: -50% 50%; rotate: 14deg; }
@@ -9997,6 +9996,58 @@ main > section {
   }
 }
 
+/* ---------------------------------------------------------------------
+   E. Foto mempelai: ranting sakura utuh yang menyambung dari sudut
+   bingkai, sama seperti ilustrasi sampul. Bukan kuntum potongan.
+   --------------------------------------------------------------------- */
+#mempelai .ph > .floral.pair-branch {
+  --fw: clamp(94px, 9vw, 120px);
+  z-index: 7;
+  filter: drop-shadow(0 8px 14px rgba(23, 35, 74, 0.18));
+}
+
+#mempelai .ph > .floral.pair-branch.tl {
+  top: calc(var(--fw) * -0.16);
+  left: calc(var(--fw) * -0.2);
+}
+
+#mempelai .ph > .floral.pair-branch.tr {
+  top: calc(var(--fw) * -0.16);
+  right: calc(var(--fw) * -0.2);
+}
+
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  #mempelai .ph > .floral.pair-branch {
+    --fw: clamp(84px, 10vw, 102px);
+  }
+
+  #mempelai .ph > .floral.pair-branch.tl {
+    top: calc(var(--fw) * -0.18);
+    left: calc(var(--fw) * -0.22);
+  }
+
+  #mempelai .ph > .floral.pair-branch.tr {
+    top: calc(var(--fw) * -0.18);
+    right: calc(var(--fw) * -0.22);
+  }
+}
+
+@media (max-width: 599px) {
+  #mempelai .ph > .floral.pair-branch {
+    --fw: clamp(74px, 18vw, 88px);
+  }
+
+  #mempelai .ph > .floral.pair-branch.tl {
+    top: calc(var(--fw) * -0.14);
+    left: calc(var(--fw) * -0.18);
+  }
+
+  #mempelai .ph > .floral.pair-branch.tr {
+    top: calc(var(--fw) * -0.14);
+    right: calc(var(--fw) * -0.18);
+  }
+}
+
 /* Elemen kecil di dalam kartu menyusul masuk saat kartunya terlihat */
 @keyframes rvChild {
   from {
@@ -12763,13 +12814,15 @@ body.open main {
 
   #lokasi .venue-actions {
     grid-column: 1 / -1;
+    width: 100%;
     gap: 0.42rem;
     margin-top: 0.18rem;
   }
 
-  #lokasi .venue-actions .btn {
-    flex: 1 1 0;
-    min-width: 0;
+  #lokasi .venue-actions .btn,
+  #lokasi .venue-actions #mapBtn {
+    flex: 1 1 auto;
+    min-width: max-content;
     width: auto;
     padding: 0.58rem 0.68rem;
     font-size: 0.58rem;
@@ -13713,7 +13766,8 @@ body.open main {
   border-radius: inherit;
 }
 
-/* Satu lapis tint navy 10% di atas foto (tidak ada tint kedua di .evc/.evb). */
+/* Satu lapis tint navy di atas foto (mengikuti --ev-tint, tidak ada tint
+   kedua di .evc/.evb). */
 #acara .evc:has(.evp > img) .evp::after {
   content: "";
   position: absolute;
@@ -15378,5 +15432,419 @@ body.env-entered #cover .cover-content {
 @media (max-height: 620px) {
   #cerita .sec-head .lead {
     display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   G. Wedding Event: foto mengisi penuh border box, biru hanya di
+   keterangan/deskripsi.
+   Sebelumnya warna biru di dalam kartu berasal dari latar halaman yang
+   menembus halaman buku yang transparan (ditambah tint 30% pada sampul).
+   Sekarang tiap halaman memakai foto/ilustrasi sebagai latar penuh dan
+   blok deskripsi di bawah memakai satu lapis navy 45%. Foto di atasnya
+   tetap bersih tanpa tint. Teks berada di atas lapisan biru.
+   --------------------------------------------------------------------- */
+#acara .ev {
+  --ev-tint: 0.45;
+  padding: 0;
+  background: none;
+}
+
+#acara .evc {
+  position: relative;
+}
+
+/* Foto/ilustrasi menjadi latar penuh halaman buku. */
+#acara .evp {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: inherit;
+  transform: none;
+}
+
+#acara .evc.is-in .evp,
+#acara .evc:hover .evp {
+  transform: none;
+}
+
+#acara .evp img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-pos, 50% 30%);
+  border-radius: inherit;
+  transform: none;
+}
+
+#acara .evc:hover .evp img {
+  transform: none;
+}
+
+/* Tidak ada lapisan biru yang menutupi foto. */
+#acara .evp::after,
+#acara .evc:has(.evp > img) .evp::after {
+  background: none;
+}
+
+/* Monogram fallback turun ke atas agar tidak bertabrakan dengan teks. */
+#acara .evp-fallback {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-start;
+  padding-top: clamp(1.1rem, 14%, 2.4rem);
+}
+
+/* Biru 45% hanya pada blok keterangan/deskripsi di bawah kartu. */
+#acara .evb,
+#acara .evc:has(.evp > img) .evb {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  margin-top: auto;
+  justify-content: flex-end;
+  background: rgba(12, 24, 52, var(--ev-tint, 0.45));
+  text-shadow:
+    0 1px 2px rgba(4, 10, 24, 0.9),
+    0 2px 14px rgba(4, 10, 24, 0.7);
+}
+
+#acara .evb h3,
+#acara .evb .ev-date,
+#acara .evb .ev-eyebrow {
+  color: #fbf5e9;
+}
+
+/* =====================================================================
+   51. MOBILE READABILITY & TOUCH TARGETS
+   Label kecil dinaikkan ke ambang baca nyaman tanpa mengubah hierarki:
+   eyebrow ±11px, teks bantu 11-13px, dan tombol minimal 44px agar mudah
+   disentuh. Tidak memakai !important supaya tetap mudah dirawat.
+   ===================================================================== */
+@media (max-width: 599.98px) {
+  .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.22em;
+  }
+
+  .eyebrow::before,
+  .eyebrow::after {
+    width: 14px;
+  }
+
+  .grab-hint {
+    font-size: 0.7rem;
+  }
+
+  #cover .gc-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+  }
+
+  #cover .cover-foot {
+    font-size: 0.76rem;
+  }
+
+  #mempelai .role {
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+  }
+
+  #mempelai .parents {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+
+  #mempelai .motive {
+    font-size: 0.84rem;
+  }
+
+  #cerita .jr-date {
+    font-size: 0.7rem;
+  }
+
+  #acara .cd-cell span {
+    font-size: 0.7rem;
+  }
+
+  #acara .dt {
+    font-size: 0.7rem;
+  }
+
+  #acara .ev-eyebrow {
+    font-size: 0.7rem;
+  }
+
+  #acara .evp-fallback .evp-name {
+    font-size: 0.7rem;
+  }
+
+  #acara .ev-date {
+    font-size: 0.72rem;
+  }
+
+  #acara .evb .btn {
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  #hadiah .gift p {
+    font-size: 0.7rem;
+  }
+
+  #hadiah .gift .btn {
+    font-size: 0.7rem;
+  }
+
+  #galeri .slide small {
+    font-size: 0.7rem;
+  }
+
+  #penutup .credit {
+    font-size: 0.7rem;
+  }
+}
+
+/* Tablet: label mikro tidak boleh lebih kecil daripada di ponsel. */
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .eyebrow {
+    font-size: 0.7rem;
+  }
+
+  #mempelai .role {
+    font-size: 0.7rem;
+  }
+
+  #cerita .jr-date {
+    font-size: 0.7rem;
+  }
+
+  #acara .cd-cell span {
+    font-size: 0.7rem;
+  }
+
+  #acara .ev-eyebrow {
+    font-size: 0.7rem;
+  }
+
+  #acara .evp-fallback .evp-name {
+    font-size: 0.7rem;
+  }
+
+  #acara .ev-date {
+    font-size: 0.7rem;
+  }
+
+  #galeri .slide small {
+    font-size: 0.7rem;
+  }
+
+  #penutup .credit {
+    font-size: 0.7rem;
+  }
+}
+
+/* Nama mempelai boleh turun baris di layar sempit agar tidak menembus
+   kolom tengah. Huruf tetap utuh karena hanya spasi yang menjadi titik potong. */
+@media (max-width: 599.98px) {
+  #mempelai .person h3 {
+    max-width: 100%;
+    line-height: 1.24;
+  }
+}
+
+@media (max-width: 359.98px) {
+  #mempelai .person h3 {
+    font-size: 1rem;
+  }
+}
+
+/* Target sentuh: berlaku untuk ponsel dan tablet sentuh. */
+@media (max-width: 1023.98px) {
+  .btn,
+  #acara .evb .btn,
+  #lokasi .venue-actions .btn,
+  .dd-toggle {
+    min-height: 44px;
+  }
+
+  .nav,
+  .pp {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* ---------------------------------------------------------------------
+   Ornamen Mempelai (final): desain lama berupa dua ranting sakura mendatar
+   yang bertemu di tengah, memanjang dari tepi kiri ke tepi kanan. Berada di
+   alur dokumen setelah isi, sehingga tidak menimpa nama pada layar pendek.
+   --------------------------------------------------------------------- */
+#mempelai > .sakura-branches {
+  position: relative;
+  z-index: 0;
+  flex: 0 0 auto;
+  width: 100vw;
+  height: clamp(44px, calc(13.333vw + 5.33px), 198px);
+  margin: auto calc(50% - 50vw) 0;
+  pointer-events: none;
+}
+
+#mempelai > .sakura-branches > .sakura-branch {
+  position: absolute;
+  top: 0;
+  bottom: auto;
+  display: block;
+  width: calc(50vw + 20px);
+  height: 100%;
+  z-index: 0;
+  opacity: 0.62;
+  pointer-events: none;
+  filter: drop-shadow(0 0 20px rgba(234, 131, 167, 0.16));
+}
+
+#mempelai > .sakura-branches > .sakura-branch.left {
+  left: -10px;
+  right: auto;
+}
+
+#mempelai > .sakura-branches > .sakura-branch.right {
+  right: -10px;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+#mempelai > .sakura-branches > .sakura-branch img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+}
+
+@media (max-width: 599.98px) {
+  #mempelai > .sakura-branches > .sakura-branch {
+    opacity: 0.58;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mempelai > .sakura-branches > .sakura-branch img {
+    animation: none;
+  }
+}
+
+/* =====================================================================
+   52. MEMPELAI: BINGKAI TANPA RADIUS + BORDER & BUNGA SERAGAM WEDDING EVENT
+   ===================================================================== */
+#mempelai .ph,
+#mempelai .ph::before,
+#mempelai .ph::after,
+#mempelai .ph img,
+#mempelai .ph-fallback {
+  border-radius: 0;
+}
+
+#mempelai .ph {
+  padding: clamp(6px, 0.75vw, 9px);
+  border: 1px solid rgba(244, 169, 193, 0.4);
+  background:
+    linear-gradient(180deg, rgba(244, 169, 193, 0.06), transparent 18%, transparent 82%, rgba(244, 169, 193, 0.04)),
+    rgba(12, 24, 52, 0.30);
+  box-shadow:
+    0 24px 52px -28px rgba(0, 0, 0, 0.72),
+    0 0 40px rgba(234, 131, 167, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: transform 0.5s var(--ease-out), border-color 0.35s ease, box-shadow 0.45s ease;
+}
+
+#mempelai .person:hover .ph {
+  border-color: rgba(248, 190, 208, 0.62);
+  box-shadow:
+    0 30px 60px -28px rgba(0, 0, 0, 0.76),
+    0 0 50px rgba(234, 131, 167, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+#mempelai .ph::after {
+  inset: 3px;
+  z-index: 2;
+  border: 1px solid rgba(244, 169, 193, 0.22);
+}
+
+#mempelai .pair > .person:first-child .ph > .floral.flower,
+#mempelai .pair > .person:last-child .ph > .floral.flower {
+  --fw: clamp(72px, 7.2vw, 94px);
+  --rot: 0deg;
+  z-index: 7;
+}
+
+#mempelai .ph > .floral.flower.tl {
+  top: calc(var(--fw) * -0.18);
+  left: calc(var(--fw) * -0.24);
+}
+
+#mempelai .ph > .floral.flower.tr {
+  top: calc(var(--fw) * -0.18);
+  right: calc(var(--fw) * -0.24);
+}
+
+#mempelai .ph > .floral.flower.bl {
+  bottom: calc(var(--fw) * -0.18);
+  left: calc(var(--fw) * -0.24);
+}
+
+#mempelai .ph > .floral.flower.br {
+  bottom: calc(var(--fw) * -0.18);
+  right: calc(var(--fw) * -0.24);
+}
+
+@media (max-width: 599px) {
+  #mempelai .ph {
+    padding: 5px;
+  }
+
+  #mempelai .pair > .person:first-child .ph > .floral.flower,
+  #mempelai .pair > .person:last-child .ph > .floral.flower {
+    --fw: clamp(58px, 16vw, 72px);
+  }
+
+  #mempelai .ph > .floral.flower.tl {
+    top: calc(var(--fw) * -0.16);
+    left: calc(var(--fw) * -0.22);
+  }
+
+  #mempelai .ph > .floral.flower.tr {
+    top: calc(var(--fw) * -0.16);
+    right: calc(var(--fw) * -0.22);
+  }
+
+  #mempelai .ph > .floral.flower.bl,
+  #mempelai .ph > .floral.flower.br {
+    display: none;
+  }
+}
+
+/* Label sekunder yang masih menyusut di bawah 11 px pada ponsel pendek.
+   Dinaikkan ke 0.7rem (11.2 px) tanpa mengubah hierarki visual. */
+@media (max-width: 599.98px) {
+  #cover .cover-kicker {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 599.98px) and (max-height: 620px) {
+  #cover #openBtn.btn-open,
+  #rsvp .rsvp-hint,
+  #rsvpHint,
+  #regToggle,
+  #hadiah .dd-toggle {
+    font-size: 0.7rem;
   }
 }

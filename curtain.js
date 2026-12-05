@@ -1,7 +1,7 @@
 /* =====================================================================
    TIRAI PANGGUNG — KONTROL OVERLAY
    API publik: openCurtain() / closeCurtain()
-   Tidak menyentuh script.js. Alur lama (tombol "Buka undangan" → musik →
+   Tidak menyentuh script.js. Alur lama (tombol "Buka undangan" -> musik ->
    halaman utama) tetap berjalan setelah tirai tersingkap.
    ===================================================================== */
 (function () {
@@ -13,7 +13,6 @@
   var stage = curtain.querySelector(".curtain__stage");
   var grabZone = curtain.querySelector(".curtain__grab-zone");
   var panels = Array.prototype.slice.call(curtain.querySelectorAll(".curtain__panel"));
-  var strips = Array.prototype.slice.call(curtain.querySelectorAll(".ct-pleat"));
   var stageLight = document.getElementById("stageLight");
   var backdrop = curtain.querySelector(".curtain__backdrop");
   var depthLayer = curtain.querySelector(".curtain__depth");
@@ -37,10 +36,10 @@
   var loveR = curtain.querySelector(".love-half--r");
   var loveWord = curtain.querySelector(".love-word");
 
-  var ctDuration = 3200;   // dari token --ct-duration, dibaca sekali saat siaga
+  var ctDuration = 2600;   // dari token --ct-duration, dibaca sekali saat siaga
   var BURST_AT = 0.14;     // celah selebar referensi: kilat pink masuk
   var LIGHT_FADE_AT = 0.4; // pink mulai surut menjelang tengah bukaan
-  var WELCOME_AT = 0.5;    // welcome mulai wipe tepat di tengah bukaan
+  var WELCOME_AT = 0.5;    // welcome mulai menyatu tepat di tengah bukaan
   var lightTriggered = false;
   var burstTriggered = false;
   var fadeStarted = false;
@@ -51,8 +50,15 @@
 
   var vw = window.innerWidth;
   var vh = window.innerHeight;
-  var grabBottom = 32;    // tinggi pita tangkap: 2 rem + safe-area bawah
+  var grabBottom = 54;    // tinggi pita tangkap: 3.4 rem + safe-area bawah
   var p = 0;              // 0 tertutup, 1 terbuka
+  var pTarget = 0;        // target progres saat drag manual
+  var pVel = 0;           // kecepatan progres kain untuk inersia & kelenturan
+  var hemLag = 0;         // ayunan kelenturan tepi bawah kain terhadap rel atas
+  var hemVel = 0;         // kecepatan ayunan hemLag
+  var clothRipple = 0;    // gelombang sekunder lembut pada lapisan kain dalam
+  var dragRaf = 0;
+  var dragLastMs = 0;
   var raf = 0;
   var openTimer = 0;
   var fadeTimer = 0;
@@ -79,23 +85,51 @@
   var hasPointer = false;
   var idleRaf = 0;
   var fxDpr = 1;
+  var fxLastMs = 0;
+  var fxVisible = true;
   var seamCenter = vw / 2;
   var motes = [];
+
+  var DEG_TO_RAD = Math.PI / 180;
 
   /* ---------- Utilitas ---------- */
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  /* Gerak kain mengikuti tarigan tangan: awal pelan, tengah cepat, akhir
-     melambat saat lipatan mengumpul. Tetap berbasis waktu, bukan frame. */
-  function easeOpen(t) {
-    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  /* Kurva tarikan tangan manusia (bezier kubik): awal lepas dengan lembut,
+     tengah menyapu lentur dan bertenaga, akhir melambat halus seperti beludru
+     berat yang mengumpul di sisi panggung. */
+  function cubicBezier(x1, y1, x2, y2, x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    var t = x;
+    for (var i = 0; i < 5; i++) {
+      var u = 1 - t;
+      var bx = 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t - x;
+      var dbx = 3 * u * u * x1 + 6 * u * t * (x2 - x1) + 3 * t * t * (1 - x2);
+      if (Math.abs(dbx) < 1e-5) break;
+      t = clamp(t - bx / dbx, 0, 1);
+    }
+    var u2 = 1 - t;
+    return 3 * u2 * u2 * t * y1 + 3 * u2 * t * t * y2 + t * t * t;
+  }
+
+  function humanPullCurve(t) {
+    return cubicBezier(0.32, 0.02, 0.18, 1.0, clamp(t, 0, 1));
   }
 
   function easeInOut(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
 
+  function stopDragLoop() {
+    if (dragRaf) {
+      cancelAnimationFrame(dragRaf);
+      dragRaf = 0;
+    }
+  }
+
   function cancelRaf() {
+    stopDragLoop();
     if (raf) {
       cancelAnimationFrame(raf);
       raf = 0;
@@ -118,6 +152,18 @@
     }
   }
 
+  /* Update pegas kelenturan tepi bawah & gelombang sekunder kain (sub-step aman 60/120fps) */
+  function stepClothDynamics(targetLag, dt, stiffness, damping) {
+    var steps = dt > 0.017 ? 2 : 1;
+    var h = dt / steps;
+    for (var i = 0; i < steps; i++) {
+      var force = (targetLag - hemLag) * stiffness - hemVel * damping;
+      hemVel += force * h;
+      hemLag = clamp(hemLag + hemVel * h, -1.1, 1.25);
+      clothRipple += (hemLag - clothRipple) * Math.min(1, h * 9.5);
+    }
+  }
+
   /* ---------- Ukur panel ---------- */
   function measure(silent) {
     vw = window.innerWidth;
@@ -126,7 +172,10 @@
       grabBottom = parseFloat(getComputedStyle(grabZone).height) || 54;
     }
     if (fxCanvas) {
-      fxDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      /* Debu panggung cukup 1x di ponsel dan 1,25x di desktop: canvas
+         penuh layar di-DPR 1,5 menghabiskan frame budget saat kain
+         bergerak, sementara partikelnya lembut dan tidak perlu tajam. */
+      fxDpr = Math.min(window.devicePixelRatio || 1, vw < 700 ? 1 : 1.25);
       fxCanvas.width = Math.max(1, Math.floor(vw * fxDpr));
       fxCanvas.height = Math.max(1, Math.floor(vh * fxDpr));
     }
@@ -137,6 +186,11 @@
       panel._side = isLeft ? -1 : 1;
       panel._w = panel.getBoundingClientRect().width || vw * 0.504;
       panel._footlight = panel.querySelector(".curtain__footlight");
+      panel._pleats = panel.querySelector(".curtain__pleats");
+      if (panel._pleats) {
+        panel._pleats.style.transformOrigin = isLeft ? "left top" : "right top";
+        panel._pleats.style.backfaceVisibility = "hidden";
+      }
     });
 
     if (silent !== true) render(p);
@@ -144,14 +198,27 @@
 
   /* ---------- Gambar satu frame (60fps GPU-composited) ---------- */
   function render(progress, timeSec) {
-    p = progress;
+    p = clamp(progress, 0, 1);
     var tNow = typeof timeSec === "number" ? timeSec : performance.now() * 0.001;
-    var idleAmp = (1 - clamp(p / 0.15, 0, 1)) * (reduce() ? 0 : 1);
-    var se = easeOpen(p);
+    var noMotion = reduce();
+    var idleAmp = (1 - clamp(p / 0.14, 0, 1)) * (noMotion ? 0 : 1);
+    var openBlend = clamp(p / 0.06, 0, 1);
+
     var arc = Math.sin(Math.PI * p);
+    var earlyArc = Math.sin(Math.PI * clamp(p / 0.68, 0, 1));
+    var settleWave = noMotion ? 0 : Math.sin(p * Math.PI * 2.15) * (1 - p) * openBlend;
+
+    /* Hembusan panggung saat diam: dua gelombang harmonik lambat agar kain
+       terlihat bernapas alami tanpa celah di sambungan tengah. */
+    var idleWave1 = Math.sin(tNow * 0.92);
+    var idleWave2 = Math.sin(tNow * 1.51 + 0.85) * 0.45;
+    var idleSharedSkew = idleAmp * (idleWave1 * 0.32 + idleWave2 * 0.18) * (1 - openBlend);
+    var idleSharedRz = idleAmp * idleWave1 * 0.09 * (1 - openBlend);
 
     var edgeL = vw * 0.5;
     var edgeR = vw * 0.5;
+    var clothW = vw * 0.5;
+    var yMono = vh * 0.44;
     var panelOut = 1 - clamp((p - 0.88) / 0.12, 0, 1);
 
     for (var j = 0; j < panels.length; j++) {
@@ -159,31 +226,64 @@
       var side = pd._side || (j === 0 ? -1 : 1);
       var pw = pd._w || vw * 0.504;
 
-      var breeze = idleAmp * Math.sin(tNow * 1.15 + side * 0.5) * 0.0035;
-      var tx = side * se * pw * 0.96;
-      var sc = 1 - 0.36 * se + breeze;
-      var sk = -side * 3.6 * arc;
-      var ry = side * 6.5 * arc;
+      var breezeY = idleAmp * Math.sin(tNow * 1.08 + side * 0.35) * 1.4;
+      var liftY = -7.0 * arc;
+      var ty = breezeY + liftY;
+      var tx = side * p * pw * 0.96;
+      var sc = 1 - 0.38 * p;
 
-      pd.style.transform = "translate3d(" + tx.toFixed(2) + "px,0,0) skewX(" +
-        sk.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg) scaleX(" +
+      /* Kelenturan kain: tarikan tangan menggerakkan tepi bawah lebih dulu
+         (skew searah tarikan), lalu ayunan lembut mengikutinya. */
+      var skPull = side * clamp(4.6 * earlyArc + hemLag * 7.2 + settleWave * 1.4, -9.5, 11.5);
+      var sk = skPull * openBlend + idleSharedSkew;
+      var rz = -side * (0.95 * arc + hemLag * 1.35) * openBlend + idleSharedRz;
+      var ry = side * ((9.5 * arc + Math.abs(hemLag) * 2.8) * openBlend + idleAmp * (idleWave1 * 0.55 + idleWave2 * 0.35));
+
+      pd.style.transform = "translate3d(" + tx.toFixed(2) + "px," +
+        ty.toFixed(2) + "px,0) skewX(" +
+        sk.toFixed(2) + "deg) rotateZ(" +
+        rz.toFixed(2) + "deg) rotateY(" +
+        ry.toFixed(2) + "deg) scaleX(" +
         sc.toFixed(4) + ")";
       pd.style.opacity = panelOut.toFixed(3);
+
+      /* Lapisan kain dalam: gelombang sekunder lembut fase-tertunda tanpa memecah kain */
+      if (pd._pleats) {
+        var pleatSkew = side * clamp((clothRipple - hemLag) * 4.2 + settleWave * 0.8, -5.0, 5.0) * openBlend +
+          idleAmp * idleWave2 * 0.24 * (1 - openBlend);
+        var pleatTiltX = (1.6 * arc + Math.abs(clothRipple) * 1.15) * openBlend + idleAmp * idleWave1 * 0.42;
+        var pleatY = -2.2 * Math.sin(Math.PI * clamp(p / 0.8, 0, 1));
+        pd._pleats.style.transform = "translate3d(0," + pleatY.toFixed(2) + "px,0) skewX(" +
+          pleatSkew.toFixed(2) + "deg) rotateX(" + pleatTiltX.toFixed(2) + "deg)";
+      }
 
       if (pd._footlight) {
         pd._footlight.style.opacity =
           (0.32 * (1 - clamp((p - 0.35) / 0.5, 0, 1))).toFixed(3);
       }
 
+      /* Hitung posisi tepi dalam kain tepat di ketinggian monogram (44% tinggi) */
+      var wProj = clothW * sc * Math.cos(ry * DEG_TO_RAD);
+      var rzRad = rz * DEG_TO_RAD;
+      var skRad = sk * DEG_TO_RAD;
+      var edgeShiftY = -yMono * Math.sin(rzRad) + yMono * Math.tan(skRad);
+
       if (side < 0) {
-        edgeL = Math.max(0, pw * sc + tx);
+        var rawL = tx + wProj * Math.cos(rzRad) + edgeShiftY;
+        edgeL = clamp(rawL, 0, clothW);
       } else {
-        edgeR = Math.min(vw, vw - (pw * sc - tx));
+        var rawR = vw + tx - wProj * Math.cos(rzRad) + edgeShiftY;
+        edgeR = clamp(rawR, clothW, vw);
       }
     }
 
     lastGap = Math.max(0, edgeR - edgeL);
     seamCenter = (edgeL + edgeR) * 0.5;
+    /* Cahaya pink hanya boleh tampak melalui celah tengah. Mask ini mencegah
+       wash layar penuh terlihat di sisi luar ketika panel berputar/mengecil. */
+    if (stageLight) {
+      stageLight.style.setProperty("--ct-gap", lastGap.toFixed(1) + "px");
+    }
 
     /* Pink sudah terlihat melalui celah sejak 5%. Histeresis: drag yang
        dibatalkan sebelum p 3% mengembalikan keadaan siaga. */
@@ -204,10 +304,6 @@
         stageLight.classList.remove("is-flash");
       }
     }
-
-    /* Cahaya diam di belakang kain — tidak ada transform per frame. Yang
-       berubah hanyalah celah tirai yang membuatnya terlihat sedikit demi
-       sedikit; kilat dan wipe dijadwalkan terpisah. */
 
     /* Heksagon tidak dibuang: dua belahnya ikut tepi dalam panel masing-
        masing dan berengsel dalam ruang 3D saat tirai terbuka. */
@@ -314,7 +410,7 @@
   }
 
   /* ---------- Buka tirai ---------- */
-  function openCurtain() {
+  function openCurtain(fromDrag) {
     if (phase === "open" || phase === "anim") return;
 
     cancelRaf();
@@ -347,13 +443,17 @@
       return;
     }
 
-    // Satu kecepatan statis: langsung buka, tanpa anticipation.
-    startOpening();
+    startOpening(!!fromDrag);
 
-    function startOpening() {
+    function startOpening(continuedFromDrag) {
       var from = p;
+      var vStart = continuedFromDrag ? Math.max(0, pVel) : 0;
       var started = 0;
-      var duration = ctDuration * (1 - from);
+      var prevNow = 0;
+      var duration = continuedFromDrag
+        ? Math.max(620, ctDuration * (1 - from) * 0.92)
+        : ctDuration * (1 - from);
+      var prevP = from;
 
       /* Jika drag sudah melewati titik tertentu, efek masuk seketika. */
       maybeBurst(from);
@@ -361,15 +461,38 @@
       maybeWelcome(from);
 
       function step(now) {
-        if (!started) started = now;
+        if (!started) {
+          started = now;
+          prevNow = now;
+        }
+        var dt = clamp((now - prevNow) / 1000, 0.001, 0.033);
+        prevNow = now;
         var t = clamp((now - started) / duration, 0, 1);
-        var eased = easeOpen(t);
-        var raw = from + (1 - from) * eased;
+
+        var raw;
+        if (continuedFromDrag && vStart > 0.05) {
+          /* Teruskan momentum tarikan tangan secara mulus tanpa sentakan kecepatan */
+          var easeTail = cubicBezier(0.18, 0.05, 0.16, 1.0, t);
+          var momentumCarry = vStart * (duration / 1000) * t * Math.pow(1 - t, 2.2) * 0.55;
+          raw = clamp(from + (1 - from) * easeTail + momentumCarry, from, 1);
+        } else {
+          raw = from + (1 - from) * humanPullCurve(t);
+        }
+
+        var instVel = (raw - prevP) / dt;
+        prevP = raw;
+        var initialTug = continuedFromDrag ? 0 : Math.sin(Math.PI * clamp(t / 0.36, 0, 1)) * 0.34;
+        var targetLag = clamp(instVel * 0.52 + initialTug, -0.35, 1.05);
+        stepClothDynamics(targetLag, dt, 105, 11.5);
 
         /* Begitu celah tampak penuh, kain langsung diselesaikan: tidak ada
            masa tunggu dengan sisa lipatan masih terlihat di tepi layar. */
-        if (raw >= 0.995 || t >= 1) {
-          render(1);
+        if (raw >= 0.996 || t >= 1) {
+          hemLag = 0;
+          hemVel = 0;
+          clothRipple = 0;
+          pVel = 0;
+          render(1, now * 0.001);
           maybeBurst(1);
           maybeFadeLight(1);
           maybeWelcome(1);
@@ -377,7 +500,7 @@
           return;
         }
 
-        render(raw);
+        render(raw, now * 0.001);
         maybeBurst(raw);
         maybeFadeLight(raw);
         maybeWelcome(raw);
@@ -409,6 +532,7 @@
       curtain.classList.add("is-leaving");
       curtain.hidden = true;
       curtain.classList.remove("is-live", "is-moving");
+      document.body.classList.remove("curtain-hold");
       Array.prototype.forEach.call(
         document.querySelectorAll("#cover .cover-frame .floral, #cover > .floral"),
         function (el) { el.classList.add("in"); }
@@ -435,7 +559,7 @@
     }
   }
 
-  /* Cahaya pink surut sambil welcome wipe-in dari tengah. */
+  /* Cahaya pink surut sambil welcome menyatu dari tengah. */
   function revealWelcome() {
     if (document.body.classList.contains("welcome-in")) return;
     document.body.classList.add("welcome-in");
@@ -444,12 +568,12 @@
     if (!reduce() && content) {
       document.body.classList.add("welcome-play");
       content.addEventListener("animationend", onWipeEnd);
-      /* Fallback kalau wipe dibatalkan (misal tombol ditekan) sehingga
+      /* Fallback kalau reveal dibatalkan (misal tombol ditekan) sehingga
          animationend tidak pernah firing. */
       wipeTimer = window.setTimeout(function () {
         wipeTimer = 0;
         document.body.classList.remove("welcome-play");
-      }, 1650);
+      }, 1500);
     }
 
     if (stageLight) {
@@ -465,9 +589,7 @@
   }
 
   function onWipeEnd(e) {
-    if (e.animationName !== "typeReveal") return;
-    var items = document.querySelectorAll("#cover .cover-content > *");
-    if (items.length && e.target !== items[items.length - 1]) return;
+    if (e.animationName !== "welcomeMaskIn") return;
     var content = e.currentTarget;
     content.removeEventListener("animationend", onWipeEnd);
     if (wipeTimer) {
@@ -495,11 +617,17 @@
     opening = false;
     var wasHidden = curtain.hidden;
     curtain.hidden = false;
+    document.body.classList.add("curtain-hold");
     lightTriggered = false;
     burstTriggered = false;
     fadeStarted = false;
     welcomeTriggered = false;
     lastGap = 0;
+    pTarget = 0;
+    pVel = 0;
+    hemLag = 0;
+    hemVel = 0;
+    clothRipple = 0;
     if (stageLight) {
       stageLight.style.transition = "none";
       stageLight.style.opacity = "0";
@@ -543,16 +671,30 @@
     phase = "anim";
     var from = p;
     var started = 0;
+    var prevNow = 0;
+    var prevP = from;
     var duration = 900;
 
     function step(now) {
-      if (!started) started = now;
+      if (!started) {
+        started = now;
+        prevNow = now;
+      }
+      var dt = clamp((now - prevNow) / 1000, 0.001, 0.033);
+      prevNow = now;
       var t = clamp((now - started) / duration, 0, 1);
-      render(from * (1 - easeInOut(t)));
+      var next = from * (1 - easeInOut(t));
+      var instVel = (next - prevP) / dt;
+      prevP = next;
+      stepClothDynamics(clamp(instVel * 0.4, -0.7, 0.7), dt, 100, 12);
+      render(next, now * 0.001);
       if (t < 1) {
         raf = requestAnimationFrame(step);
       } else {
         closing = false;
+        hemLag = 0;
+        hemVel = 0;
+        clothRipple = 0;
         render(0);
         phase = "idle";
         curtain.classList.remove("is-moving", "is-live");
@@ -566,10 +708,42 @@
     raf = requestAnimationFrame(step);
   }
 
+  /* ---------- Loop drag 60fps: kain mengikuti tangan dengan massa & kelenturan ---------- */
+  function startDragLoop() {
+    if (dragRaf) return;
+    dragLastMs = performance.now();
+
+    function tickDrag(now) {
+      if (phase !== "drag") {
+        dragRaf = 0;
+        return;
+      }
+      var dt = clamp((now - dragLastMs) / 1000, 0.001, 0.033);
+      dragLastMs = now;
+
+      if (dragged) {
+        var sub = dt > 0.017 ? 2 : 1;
+        var h = dt / sub;
+        var curP = p;
+        for (var i = 0; i < sub; i++) {
+          var accel = (pTarget - curP) * 210 - pVel * 24;
+          pVel += accel * h;
+          curP = clamp(curP + pVel * h, 0, 1);
+        }
+        stepClothDynamics(clamp(pVel * 0.62, -0.95, 1.05), dt, 95, 10.5);
+        render(curP, now * 0.001);
+      }
+
+      dragRaf = requestAnimationFrame(tickDrag);
+    }
+
+    dragRaf = requestAnimationFrame(tickDrag);
+  }
+
   /* ---------- Interaksi pointer (drag / tap) ---------- */
   function onDown(e) {
     if (phase === "open" || phase === "anim" || phase === "drag" || e.button === 2) return;
-    /* Geser hanya aktif dari pita bawah (≈2 rem di atas padding/safe-area).
+    /* Geser hanya aktif dari pita bawah (3.4 rem di atas padding/safe-area).
        Heksagon dikecualikan: klik di sana tetap membuka tirai. Klik di
        tempat lain diabaikan; keyboard Enter/Space pada stage tetap jalan. */
     fromHex = !!(e.target && e.target.closest &&
@@ -584,6 +758,8 @@
     startX = lastX = e.clientX;
     startY = e.clientY;
     startP = p;
+    pTarget = p;
+    pVel = 0;
     lastT = performance.now();
     velocity = 0;
     velSmooth = 0;
@@ -593,6 +769,7 @@
     curtain.classList.remove("is-idle");
 
     try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    if (!fromHex && !reduce()) startDragLoop();
   }
 
   function onMove(e) {
@@ -617,23 +794,24 @@
     lastX = e.clientX;
     lastT = now;
 
-    var next = startP + Math.abs(dx) / (vw * 0.55);
-    render(clamp(next, 0, 1));
+    pTarget = clamp(startP + Math.abs(dx) / (vw * 0.55), 0, 1);
+    if (reduce()) render(pTarget, now * 0.001);
   }
 
   function onUp(e) {
     if (phase !== "drag" || e.pointerId !== pointerId) return;
     pointerId = null;
+    stopDragLoop();
 
     try { stage.releasePointerCapture(e.pointerId); } catch (err) {}
 
     if (!dragged) {
-      openCurtain();
+      openCurtain(false);
       return;
     }
 
-    if (p >= 0.36 || velSmooth > 0.45) {
-      openCurtain();
+    if (pTarget >= 0.34 || p >= 0.34 || velSmooth > 0.42) {
+      openCurtain(true);
     } else {
       springBack();
     }
@@ -642,22 +820,33 @@
   function springBack() {
     opening = false;
     phase = "anim";
-    var from = p;
-    var started = 0;
-    var duration = 620;
+    var prevNow = 0;
 
     function step(now) {
-      if (!started) started = now;
-      var t = clamp((now - started) / duration, 0, 1);
-      // pegas teredam dengan sedikit overshoot negatif
-      var eased = 1 - Math.pow(1 - t, 3);
-      var wobble = t >= 1 ? 0 : Math.sin(t * Math.PI * 3) * (1 - t) * 0.05;
-      render(Math.max(0, from * (1 - eased) - wobble));
+      if (!prevNow) prevNow = now;
+      var dt = clamp((now - prevNow) / 1000, 0.001, 0.033);
+      prevNow = now;
 
-      if (t < 1) {
+      var sub = dt > 0.017 ? 2 : 1;
+      var h = dt / sub;
+      var curP = p;
+      for (var i = 0; i < sub; i++) {
+        var force = -curP * 115 - pVel * 13.5;
+        pVel += force * h;
+        curP = Math.max(0, curP + pVel * h);
+      }
+      stepClothDynamics(clamp(pVel * 0.55, -0.8, 0.8), dt, 90, 9.5);
+      render(curP, now * 0.001);
+
+      var settled = curP < 0.0015 && Math.abs(pVel) < 0.012 && Math.abs(hemLag) < 0.008;
+      if (!settled) {
         raf = requestAnimationFrame(step);
       } else {
-        render(0);
+        pVel = 0;
+        hemLag = 0;
+        hemVel = 0;
+        clothRipple = 0;
+        render(0, now * 0.001);
         lightTriggered = false;
         burstTriggered = false;
         fadeStarted = false;
@@ -702,9 +891,22 @@
     if (!fxCtx || !fxCanvas || reduce()) return;
     var w = fxCanvas.width;
     var h = fxCanvas.height;
-    fxCtx.clearRect(0, 0, w, h);
 
-    if (p >= 0.98) return;
+    /* Debu bergerak lambat: 30 fps sudah mulus dan menghemat separuh
+       anggaran canvas saat bukaan. */
+    var nowMs = tSec * 1000;
+    if (nowMs - fxLastMs < 30) return;
+    fxLastMs = nowMs;
+
+    if (p >= 0.98) {
+      if (fxVisible) {
+        fxCtx.clearRect(0, 0, w, h);
+        fxVisible = false;
+      }
+      return;
+    }
+    fxVisible = true;
+    fxCtx.clearRect(0, 0, w, h);
     fxCtx.save();
     fxCtx.scale(fxDpr, fxDpr);
 
@@ -804,6 +1006,7 @@
   var token = parseFloat(getComputedStyle(curtain).getPropertyValue("--ct-duration"));
   if (token > 0) ctDuration = token * 1000;
   curtain.classList.add("has-cover-image");
+  document.body.classList.add("curtain-hold");
   initMotes();
   measure();
 
