@@ -45,8 +45,8 @@
   var fadeStarted = false;
   var welcomeTriggered = false;
   var opening = false;
-  var wipeTimer = 0;
   var lastGap = 0;
+  var lastBackdropOp = -1;
 
   var vw = window.innerWidth;
   var vh = window.innerHeight;
@@ -279,24 +279,30 @@
 
     lastGap = Math.max(0, edgeR - edgeL);
     seamCenter = (edgeL + edgeR) * 0.5;
-    /* Cahaya pink hanya boleh tampak melalui celah tengah. Mask ini mencegah
-       wash layar penuh terlihat di sisi luar ketika panel berputar/mengecil. */
-    if (stageLight) {
-      stageLight.style.setProperty("--ct-gap", lastGap.toFixed(1) + "px");
+
+    /* Backdrop navy memudar bersamaan dengan celah yang membesar. Dulu
+       lapisan ini melompat dari 1 ke 0 di 5%, sehingga sempat terlihat
+       sebagai pita rata terpisah dari kain. Sekarang nilainya mengikuti
+       progres tiap frame, jadi kain dan cahaya menyatu mulus. Tulis gaya
+       hanya saat nilainya berubah supaya frame tetap ringan (60 fps). */
+    if (backdrop) {
+      var backdropOp = 1 - clamp((p - 0.02) / 0.12, 0, 1);
+      if (Math.abs(backdropOp - lastBackdropOp) >= 0.002) {
+        lastBackdropOp = backdropOp;
+        backdrop.style.opacity = backdropOp.toFixed(3);
+      }
     }
 
     /* Pink sudah terlihat melalui celah sejak 5%. Histeresis: drag yang
        dibatalkan sebelum p 3% mengembalikan keadaan siaga. */
     if (!lightTriggered && p > 0.05) {
       lightTriggered = true;
-      if (backdrop) backdrop.style.opacity = "0";
       if (stageLight) {
         stageLight.style.transition = "none";
         stageLight.style.opacity = "0.88";
       }
     } else if (lightTriggered && !opening && p < 0.03) {
       lightTriggered = false;
-      if (backdrop) backdrop.style.opacity = "1";
       if (mono) mono.style.opacity = "1";
       if (stageLight) {
         stageLight.style.transition = "none";
@@ -342,24 +348,32 @@
     renderFx(tNow);
   }
 
-  /* ---------- Bunga sakura jatuh (dipicu setelah tirai selesai) ---------- */
+  /* ---------- Bunga sakura jatuh (dipicu setelah tirai selesai) ----------
+     Satu elemen = satu kuntum utuh. Posisi horizontal dibagi ke beberapa
+     lajur supaya dua bunga tidak lahir di titik yang sama dan terlihat
+     bergabung. Delay negatif menaruh tiap kuntum di fase jatuh berbeda:
+     hujan bunga mengalir tenang, tidak meledak serentak. */
   function spawnSakura() {
     var host = document.getElementById("sakuraFall");
     if (!host || reduce()) return;
-    /* Sakura jatuh: ~20 desktop, ~12 HP, bergantian dua bentuk bunga. */
-    var count = vw < 600 ? 12 : 20;
+    host.innerHTML = "";
+
+    var count = vw < 600 ? 9 : 16;
+    var lane = 92 / count;
 
     for (var i = 0; i < count; i++) {
       var bloom = document.createElement("span");
-      bloom.className = "sakura-petal" + (i % 3 === 0 ? " sakura-petal--kluster" : "");
-      bloom.style.left = (6 + Math.random() * 88).toFixed(2) + "%";
-      bloom.style.setProperty("--dx", (Math.random() * 140 - 70).toFixed(0) + "px");
-      bloom.style.setProperty("--rot", (Math.random() * 460 - 160).toFixed(0) + "deg");
-      bloom.style.animationDuration = (3.4 + Math.random() * 2.4).toFixed(2) + "s";
-      bloom.style.animationDelay = (Math.random() * 1.1).toFixed(2) + "s";
-      bloom.addEventListener("animationend", function () {
-        if (this.parentNode) this.parentNode.removeChild(this);
-      });
+      bloom.className = "sakura-petal";
+      bloom.style.left = (4 + lane * (i + 0.5) +
+        (Math.random() * lane * 0.5 - lane * 0.25)).toFixed(2) + "%";
+      bloom.style.setProperty("--sc", (0.72 + Math.random() * 0.56).toFixed(2));
+      bloom.style.setProperty("--dx", (Math.random() * 96 - 48).toFixed(0) + "px");
+      bloom.style.setProperty("--rot", (Math.random() * 520 - 200).toFixed(0) + "deg");
+
+      var dur = 7 + Math.random() * 3.8;
+      bloom.style.animationDuration = dur.toFixed(2) + "s";
+      bloom.style.animationDelay = (-Math.random() * dur).toFixed(2) + "s";
+      bloom.style.animationIterationCount = "infinite";
       host.appendChild(bloom);
     }
   }
@@ -414,10 +428,6 @@
     if (phase === "open" || phase === "anim") return;
 
     cancelRaf();
-    if (wipeTimer) {
-      clearTimeout(wipeTimer);
-      wipeTimer = 0;
-    }
     closing = false;
     opening = true;
     phase = "anim";
@@ -559,22 +569,12 @@
     }
   }
 
-  /* Cahaya pink surut sambil welcome menyatu dari tengah. */
+  /* Cahaya pink surut sambil welcome menyatu dari tengah. Isi sampul
+     dianimasikan oleh CSS lewat transisi opacity/transform: tidak ada
+     clip-path, tidak ada visibility yang dinyalakan di tengah jalan. */
   function revealWelcome() {
     if (document.body.classList.contains("welcome-in")) return;
     document.body.classList.add("welcome-in");
-
-    var content = document.querySelector("#cover .cover-content");
-    if (!reduce() && content) {
-      document.body.classList.add("welcome-play");
-      content.addEventListener("animationend", onWipeEnd);
-      /* Fallback kalau reveal dibatalkan (misal tombol ditekan) sehingga
-         animationend tidak pernah firing. */
-      wipeTimer = window.setTimeout(function () {
-        wipeTimer = 0;
-        document.body.classList.remove("welcome-play");
-      }, 1500);
-    }
 
     if (stageLight) {
       if (reduce()) {
@@ -588,17 +588,6 @@
     focusOpenButton();
   }
 
-  function onWipeEnd(e) {
-    if (e.animationName !== "welcomeMaskIn") return;
-    var content = e.currentTarget;
-    content.removeEventListener("animationend", onWipeEnd);
-    if (wipeTimer) {
-      clearTimeout(wipeTimer);
-      wipeTimer = 0;
-    }
-    document.body.classList.remove("welcome-play");
-  }
-
   function focusOpenButton() {
     var btn = document.getElementById("openBtn");
     if (!btn) return;
@@ -610,10 +599,6 @@
   /* ---------- Tutup / kembalikan tirai ---------- */
   function closeCurtain(instant) {
     cancelRaf();
-    if (wipeTimer) {
-      clearTimeout(wipeTimer);
-      wipeTimer = 0;
-    }
     opening = false;
     var wasHidden = curtain.hidden;
     curtain.hidden = false;
@@ -635,13 +620,14 @@
       stageLight.style.removeProperty("--gap");
     }
     if (backdrop) backdrop.style.opacity = "1";
+    lastBackdropOp = -1;
     if (mono) mono.style.opacity = "1";
     curtain.removeAttribute("aria-hidden");
     curtain.style.pointerEvents = "";
     stage.setAttribute("tabindex", "0");
     curtain.classList.remove("is-leaving", "is-moving", "is-live");
     document.body.classList.remove(
-      "curtain-reveal", "curtain-text", "curtain-done", "welcome-in", "welcome-play",
+      "curtain-reveal", "curtain-text", "curtain-done", "welcome-in",
       "env-entered", "curtain-anim", "curtain-ambient-off"
     );
     if (wasHidden) measure(true);
@@ -852,6 +838,7 @@
         fadeStarted = false;
         welcomeTriggered = false;
         if (backdrop) backdrop.style.opacity = "1";
+        lastBackdropOp = -1;
         if (mono) mono.style.opacity = "1";
         if (stageLight) {
           stageLight.style.transition = "none";

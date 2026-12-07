@@ -288,10 +288,10 @@
   z-index: 59;
   pointer-events: none;
   opacity: 0;
-  /* Wash pink mengikuti celah di antara dua panel. Dengan begitu, sisi luar
-     tirai selalu tetap navy dan tidak pernah membocorkan halaman pink. */
-  -webkit-clip-path: inset(0 max(0px, calc((100% - var(--ct-gap, 0px)) / 2)));
-  clip-path: inset(0 max(0px, calc((100% - var(--ct-gap, 0px)) / 2)));
+  /* Cahaya tidak perlu dipotong kotak: kain tirai sendiri yang menutupi
+     sisi luar, sehingga tepi cahaya selalu mengikuti tepi kain (termasuk
+     saat kain miring/berputar). Mask persegi sebelumnya menyisakan pita
+     navy tipis di antara kain dan cahaya. */
   transition: opacity 1.2s ease;
 }
 
@@ -993,23 +993,40 @@ body.love-mode .curtain__love {
 
 .sakura-petal {
   position: absolute;
-  top: -8%;
+  top: -10%;
   width: clamp(13px, 2vw, 22px);
   aspect-ratio: 1;
   background: url("assets/img/bunga-satu.webp?v=4") center / contain no-repeat;
   opacity: 0;
-  animation: ctSakuraFall linear forwards;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  animation: ctSakuraFall linear infinite;
 }
 
-.sakura-petal--kluster {
-  width: clamp(20px, 3.2vw, 38px);
-  background-image: url("assets/img/bunga-kluster.webp?v=4");
-}
-
+/* Tiap kuntum punya satu jalur jatuh sendiri: sedikit melayang ke samping,
+   berputar pelan, lalu keluar di bawah layar. Midpoint membuat geraknya
+   terasa seperti kelopak yang ditahan angin, bukan garis lurus kaku. */
 @keyframes ctSakuraFall {
-  0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
-  10%  { opacity: 0.92; }
-  100% { opacity: 0; transform: translate3d(var(--dx, 30px), 112vh, 0) rotate(var(--rot, 300deg)); }
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -2vh, 0) rotate(0deg) scale(var(--sc, 1));
+  }
+  12% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.88;
+    transform: translate3d(calc(var(--dx, 20px) * 0.55), 54vh, 0)
+      rotate(calc(var(--rot, 300deg) * 0.45)) scale(var(--sc, 1));
+  }
+  82% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 30px), 110vh, 0)
+      rotate(var(--rot, 300deg)) scale(var(--sc, 1));
+  }
 }
 
 /* ---------- Keadaan gerak ---------- */
@@ -1075,22 +1092,26 @@ body.curtain-anim:not(.curtain-done) #cover > .floral {
 }
 
 /* ---------- Halaman sambutan di belakang ----------
-   Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, satu
-   wipe lembut membuka keseluruhan komposisi, lalu konten menyusul dengan
-   gerak pendek. Satu mask lebih mulus daripada clip-path pada tiap elemen. */
-/* Sembunyikan konten sejak tirai mulai bergerak sampai reveal dimulai.
-   Tanpa ini elemen .anim yang sudah selesai terlihat lebih dulu lewat
-   celah, lalu tersentak ke opacity 0 saat welcome masuk (kedip 1x). */
+   Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, isi
+   sampul masuk dengan transisi opacity + transform. Tidak ada clip-path
+   atau visibility yang dihidupkan di tengah animasi, jadi tidak ada kedip
+   dan tidak ada repaint besar saat kain masih bergerak. */
 body.curtain-anim:not(.welcome-in) #cover .cover-content {
-  visibility: hidden;
+  opacity: 1;
   pointer-events: none;
 }
 
-body.curtain-done:not(.welcome-in) #cover .cover-content {
-  opacity: 0;
-  transform: scale(0.92);
-  visibility: hidden;
-  pointer-events: none;
+/* Semua item disembunyikan rapi selama kain bergerak. Animasi lama dijeda
+   oleh style.css; di sini animasinya dimatikan agar transisi kita yang
+   berlaku, bukan keyframe yang tertahan di 0%. Awalan html menaikkan
+   prioritas agar aturan kunci .curtain-done di bawah tidak menimpanya. */
+html body.curtain-anim:not(.welcome-in) #cover .cover-content > *,
+html body.curtain-anim:not(.welcome-in) #cover .cover-names .l,
+html body.curtain-anim:not(.welcome-in) #cover .cover-kicker .orn {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: translate3d(0, 14px, 0) !important;
+  transition: none !important;
 }
 
 body.welcome-in #cover .cover-content {
@@ -1099,57 +1120,47 @@ body.welcome-in #cover .cover-content {
   pointer-events: auto;
 }
 
-/* Dasar opacity anak harus 1. Tanpa ini, .anim di style.css menyimpan
-   opacity:0 sebagai nilai dasar, sehingga tiap elemen kedip ke 0 tepat
-   setelah animasi ketikannya selesai. */
+/* Masuk berurutan: tiap baris turun tipis sambil memudar. Hanya opacity
+   dan transform yang berubah, sehingga tetap mulus di ponsel kelas menengah. */
 body.welcome-in #cover .cover-content > * {
-  opacity: 1;
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transition:
+    opacity 0.62s ease,
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(0.06s + var(--i, 0) * 60ms);
 }
 
-/* Satu wipe di level komposisi membuat peralihan lebih tenang, sementara
-   anak-anaknya hanya naik tipis dan memudar bergiliran. */
-body.welcome-play #cover .cover-content {
-  animation: welcomeMaskIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Huruf nama memakai transisi sendiri supaya tidak menunggu paksa dari
+   aturan .curtain-done (yang dulu membuat nama muncul mendadak). */
+body.welcome-in #cover .cover-names .l {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transition:
+    opacity 0.55s ease,
+    transform 0.66s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(0.16s + var(--k, 0) * 30ms);
 }
 
-body.welcome-play #cover .cover-content > * {
-  opacity: 0;
-  animation: welcomeItemIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(0.12s + var(--i, 0) * 70ms);
+body.welcome-in #cover .cover-kicker .orn {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transition:
+    opacity 0.55s ease 0.18s,
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
 }
 
-@keyframes welcomeMaskIn {
-  from {
-    opacity: 0.72;
-    -webkit-clip-path: inset(0 50% 0 50%);
-    clip-path: inset(0 50% 0 50%);
-  }
-  to {
-    opacity: 1;
-    -webkit-clip-path: inset(0 0 0 0);
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes welcomeItemIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Jika tombol langsung ditekan, hentikan ketikan agar tidak terbawa saat
+/* Jika tombol langsung ditekan, hentikan transisi agar tidak terbawa saat
    cover keluar ke atas. */
 body.welcome-in #cover.leave .cover-content > *,
-body.welcome-play #cover.leave .cover-content > * {
-  animation: none;
-  transform: none;
-  opacity: 1;
-  will-change: auto;
+body.welcome-in #cover.leave .cover-names .l,
+body.welcome-in #cover.leave .cover-kicker .orn {
+  transition: none !important;
+  transform: none !important;
+  opacity: 1 !important;
 }
 
 /* Angin pada ranting bingkai: tangkai dan kuntum ikut melentur bersama,
@@ -1178,10 +1189,12 @@ body.welcome-play #cover.leave .cover-content > * {
   72%      { transform: rotate(-0.8deg) translate(-1px, 1px); }
 }
 
-/* Kunci hanya teks, jangan bingkai/ranting bunganya, agar floral tetap beranimasi. */
-body.curtain-done #cover .anim,
-body.curtain-done #cover .cover-names .l,
-body.curtain-done #cover .cover-kicker .orn {
+/* Kunci hanya teks saat welcome belum aktif. Setelah .welcome-in, transisi
+   welcome yang mengatur opacity/transform, jadi aturan ini tidak boleh
+   menyentaknya. */
+body.curtain-done:not(.welcome-in) #cover .anim,
+body.curtain-done:not(.welcome-in) #cover .cover-names .l,
+body.curtain-done:not(.welcome-in) #cover .cover-kicker .orn {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;
@@ -1247,9 +1260,7 @@ body.curtain-done .ct-pleat {
 
   body.curtain-reveal #cover .cover-content,
   body.curtain-reveal.curtain-text #cover .cover-content,
-  body.welcome-in #cover .cover-content,
-  body.welcome-play #cover .cover-content,
-  body.welcome-play #cover .cover-content > * {
+  body.welcome-in #cover .cover-content {
     -webkit-clip-path: none;
     clip-path: none;
     transform: none;
