@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -27,9 +27,15 @@
 <title>Undangan Pernikahan Ramiz &amp; Denayu</title>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/greatvibes-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/jost-var.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/cormorant-var.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/cormorant-italic-var.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/runethia.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/amiri-400-ar.woff2" crossorigin>
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="curtain.css?v=69">
+<link rel="stylesheet" href="envelope.css?v=5">
 </head>
 <body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -63,20 +69,14 @@
 <radialGradient id="flPetal" cx="50%" cy="90%" r="100%"><stop offset="0" stop-color="#ea83a7"/><stop offset=".55" stop-color="#f7b6ca"/><stop offset="1" stop-color="#fce3ec"/></radialGradient>
 <path id="fl-petal" d="M0 0C-2.4 -2.2 -4.4 -5.8 -5.5 -9.6C-6.3 -12.7 -6.1 -15.8 -4.4 -17.2C-3.3 -18 -1.9 -17.6 -1 -16.4C-.7 -16 -.4 -15.6 -.18 -15.1C-.1 -14.9 0 -14.7 0 -14.6C0 -14.7 .1 -14.9 .18 -15.1C.4 -15.6 .7 -16 1 -16.4C1.9 -17.6 3.3 -18 4.4 -17.2C6.1 -15.8 6.3 -12.7 5.5 -9.6C4.4 -5.8 2.4 -2.2 0 0Z"/>
 <g id="fl-bloom">
-  <g fill="url(#flPetal)" stroke="#ea83a7" stroke-width=".35" stroke-linejoin="round">
+  <g fill="url(#flPetal)" stroke="#ea83a7" stroke-width=".28" stroke-linejoin="round">
     <use href="#fl-petal"/><use href="#fl-petal" transform="rotate(72)"/><use href="#fl-petal" transform="rotate(144)"/><use href="#fl-petal" transform="rotate(216)"/><use href="#fl-petal" transform="rotate(288)"/>
   </g>
-  <g stroke="#e0759a" stroke-width=".3" stroke-linecap="round" opacity=".5" fill="none">
-    <path d="M0 -1.6V-12.4"/><path d="M0 -1.6V-12.4" transform="rotate(72)"/><path d="M0 -1.6V-12.4" transform="rotate(144)"/><path d="M0 -1.6V-12.4" transform="rotate(216)"/><path d="M0 -1.6V-12.4" transform="rotate(288)"/>
+  <g fill="#d9557f" opacity=".82">
+    <circle cx="0" cy="-4.4" r=".55"/><circle cx="4.2" cy="-1.4" r=".55"/><circle cx="2.6" cy="3.6" r=".55"/><circle cx="-2.6" cy="3.6" r=".55"/><circle cx="-4.2" cy="-1.4" r=".55"/>
   </g>
-  <g stroke="#d9557f" stroke-width=".4" stroke-linecap="round" fill="none">
-    <path d="M0 0L-3.3 -5.6M0 0L-1.2 -6.5M0 0L1.2 -6.5M0 0L3.3 -5.6"/>
-  </g>
-  <g fill="#e0759a">
-    <circle cx="-3.3" cy="-5.6" r=".5"/><circle cx="-1.2" cy="-6.5" r=".5"/><circle cx="1.2" cy="-6.5" r=".5"/><circle cx="3.3" cy="-5.6" r=".5"/>
-  </g>
-  <circle r="1.55" fill="#f0d9ae"/>
-  <circle r=".7" fill="#e3b678"/>
+  <circle r="1.8" fill="#f7e2bc"/>
+  <circle r=".85" fill="#e0b06e"/>
 </g>
 <symbol id="i-flower" viewBox="0 0 24 24"><path d="M12 7c1.5-3 5-4 6-2s-1 4.5-4 5c3 .5 5 3 3.5 5S14 15 12 12c-2 3-4 5-5.5 3S6 10.5 9 10c-3-.5-5-3-4-5s4.5-1 6 2z"/><circle cx="12" cy="12" r="1.6"/></symbol>
 </defs></svg>
@@ -92,97 +92,75 @@
 
 <canvas id="petals" aria-hidden="true"></canvas>
 
-<audio id="bgm" src="assets/audio/Ed Sheeran - Photograph (Official Lyric Video).mp3" loop preload="metadata"></audio>
+<audio id="bgm" src="assets/audio/Justice - Flower In A Hurricane (ft Tame Impala, SZA, King Gizzard & the Lizard Wizard) [from GTAVI].mp3" loop preload="metadata"></audio>
 
-<!-- Tirai pembuka: amplop kertas yang dibuka sungguhan -->
-<div id="env" class="env" role="dialog" aria-modal="true" aria-label="Buka undangan pernikahan Ramiz dan Denayu">
-  <div class="env-sky" aria-hidden="true"></div>
-  <div class="env-veil" aria-hidden="true"></div>
-  <div class="env-petals" aria-hidden="true">
-    <i style="--x:6%;--t:12s;--d:-2s;--s:1;--r:-24deg;--drift:46px"></i>
-    <i style="--x:15%;--t:16s;--d:-8s;--s:.72;--r:18deg;--drift:-32px"></i>
-    <i style="--x:23%;--t:14s;--d:-4s;--s:.88;--r:-12deg;--drift:58px"></i>
-    <i style="--x:34%;--t:18s;--d:-11s;--s:.62;--r:26deg;--drift:-46px"></i>
-    <i style="--x:44%;--t:13s;--d:-6s;--s:.78;--r:-30deg;--drift:36px"></i>
-    <i style="--x:55%;--t:17s;--d:-1s;--s:.94;--r:14deg;--drift:-54px"></i>
-    <i style="--x:64%;--t:12s;--d:-9s;--s:.66;--r:-20deg;--drift:42px"></i>
-    <i style="--x:73%;--t:15s;--d:-5s;--s:.84;--r:28deg;--drift:-38px"></i>
-    <i style="--x:82%;--t:19s;--d:-13s;--s:.58;--r:-16deg;--drift:50px"></i>
-    <i style="--x:90%;--t:14s;--d:-3s;--s:.9;--r:22deg;--drift:-44px"></i>
-    <i style="--x:97%;--t:16s;--d:-10s;--s:.7;--r:-26deg;--drift:32px"></i>
-    <i style="--x:11%;--t:20s;--d:-15s;--s:.5;--r:30deg;--drift:64px"></i>
-    <i style="--x:48%;--t:21s;--d:-12s;--s:.56;--r:-34deg;--drift:-62px"></i>
-    <i style="--x:69%;--t:18s;--d:-7s;--s:.46;--r:12deg;--drift:54px"></i>
-    <i style="--x:86%;--t:22s;--d:-17s;--s:.52;--r:-8deg;--drift:-58px"></i>
+<!-- Amplop pembuka: segel lilin, lipatan X, dan cahaya dari dalam -->
+<div id="amp" class="amp" role="dialog" aria-modal="true" aria-label="Buka undangan pernikahan Ramiz dan Denayu">
+  <div class="amp-aurora" aria-hidden="true"></div>
+  <div class="amp-rays" aria-hidden="true"></div>
+  <div class="amp-dust" aria-hidden="true">
+    <i style="--x:7%;--y:22%;--d:-1s;--s:.65"></i>
+    <i style="--x:16%;--y:64%;--d:-4s;--s:.9"></i>
+    <i style="--x:24%;--y:38%;--d:-7s;--s:.5"></i>
+    <i style="--x:33%;--y:82%;--d:-2s;--s:.75"></i>
+    <i style="--x:42%;--y:14%;--d:-6s;--s:.55"></i>
+    <i style="--x:51%;--y:70%;--d:-9s;--s:.85"></i>
+    <i style="--x:60%;--y:28%;--d:-3s;--s:.6"></i>
+    <i style="--x:69%;--y:88%;--d:-8s;--s:.7"></i>
+    <i style="--x:77%;--y:48%;--d:-5s;--s:.5"></i>
+    <i style="--x:85%;--y:18%;--d:-10s;--s:.8"></i>
+    <i style="--x:92%;--y:72%;--d:-2s;--s:.6"></i>
+    <i style="--x:12%;--y:8%;--d:-11s;--s:.45"></i>
+    <i style="--x:57%;--y:92%;--d:-7s;--s:.55"></i>
+    <i style="--x:73%;--y:6%;--d:-4s;--s:.5"></i>
+    <i style="--x:96%;--y:40%;--d:-6s;--s:.65"></i>
   </div>
-  <div class="env-scene">
-    <div class="env-tilt">
-      <div class="env-contact-shadow" aria-hidden="true"></div>
-
-      <div class="env-object" aria-hidden="true">
-        <div class="env-back">
-          <span class="env-lining-glow"></span>
-        </div>
-
-        <!-- Kartu undangan: miniatur halaman welcome yang naik keluar amplop -->
-        <div class="env-sheet">
-          <div class="env-card">
-            <span class="env-card-frame"></span>
-            <span class="env-card-glow"></span>
-            <span class="env-card-body">
-              <span class="env-card-kicker">The Wedding Celebration</span>
-              <span class="env-card-orn"></span>
-              <span class="env-card-name" id="envCardA">Ramiz</span>
-              <span class="env-card-amp" aria-hidden="true">&amp;</span>
-              <span class="env-card-name" id="envCardB">Denayu</span>
-              <span class="env-card-rule"></span>
-              <span class="env-card-date">11 . 01 . 2027</span>
-              <span class="env-card-guest">Kepada Yth. <b id="envCardGuest">Tamu Undangan</b></span>
-            </span>
-          </div>
-        </div>
-
-        <!-- Kantung amplop: tiga lipatan yang menutup bagian bawah kartu -->
-        <div class="env-pocket">
-          <span class="env-pocket-part env-pocket-left"></span>
-          <span class="env-pocket-part env-pocket-right"></span>
-          <span class="env-pocket-part env-pocket-bottom"></span>
-          <span class="env-pocket-lip"></span>
-          <svg class="env-creases" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true">
-            <rect class="env-rim" x="0.35" y="0.35" width="99.3" height="129.3" rx="1.2"></rect>
-            <path class="env-flap-cast" d="M0 0 L50 65 L100 0"></path>
-            <path d="M0 130 L50 65 L100 130"></path>
-            <path d="M0 0 L50 65 L0 130"></path>
-            <path d="M100 0 L50 65 L100 130"></path>
+  <div class="amp-stage">
+    <div class="amp-envelope" id="ampEnvelope">
+      <div class="amp-halo" aria-hidden="true"></div>
+      <div class="amp-body">
+        <span class="amp-face" aria-hidden="true"></span>
+        <span class="amp-damask" aria-hidden="true"></span>
+        <img class="amp-florals" src="assets/amplop-florals.svg?v=1" alt="" draggable="false" aria-hidden="true">
+        <img class="amp-florals-lit" src="assets/amplop-florals.svg?v=1" alt="" draggable="false" aria-hidden="true">
+        <svg class="amp-seams" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 0 L50 65 L100 0"></path>
+          <path d="M0 130 L50 65 L100 130"></path>
+          <path d="M0 0 L50 65 L0 130"></path>
+          <path d="M100 0 L50 65 L100 130"></path>
+        </svg>
+        <span class="amp-inner" aria-hidden="true"></span>
+        <div class="amp-flap" aria-hidden="true">
+          <span class="amp-flap-face amp-flap-front"></span>
+          <span class="amp-flap-face amp-flap-back"></span>
+          <svg class="amp-flap-trim" viewBox="0 0 100 65" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 0 L50 65 L100 0"></path>
           </svg>
         </div>
-
-        <div class="env-mouth-shade"></div>
-
-        <!-- Flap atas berengsel di bibir atas; sisi belakang bergaris lining -->
-        <div class="env-flap">
-          <span class="env-flap-face env-flap-front"></span>
-          <span class="env-flap-face env-flap-back"></span>
-        </div>
+        <span class="amp-burst" aria-hidden="true"></span>
+        <span class="amp-flare" aria-hidden="true"></span>
       </div>
-
-      <div class="env-seal-wrap">
-        <button class="env-seal-hit" id="envSeal" type="button" aria-label="Buka undangan Ramiz dan Denayu">
-          <span class="env-seal-half env-seal-half-l" aria-hidden="true">
-            <span class="env-seal-wax"></span>
-            <span class="env-seal-emboss"><span class="env-seal-ring"></span><span class="env-seal-mono">R<i>&amp;</i>D</span></span>
-          </span>
-          <span class="env-seal-half env-seal-half-r" aria-hidden="true">
-            <span class="env-seal-wax"></span>
-            <span class="env-seal-emboss"><span class="env-seal-ring"></span><span class="env-seal-mono">R<i>&amp;</i>D</span></span>
-          </span>
-        </button>
-        <span class="env-seal-hint">Ketuk segel untuk membuka</span>
-      </div>
+      <button class="amp-seal" id="ampSeal" type="button" aria-label="Buka undangan Ramiz dan Denayu">
+        <span class="amp-seal-half amp-seal-l" aria-hidden="true">
+          <span class="amp-wax"></span>
+          <span class="amp-seal-rim"></span>
+          <span class="amp-seal-mono">R<i>&amp;</i>D</span>
+        </span>
+        <span class="amp-seal-half amp-seal-r" aria-hidden="true">
+          <span class="amp-wax"></span>
+          <span class="amp-seal-rim"></span>
+          <span class="amp-seal-mono">R<i>&amp;</i>D</span>
+        </span>
+        <span class="amp-seal-face" aria-hidden="true">
+          <span class="amp-seal-mono">R<i>&amp;</i>D</span>
+        </span>
+      </button>
     </div>
+    <p class="amp-hint">Ketuk segel untuk membuka</p>
+    <span class="amp-wipe" aria-hidden="true"></span>
   </div>
 </div>
-<noscript><style>#env{display:none}</style></noscript>
+<noscript><style>#amp{display:none}</style></noscript>
 
 <!-- Cover -->
 <div id="cover">
@@ -234,7 +212,7 @@
   <div class="wrap narrow">
     <p class="eyebrow reveal">Bismillahirrahmanirrahim</p>
     <div class="ayat reveal" style="--d:80ms" lang="ar" dir="rtl">وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً</div>
-    <p class="ayat-id reveal" style="--d:220ms">Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang. <span>(QS. Ar-Rum: 21)</span></p>
+    <p class="ayat-id reveal" style="--d:220ms">Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.<br> <span>(QS. Ar-Rum: 21)</span></p>
     <div class="invite-note reveal" style="--d:300ms">
       <span class="mini-orn" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-flower"/></svg></span>
       <p>Dengan memohon rahmat dan ridha Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari bahagia kami.</p>
@@ -243,9 +221,6 @@
 </section>
 
 <section id="mempelai" class="s-couple">
-  <span class="sakura-top left" aria-hidden="true"><img src="assets/sakura-branch.svg?v=22" alt="" draggable="false"></span>
-  <span class="sakura-top right" aria-hidden="true"><img src="assets/sakura-branch.svg?v=22" alt="" draggable="false"></span>
-  <span class="sakura-bottom" aria-hidden="true"></span>
   <div class="wrap">
     <header class="sec-head reveal">
       <div class="eyebrow">Bismillahirrahmanirrahim</div>
@@ -255,6 +230,10 @@
     <div class="pair" id="pair"></div>
     <p class="motive reveal" id="motive"></p>
   </div>
+  <span class="sakura-branches" aria-hidden="true">
+    <span class="sakura-branch left"><img src="assets/sakura-branch-h.svg?v=16" alt="" draggable="false"></span>
+    <span class="sakura-branch right"><img src="assets/sakura-branch-h.svg?v=16" alt="" draggable="false"></span>
+  </span>
 </section>
 
 <section id="cerita" class="s-story">
@@ -289,7 +268,7 @@
       <p class="lead">Temukan kami di tempat di mana janji suci akan diucapkan.</p>
     </header>
     <div class="venue-card reveal">
-      <div class="venue-photo" id="venuePhoto" role="img" aria-label="Ilustrasi tampak depan Roemah Kraton"><svg viewBox="0 0 480 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <div class="venue-photo" id="venuePhoto" role="img" aria-label="Foto tampak depan Roemah Kraton"><svg viewBox="0 0 480 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
 <defs>
 <linearGradient id="vSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08122b"/><stop offset=".55" stop-color="#122146"/><stop offset="1" stop-color="#1c2e58"/></linearGradient>
 <linearGradient id="vFacade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fce3ec"/><stop offset=".52" stop-color="#f7b6ca"/><stop offset="1" stop-color="#ea83a7"/></linearGradient>
@@ -390,7 +369,7 @@
           <div class="field"><label for="k">Kehadiran</label><select id="k"><option>Hadir</option><option>Tidak dapat hadir</option></select></div>
           <div class="field"><label for="j" id="jl">Jumlah</label><select id="j"></select></div>
         </div>
-        <div class="field"><label for="u">Ucapan &amp; doa <small>(opsional)</small></label><textarea id="u" rows="3" maxlength="300" placeholder="Tuliskan doa dan harapan Anda…"></textarea></div>
+        <div class="field"><label for="u">Ucapan &amp; doa <small>(opsional)</small></label><textarea id="u" rows="3" maxlength="300" placeholder="Tuliskan doa dan harapan Andaâ€¦"></textarea></div>
         <button class="btn" type="submit" id="sbtn"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg> Kirim konfirmasi</button>
         <div id="msg" role="status" aria-live="polite"></div>
       </form>
@@ -463,7 +442,7 @@
       <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M20 42c6-12 18-18 26-20-4 8-10 20-22 26"/><path d="M25 37c4 1 8 4 9 8"/></svg>
     </div>
     <p class="closing-text reveal">Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan mendoakan kami. Terima kasih atas segala doa dan perhatian.</p>
-    <p class="closing-text reveal">Wassalamu’alaikum warahmatullahi wabarakatuh</p>
+    <p class="closing-text reveal">Wassalamuâ€™alaikum warahmatullahi wabarakatuh</p>
     <div class="nick reveal" id="nick"></div>
     <div class="closing-actions reveal">
       <button class="btn ghost" id="shareBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg> Bagikan undangan</button>
@@ -478,6 +457,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="script.js?v=37"></script>
+<script src="script.js?v=47"></script>
+<script src="envelope.js?v=2"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 /* ====== 1. CONSTANTS & CONFIGURATION ====== */
 const C = {
   SCRIPT_URL: "",                    // opsional; lebih mudah diisi di config.js
-  music: "",                        // kosong = pakai assets/audio/Glory_of_Love.mp3
+  music: "",                        // kosong = pakai src pada <audio id="bgm">
   musicVolume: 0.65,                // 0 - 1
   bgImage: "assets/prewed.webp",    // foto prewedding sebagai latar lembut halaman
   cover: ["assets/prewed.webp"],    // foto prewedding pada layar sampul
@@ -14,14 +14,14 @@ const C = {
       nick: "Ramiz",
       role: "Mempelai Pria",
       parents: "Putra dari Bapak Alm. Andi Munadi & Ibu Huswatun Hasanah",
-      photo: ""
+      photo: "assets/prewed-640.webp"
     },
     {
       full: "Denayu Tiara",
       nick: "Denayu",
       role: "Mempelai Wanita",
       parents: "Putri dari Bapak A & Ibu B",
-      photo: ""
+      photo: "assets/dummy-prewed-portrait.webp"
     }
   ],
   motive: "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama.",
@@ -33,8 +33,8 @@ const C = {
   ],
   /* only:"priority" = hanya tampil untuk tamu prioritas */
   events: [
-    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "09.00 – 10.00 WIB", start: "2027-01-11T09:00:00+07:00", end: "2027-01-11T10:00:00+07:00", photo: "" },
-    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "10.30 – 12.00 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T12:00:00+07:00", photo: "" }
+    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "09.00 – 10.00 WIB", start: "2027-01-11T09:00:00+07:00", end: "2027-01-11T10:00:00+07:00", photo: "assets/prewed-640.webp" },
+    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "10.30 – 12.00 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T12:00:00+07:00", photo: "assets/dummy-prewed-wide.webp" }
   ],
   venueName: "Roemah Kraton",
   venueShort: "Roemah Kraton, Tebet, Jakarta Selatan",
@@ -284,7 +284,9 @@ function splitText(el) {
   el.setAttribute("aria-label", text);
   el.classList.add("split");
   el.innerHTML = [...text].map((ch, i) =>
-    `<span class="ch" aria-hidden="true" style="--k:${i}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`
+    ch === " "
+      ? `<span class="ch" aria-hidden="true" style="--k:${i}">&nbsp;</span><wbr>`
+      : `<span class="ch" aria-hidden="true" style="--k:${i}">${esc(ch)}</span>`
   ).join("");
 }
 
@@ -339,7 +341,7 @@ function renderContent() {
        tiap kartu yang berputar sendiri-sendiri. */
     evEl.innerHTML = `<div class="ev-pages">${evs.map((e, i) => `<article class="evc card reveal" style="--d:${i * 120}ms">
       <div class="evp" style="--ei:${i}">
-        ${e.photo ? `<img src="${esc(e.photo)}" alt="${esc(e.name)}" loading="lazy">` : `<div class="evp-fallback"><span class="evp-mono">${esc(a.nick.charAt(0))}<i>&amp;</i>${esc(b.nick.charAt(0))}</span><span class="evp-name">${esc(e.name)}</span></div>`}
+        ${e.photo ? `<img src="${esc(e.photo)}" alt="${esc(e.name)}" loading="lazy" decoding="async" width="1200" height="1600" style="--photo-pos:${esc(e.photoPos || '50% 30%')}">` : `<div class="evp-fallback"><span class="evp-mono">${esc(a.nick.charAt(0))}<i>&amp;</i>${esc(b.nick.charAt(0))}</span><span class="evp-name">${esc(e.name)}</span></div>`}
       </div>
       <div class="evb">
         <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
@@ -364,8 +366,9 @@ function renderContent() {
 
   const venueName = $("#venueName");
   if (venueName) venueName.textContent = C.venueName || "Lokasi Acara";
-  if (C.venuePhoto && $("#venuePhoto")) {
-    $("#venuePhoto").innerHTML = `<img src="${esc(C.venuePhoto)}" alt="${esc(C.venueName || "Lokasi acara")}" loading="lazy">`;
+  const venuePhoto = C.venuePhoto || CONFIG.venuePhoto;
+  if (venuePhoto && $("#venuePhoto")) {
+    $("#venuePhoto").innerHTML = `<img src="${esc(venuePhoto)}" alt="${esc(C.venueName || "Lokasi acara")}" loading="lazy">`;
   }
 
   const tlEl = $("#tl");
@@ -1888,9 +1891,12 @@ document.addEventListener("visibilitychange", () => {
 /* ====== 12. ANIMATIONS (REVEAL, TILT) ====== */
 const revealObserver = new IntersectionObserver(entries => {
   entries.forEach(entry => {
-    /* Dua arah: elemen terbuka saat masuk layar dan menutup lagi saat
-       pengguna beralih ke bagian lain, lalu animasi masuk diputar ulang. */
-    entry.target.classList.toggle("is-in", entry.isIntersecting);
+    /* Satu arah: setelah masuk layar, kelas is-in dipertahankan. Toggle
+       dua arah membuat transform reveal mengayun elemen melewati threshold
+       berulang kali di bawah halaman sehingga border kartu bergetar. */
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add("is-in");
+    revealObserver.unobserve(entry.target);
   });
 }, { threshold: 0.06, rootMargin: "0px 0px -6% 0px" });
 
@@ -1902,7 +1908,7 @@ let revealStarted = false;
  */
 function observeReveals(scope = document) {
   if (!revealStarted) return;
-  /* Tetap diamati agar kelas is-in bisa dilepas saat elemen keluar layar. */
+  /* Elemen berhenti diamati setelah reveal pertama; tidak ada toggle balik. */
   scope.querySelectorAll(".reveal").forEach(el => revealObserver.observe(el));
 }
 
@@ -2144,34 +2150,28 @@ addEventListener("scroll", () => {
   }
 }, { passive: true });
 
-/* Rumpun sakura untuk sudut bingkai: tiga kuntum, kuncup, dan daun kecil
-   yang saling menumpuk rapat. Digambar untuk sudut kiri-atas lalu
-   dicerminkan CSS ke sudut kanan-atas, sehingga selalu "memeluk" sudut
-   kotak foto tanpa tangkai yang mencuat keluar. */
+/* Rumpun sakura simpel untuk aksen kartu: 2 kuntum, 1 kuncup,
+   dan 2 daun halus agar proporsional dan tidak menutupi foto. */
 const FLOWER_ART = `<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><g class="wind">
-<circle class="halo" cx="62" cy="66" r="74" fill="url(#flHalo)"/>
+<circle class="halo" cx="72" cy="72" r="56" fill="url(#flHalo)"/>
 <g class="tw tw1">
-<g opacity=".95">
-<g transform="translate(86 92) rotate(-24)"><path class="lf" style="--bd:-1.4s" d="M0 0c7-9 18-11 27-7-6 9-17 12-27 7z" fill="#9db9d3"/></g>
-<g transform="translate(30 88) rotate(58)"><path class="lf" style="--bd:-2.1s" d="M0 0c7-9 18-11 27-7-6 9-17 12-27 7z" fill="#a9c1d8"/></g>
-<g transform="translate(104 58) rotate(-38)"><path class="lf" style="--bd:-0.8s" d="M0 0c7-9 18-11 27-7-6 9-17 12-27 7z" fill="#9db9d3"/></g>
-<g transform="translate(98 26) rotate(-6)"><path class="lf" style="--bd:-1.9s" d="M0 0c6-8 15-10 23-6-5 8-14 10-23 6z" fill="#a9c1d8"/></g>
+<g opacity=".88">
+<g transform="translate(96 86) rotate(-26)"><path class="lf" style="--bd:-1.4s" d="M0 0c6-8 16-9 24-5-5 8-15 10-24 5z" fill="#9db9d3"/></g>
+<g transform="translate(38 96) rotate(56)"><path class="lf" style="--bd:-2.1s" d="M0 0c6-8 16-9 24-5-5 8-15 10-24 5z" fill="#a9c1d8"/></g>
 </g>
-${bloomG(64, 64, 6, 2.55, 0)}${bloomG(116, 26, -16, 1.7, -1.1)}${bloomG(30, 108, 26, 1.35, -2.2)}${bloomG(90, 104, 10, 1.1, -0.5)}
-${budG(132, 52, 26)}${budG(14, 70, -34)}${budG(64, 126, 64)}
+${bloomG(68, 68, 8, 2.3, 0)}${bloomG(114, 38, -18, 1.45, -1.2)}
+${budG(44, 114, 24)}
 </g>
 </g></svg>`;
 
 const coverFlorals = [];
 
 function initFloral() {
-  /* Ranting sampul tetap memakai ilustrasi batang. Untuk bingkai foto mempelai
-     serta kartu Akad Nikah & Tasyakuran, dipakai kuntum sakura dari
-     assets/sakura-640.jpg yang sudah dipotong bersih: hanya bunga, tanpa
-     tangkai dan daun. */
+  /* Sampul memakai ilustrasi ranting utuh. Foto mempelai dan kartu acara
+     memakai rumpun bunga sakura di sudut luar bingkai agar seragam. */
   const groups = [
     [".cover-frame", "tl tr bl br", "branch"],
-    ["#pair .person .ph", "tl", "flower"],
+    ["#pair .person .ph", "tl bl", "flower"],
     ["#ev", "tl tr bl br", "flower"],
     [".s-event", "tl tr", "flower"],
     [".s-closing", "bl br", "flower"]
@@ -2182,10 +2182,12 @@ function initFloral() {
       if (!host || host.dataset.fl) return;
       host.dataset.fl = "1";
       const isCover = kind === "branch";
-      /* Foto mempelai memakai satu rumpun: kiri-atas untuk orang pertama,
-         kanan-atas (dicerminkan) untuk orang kedua agar seimbang. */
+      const hasBranch = kind === "branch" || kind === "pair-branch";
+      /* Foto mempelai memakai rumpun bunga di sisi luar tiap bingkai:
+         kiri-atas & kiri-bawah untuk mempelai pria, kanan-atas & kanan-bawah
+         untuk mempelai wanita agar seimbang dan tidak menutupi ampersand. */
       const positions = sel === "#pair .person .ph"
-        ? [idx % 2 === 0 ? "tl" : "tr"]
+        ? (idx % 2 === 0 ? ["tl", "bl"] : ["tr", "br"])
         : pos.split(" ");
       const items = positions.map(p => {
         const el = document.createElement("span");
@@ -2193,7 +2195,7 @@ function initFloral() {
         el.setAttribute("aria-hidden", "true");
         el.innerHTML = `<span class="fl-in">${isCover
           ? (C.floralImg ? `<img src="${esc(C.floralImg)}" alt="" draggable="false">` : COVER_ART)
-          : FLOWER_ART}</span>`;
+          : (hasBranch ? COVER_ART : FLOWER_ART)}</span>`;
         host.appendChild(el);
         return el;
       });
@@ -2229,7 +2231,7 @@ function initFloral() {
 
 
 /* ====== 12c. HUJAN BUNGA SAKURA ======
-   Satu sprite dari assets/sakura-bloom.svg — bentuknya sama dengan bunga
+   Satu sprite dari assets/img/bunga-satu.webp?v=4 — bentuknya sama dengan bunga
    yang dipakai di bagian Mempelai. Tiap bunga turun sendiri-sendiri dengan
    jeda, pelan, dan lembut; tidak ada kelompok yang jatuh bersamaan.
    Kanvas tetap ringan karena hanya satu gambar yang digambar berulang. */
@@ -2259,7 +2261,7 @@ function initPetals() {
 
   /* Satu bunga digambar ke kanvas kecil supaya SVG tidak diraster ulang
      setiap frame. 96 px cukup tajam untuk ukuran tampil maksimal ~46 px. */
-  const ART = "assets/sakura-bloom.svg";
+  const ART = "assets/img/bunga-satu.webp?v=4";
   const SPRITE_PX = 96;
   const makeSprite = img => {
     const s = document.createElement("canvas");
@@ -2330,6 +2332,7 @@ function initPetals() {
 
   const frame = now => {
     raf = requestAnimationFrame(frame);
+    if (document.body.classList.contains("curtain-ambient-off")) return;
     const gap = now - last;
     if (lowEnd && last && gap < 30) return;         /* ~30 fps di perangkat sederhana */
     const dt = last ? Math.min(0.05, gap / 1000) : 0.016;

@@ -1,0 +1,835 @@
+/* =====================================================================
+   AMPLOP PEMBUKA
+   Referensi: amplop portrait dengan lipatan X, ukiran emas di sisi kiri
+   dan kanan, segel lilin rose di tengah, lalu flap atas terbuka dan
+   cahaya hangat memenuhi layar. Palet disesuaikan dengan navy, emas,
+   dan pink situs.
+   ===================================================================== */
+
+#amp {
+  /* Fullscreen di semua perangkat: lebar penuh, tinggi penuh, tetap
+     proporsional 10:13 supaya amplop tidak gepeng. */
+  --amp-safe-x: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+  --amp-safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  --amp-w: min(calc(100vw - var(--amp-safe-x)), 1600px, calc((100dvh - var(--amp-safe-y) - 88px) / 1.3));
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overflow: hidden;
+  color: var(--cream);
+  background:
+    radial-gradient(72% 52% at 50% 16%, rgba(229, 207, 168, 0.16), transparent 64%),
+    radial-gradient(58% 48% at 50% 88%, rgba(234, 131, 167, 0.13), transparent 66%),
+    linear-gradient(168deg, #070e20 0%, #0b1633 46%, #070d1d 100%);
+  isolation: isolate;
+}
+
+#amp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 50%, transparent 48%, rgba(3, 7, 18, 0.62) 100%);
+}
+
+/* ---------- Cahaya latar ---------- */
+.amp-aurora {
+  position: absolute;
+  inset: -18%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 34% at 26% 30%, rgba(234, 131, 167, 0.20), transparent 70%),
+    radial-gradient(42% 36% at 76% 68%, rgba(229, 207, 168, 0.16), transparent 72%),
+    radial-gradient(30% 30% at 58% 18%, rgba(120, 160, 210, 0.16), transparent 70%);
+  filter: blur(46px);
+  opacity: 0.9;
+  animation: ampAurora 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.amp-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(150vmax, 1100px);
+  aspect-ratio: 1;
+  z-index: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 231, 184, 0.14) 0deg 1.4deg,
+    transparent 1.4deg 13deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0 24%, transparent 66%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0 24%, transparent 66%);
+  opacity: 0.28;
+  animation: ampRaysSpin 34s linear infinite;
+  transition: opacity 0.45s ease;
+  will-change: transform;
+}
+
+.amp.is-opening .amp-rays {
+  opacity: 0.92;
+}
+
+.amp-dust {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.amp-dust i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(3px * var(--s, 1));
+  height: calc(3px * var(--s, 1));
+  border-radius: 50%;
+  background: rgba(255, 234, 197, 0.9);
+  box-shadow: 0 0 8px 2px rgba(255, 214, 150, 0.45);
+  opacity: 0;
+  animation: ampDust 9s linear infinite;
+  animation-delay: var(--d, 0s);
+}
+
+/* ---------- Panggung ---------- */
+.amp-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.6vh, 24px);
+  width: var(--amp-w);
+}
+
+.amp-envelope {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 10 / 13;
+  filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.46));
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.amp-halo {
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 224, 166, 0.30) 0%,
+    rgba(234, 131, 167, 0.14) 38%,
+    transparent 68%
+  );
+  filter: blur(22px);
+  animation: ampHalo 4.4s ease-in-out infinite;
+}
+
+/* ---------- Badan amplop ---------- */
+.amp-body {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  perspective: 1400px;
+}
+
+.amp-face {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 86% at 50% -6%, rgba(255, 255, 255, 0.10), transparent 46%),
+    radial-gradient(100% 80% at 50% 112%, rgba(0, 0, 0, 0.46), transparent 60%),
+    linear-gradient(158deg, #1d2e59 0%, #132248 38%, #0c1834 70%, #081124 100%);
+  box-shadow:
+    0 0 0 1px rgba(229, 207, 168, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -34px 60px -34px rgba(0, 0, 0, 0.72),
+    inset 0 0 60px rgba(3, 8, 20, 0.45);
+  overflow: hidden;
+}
+
+/* Butiran kulit halus di seluruh permukaan amplop. */
+.amp-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+  opacity: 0.20;
+}
+
+/* Bingkai emas tipis di tepi amplop. */
+.amp-face::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(229, 207, 168, 0.30);
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+/* Motif damask samar, hanya terasa sebagai tekstur. */
+.amp-damask {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 14px;
+  pointer-events: none;
+  opacity: 0.34;
+  mix-blend-mode: soft-light;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.16) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 72% 68%, rgba(255, 255, 255, 0.12) 0 1.1px, transparent 2px),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 18px);
+  background-size: 34px 34px, 46px 46px, auto, auto;
+}
+
+/* Relief bunga tampil sebagai siluet gelap saat amplop tertutup. Saat
+   segel pecah, lapisan cahaya di atasnya menyala seperti di video. */
+.amp-florals {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  opacity: 0.55;
+  filter: brightness(0.42) saturate(0.55) drop-shadow(0 0 3px rgba(0, 0, 0, 0.35));
+  transition: opacity 0.5s ease, filter 0.5s ease;
+}
+
+/* Lapisan bunga yang menyala. Filter-nya statis (mahal bila dianimasikan),
+   hanya opacity yang bergerak supaya tetap 60 fps. */
+.amp-florals-lit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  opacity: 0;
+  filter:
+    brightness(1.9) saturate(1.1)
+    drop-shadow(0 0 6px rgba(255, 238, 196, 0.9))
+    drop-shadow(0 0 20px rgba(255, 214, 150, 0.55));
+  will-change: opacity;
+}
+
+.amp.is-opening .amp-florals-lit {
+  animation:
+    ampFloralLight 1.6s cubic-bezier(0.22, 0.8, 0.24, 1) 0.10s forwards,
+    ampFloralPulse 1.3s ease-in-out 1.70s infinite;
+}
+
+@keyframes ampFloralLight {
+  0%   { opacity: 0; }
+  20%  { opacity: 1; }
+  42%  { opacity: 0.66; }
+  62%  { opacity: 0.92; }
+  100% { opacity: 0.52; }
+}
+
+/* Denyut halus setelah bunga menyala, hanya opacity agar tetap ringan. */
+@keyframes ampFloralPulse {
+  0%, 100% { opacity: 0.52; }
+  50%      { opacity: 0.95; }
+}
+
+.amp-seams {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.amp-seams path {
+  fill: none;
+  stroke: rgba(245, 226, 186, 0.92);
+  stroke-width: 0.55;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 2px rgba(255, 222, 160, 0.55));
+}
+
+/* Rongga dalam amplop yang terlihat setelah flap terangkat. */
+.amp-inner {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 14px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(180deg, rgba(70, 18, 42, 0.96) 0%, rgba(42, 12, 30, 0.94) 34%, rgba(12, 8, 20, 0.86) 62%, transparent 82%);
+  clip-path: polygon(0 0, 100% 0, 50% 62%);
+  transition: opacity 0.4s ease 0.32s;
+}
+
+.amp.is-opening .amp-inner {
+  opacity: 1;
+  background:
+    linear-gradient(180deg,
+      rgba(255, 246, 222, 0.98) 0%,
+      rgba(255, 220, 168, 0.94) 28%,
+      rgba(247, 172, 190, 0.62) 54%,
+      rgba(24, 14, 30, 0) 84%);
+}
+
+/* ---------- Flap atas ---------- */
+.amp-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  z-index: 6;
+  transform-origin: 50% 0%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.amp-flap-face {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.amp-flap-front {
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 255, 255, 0.13), transparent 56%),
+    linear-gradient(164deg, #213362 0%, #15264d 48%, #0c1834 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -20px 30px -18px rgba(0, 0, 0, 0.62);
+}
+
+.amp-flap-back {
+  transform: rotateX(180deg);
+  background:
+    radial-gradient(120% 100% at 50% 100%, rgba(255, 255, 255, 0.34), transparent 58%),
+    linear-gradient(164deg, #f7b6ca 0%, #ea83a7 44%, #cf5d86 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 235, 240, 0.55),
+    inset 0 18px 34px -18px rgba(255, 255, 255, 0.55),
+    inset 0 -18px 30px -18px rgba(94, 22, 50, 0.52);
+}
+
+.amp-flap-trim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.amp-flap-trim path {
+  fill: none;
+  stroke: rgba(245, 226, 186, 0.95);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 2px rgba(255, 222, 160, 0.55));
+}
+
+/* ---------- Ledakan cahaya dari segel ---------- */
+.amp-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 8;
+  width: 34%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(0.2);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #fff8e0 16%,
+    rgba(255, 226, 164, 0.95) 32%,
+    rgba(255, 196, 130, 0.5) 54%,
+    transparent 74%
+  );
+  will-change: transform, opacity;
+}
+
+/* Cahaya hangat yang menyebar memenuhi seluruh amplop saat dibuka. */
+.amp-flare {
+  position: absolute;
+  inset: -4%;
+  z-index: 4;
+  border-radius: 18px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.14);
+  background:
+    radial-gradient(58% 44% at 50% 48%,
+      #ffffff 0%,
+      #fffaea 18%,
+      rgba(255, 232, 178, 0.96) 38%,
+      rgba(255, 200, 140, 0.72) 60%,
+      rgba(240, 150, 175, 0.34) 78%,
+      transparent 94%);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.amp.is-opening .amp-flare {
+  animation: ampFlare 1.5s cubic-bezier(0.2, 0.72, 0.2, 1) 0.10s forwards;
+}
+
+/* Sapuan cahaya penuh layar yang membawa masuk welcome page. */
+.amp-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(104%);
+  background:
+    linear-gradient(180deg,
+      rgba(255, 250, 238, 0) 0%,
+      #fffaf0 16%,
+      #fff3d8 46%,
+      #ffe8c2 80%,
+      rgba(255, 238, 208, 0) 100%);
+  will-change: transform, opacity;
+}
+
+.amp.is-opening .amp-wipe {
+  animation: ampWipe 1.35s cubic-bezier(0.45, 0, 0.25, 1) 1.10s forwards;
+}
+
+/* ---------- Segel lilin ---------- */
+.amp-seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 10;
+  width: 24%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.amp-seal::before {
+  content: "";
+  position: absolute;
+  inset: -24%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 226, 172, 0.42), rgba(234, 131, 167, 0.18) 46%, transparent 68%);
+  filter: blur(7px);
+  opacity: 0.85;
+  animation: ampSealGlow 3.4s ease-in-out infinite;
+}
+
+.amp-seal-half {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+
+.amp-seal-l { left: 0; }
+.amp-seal-r { right: 0; }
+
+.amp-wax {
+  position: absolute;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  border-radius: 44% 56% 47% 53% / 54% 46% 56% 44%;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 244, 247, 0.95) 0%, rgba(255, 206, 222, 0.72) 16%, transparent 38%),
+    radial-gradient(circle at 68% 78%, rgba(126, 30, 64, 0.44), transparent 46%),
+    linear-gradient(145deg, #f9c4d4 0%, #ef97b3 34%, #dd6f96 62%, #b9476d 100%);
+  box-shadow:
+    inset 0 6px 10px -6px rgba(255, 255, 255, 0.72),
+    inset 0 -8px 14px -8px rgba(90, 20, 46, 0.66),
+    0 6px 12px -4px rgba(0, 0, 0, 0.48);
+}
+
+/* Butiran lilin yang membuat permukaan segel tidak plastik. */
+.amp-wax::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23w)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  mix-blend-mode: soft-light;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.amp-seal-l .amp-wax { left: 0; }
+.amp-seal-r .amp-wax { left: -100%; }
+
+/* Rim utuh di atas kedua belahan. Saat segel pecah, rim ikut memudar
+   supaya tidak ada garis jahitan di tengah segel yang masih utuh. */
+.amp-seal::after {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  border-radius: 47% 53% 49% 51% / 51% 49% 53% 47%;
+  border: 2px solid rgba(255, 231, 213, 0.55);
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 38, 64, 0.30),
+    0 0 0 1px rgba(255, 220, 200, 0.16);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.amp.is-opening .amp-seal::after {
+  opacity: 0;
+}
+
+.amp-seal-rim {
+  display: none;
+}
+
+.amp-seal-mono {
+  position: absolute;
+  top: 50%;
+  width: 200%;
+  transform: translateY(-50%);
+  font-family: var(--font-script);
+  font-size: clamp(1.35rem, 5.2vw, 1.95rem);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  color: #fff6e7;
+  text-shadow:
+    0 1px 0 rgba(120, 32, 58, 0.65),
+    0 0 10px rgba(255, 230, 200, 0.38);
+  pointer-events: none;
+}
+
+.amp-seal-l .amp-seal-mono { left: 0; }
+.amp-seal-r .amp-seal-mono { left: -100%; }
+
+/* Wajah segel utuh di atas kedua belahan. Saat segel diketuk, lapisan ini
+   memudar cepat supaya belahan lilin di bawahnya bisa terlihat pecah. */
+.amp-seal-face {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 44% 56% 47% 53% / 54% 46% 56% 44%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 244, 247, 0.95) 0%, rgba(255, 206, 222, 0.72) 16%, transparent 38%),
+    radial-gradient(circle at 68% 78%, rgba(126, 30, 64, 0.44), transparent 46%),
+    linear-gradient(145deg, #f9c4d4 0%, #ef97b3 34%, #dd6f96 62%, #b9476d 100%);
+  box-shadow:
+    inset 0 6px 10px -6px rgba(255, 255, 255, 0.72),
+    inset 0 -8px 14px -8px rgba(90, 20, 46, 0.66),
+    0 6px 12px -4px rgba(0, 0, 0, 0.48);
+  transition: opacity 0.16s ease;
+}
+
+.amp-seal-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23w)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  mix-blend-mode: soft-light;
+  opacity: 0.45;
+}
+
+.amp-seal-face .amp-seal-mono {
+  left: 0;
+  width: 100%;
+}
+
+.amp.is-opening .amp-seal-face {
+  opacity: 0;
+}
+
+.amp-seal-mono i {
+  font-style: normal;
+  font-size: 0.82em;
+  color: #ffe4c4;
+}
+
+.amp-seal:hover::before,
+.amp-seal:focus-visible::before {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.amp-seal:focus-visible {
+  outline: 2px solid rgba(255, 235, 205, 0.9);
+  outline-offset: 8px;
+}
+
+/* ---------- Petunjuk ---------- */
+.amp-hint {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  text-align: center;
+  color: rgba(246, 236, 215, 0.86);
+  text-shadow: 0 1px 10px rgba(255, 220, 166, 0.28);
+  transition: opacity 0.35s ease;
+}
+
+.amp-hint::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 0.7em;
+  border-radius: 50%;
+  background: var(--pink-2);
+  box-shadow: 0 0 8px 2px rgba(247, 182, 202, 0.55);
+  vertical-align: 0.08em;
+  animation: ampHintPulse 2.2s ease-in-out infinite;
+}
+
+/* ---------- Urutan buka ---------- */
+.amp.is-opening {
+  animation: ampOverlayAway 0.95s cubic-bezier(0.4, 0, 0.2, 1) 1.55s forwards;
+}
+
+.amp.is-opening .amp-hint {
+  opacity: 0;
+}
+
+.amp.is-opening .amp-seal {
+  pointer-events: none;
+}
+
+.amp.is-opening .amp-seal-l {
+  animation: ampSealL 0.62s cubic-bezier(0.3, 0.7, 0.2, 1) 0.06s forwards;
+}
+
+.amp.is-opening .amp-seal-r {
+  animation: ampSealR 0.62s cubic-bezier(0.3, 0.7, 0.2, 1) 0.06s forwards;
+}
+
+.amp.is-opening .amp-burst {
+  animation: ampBurst 1.45s cubic-bezier(0.16, 0.8, 0.28, 1) 0.12s forwards;
+}
+
+.amp.is-opening .amp-flap {
+  animation:
+    ampFlapOpen 1.25s cubic-bezier(0.38, 0.02, 0.2, 1) 0.30s forwards,
+    ampFlapFade 0.55s ease 1.15s forwards;
+}
+
+.amp.is-opening .amp-envelope {
+  animation: ampEnvelopeAway 1.05s cubic-bezier(0.4, 0, 0.2, 1) 1.38s forwards;
+}
+
+#amp.is-done {
+  display: none;
+  pointer-events: none;
+}
+
+@keyframes ampAurora {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+  to { transform: translate3d(1.5%, 1.5%, 0) scale(1.06); }
+}
+
+@keyframes ampRaysSpin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes ampDust {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(var(--s, 1)); }
+  18% { opacity: 0.85; }
+  76% { opacity: 0.38; }
+  100% { opacity: 0; transform: translate3d(10px, -46px, 0) scale(var(--s, 1)); }
+}
+
+@keyframes ampHalo {
+  0%, 100% { opacity: 0.62; transform: scale(0.97); }
+  50% { opacity: 0.94; transform: scale(1.03); }
+}
+
+@keyframes ampSealGlow {
+  0%, 100% { opacity: 0.68; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes ampSealL {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(-72%, -22%, 0) rotate(-24deg); opacity: 0; }
+}
+
+@keyframes ampSealR {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(72%, -18%, 0) rotate(21deg); opacity: 0; }
+}
+
+@keyframes ampBurst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.18); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  48% { opacity: 0.8; transform: translate(-50%, -50%) scale(3); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(6); }
+}
+
+@keyframes ampFlare {
+  0%   { opacity: 0;    transform: scale(0.14); }
+  18%  { opacity: 1;    transform: scale(0.96); }
+  40%  { opacity: 0.95; transform: scale(1.08); }
+  70%  { opacity: 0.72; transform: scale(1.16); }
+  100% { opacity: 0;    transform: scale(1.26); }
+}
+
+@keyframes ampWipe {
+  0%   { opacity: 0; transform: translateY(104%); }
+  6%   { opacity: 1; }
+  34%  { opacity: 1; transform: translateY(0); }
+  58%  { opacity: 1; transform: translateY(0); }
+  96%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-104%); }
+}
+
+@keyframes ampFlapOpen {
+  0% { transform: rotateX(0deg); }
+  42% { transform: rotateX(-94deg); }
+  72% { transform: rotateX(-146deg); }
+  100% { transform: rotateX(-168deg); }
+}
+
+@keyframes ampFlapFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes ampEnvelopeAway {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -4%, 0) scale(1.07); }
+}
+
+@keyframes ampOverlayAway {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes ampHintPulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* ---------- Cover menunggu di belakang amplop ---------- */
+body.env-entered #cover {
+  transform: none;
+  z-index: 50;
+}
+
+body.env-entered #cover .cover-content {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+body.env-entered #cover.out {
+  transform: translate3d(0, -100%, 0);
+  opacity: 0;
+}
+
+/* Alur masuk cover baru dimulai setelah segel dibuka. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.env-open) #cover .anim,
+  body:not(.env-open) #cover .cover-frame,
+  body:not(.env-open) #cover .cover-frame .cf,
+  body:not(.env-open) #cover .cover-kicker .orn,
+  body:not(.env-open) #cover .cover-names.ready .l {
+    animation-play-state: paused !important;
+  }
+}
+
+/* ---------- Layar pendek ---------- */
+@media (max-height: 660px) {
+  #amp {
+    --amp-w: min(calc(100vw - var(--amp-safe-x)), 1400px, calc((100dvh - var(--amp-safe-y) - 64px) / 1.3));
+  }
+
+  .amp-stage {
+    gap: 10px;
+  }
+
+  .amp-hint {
+    font-size: 0.66rem;
+    letter-spacing: 0.2em;
+  }
+}
+
+/* Ponsel landscape / layar pendek: amplop tetap penuh tanpa terpotong. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #amp {
+    --amp-w: min(calc(100vw - var(--amp-safe-x)), 1200px, calc((100dvh - var(--amp-safe-y) - 36px) / 1.3));
+  }
+
+  .amp-stage {
+    gap: 8px;
+  }
+
+  .amp-hint {
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+  }
+}
+
+/* ---------- Kurangi gerak ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .amp-aurora,
+  .amp-rays,
+  .amp-dust i,
+  .amp-halo,
+  .amp-seal::before,
+  .amp-hint::before {
+    animation: none !important;
+  }
+
+  .amp-dust {
+    display: none;
+  }
+
+  .amp *,
+  .amp *::before,
+  .amp *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

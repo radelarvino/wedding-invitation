@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" fill="none">
+  <defs>
+    <linearGradient id="ampGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf3e2"/>
+      <stop offset=".35" stop-color="#e5cfa8"/>
+      <stop offset=".7" stop-color="#c9ab7d"/>
+      <stop offset="1" stop-color="#9b7c52"/>
+    </linearGradient>
+
+    <g id="ampRose">
+      <circle r="17"/>
+      <circle r="12.5"/>
+      <circle r="8"/>
+      <path d="M0 -17C10 -17 17 -10 17 0C17 10 10 17 0 17C-10 17 -17 10 -17 0C-17 -10 -10 -17 0 -17Z"/>
+      <path d="M0 -12C7 -12 12 -7 12 0C12 7 7 12 0 12C-7 12 -12 7 -12 0C-12 -7 -7 -12 0 -12Z"/>
+      <path d="M0 -7C4 -7 7 -4 7 0C7 4 4 7 0 7C-4 7 -7 4 -7 0C-7 -4 -4 -7 0 -7Z"/>
+      <path d="M-4 -3C-2 -6 3 -6 5 -3C7 0 5 4 2 5C-1 6 -5 3 -4 -3Z"/>
+    </g>
+
+    <g id="ampLeaf">
+      <path d="M0 0C12 -10 28 -8 34 2C22 12 8 10 0 0Z"/>
+      <path d="M0 0C12 2 24 8 30 20C16 18 4 10 0 0Z"/>
+    </g>
+
+    <g id="ampMotif">
+      <path d="M14 520C54 474 26 430 56 386C84 344 42 306 62 262C84 214 46 178 66 132C84 90 56 52 72 8" stroke-width="1.5"/>
+      <path d="M14 520C54 474 26 430 56 386C84 344 42 306 62 262C84 214 46 178 66 132C84 90 56 52 72 8" stroke-width=".45" opacity=".7" transform="translate(1.1 1.1)"/>
+      <path d="M56 386C86 372 108 348 116 318" stroke-width="1.15"/>
+      <path d="M62 262C94 246 116 218 124 186" stroke-width="1.15"/>
+      <path d="M66 132C94 118 110 94 114 66" stroke-width="1.15"/>
+      <path d="M52 430C30 414 20 392 22 368" stroke-width="1.05"/>
+      <path d="M60 196C34 184 22 162 24 140" stroke-width="1.05"/>
+
+      <g transform="translate(58 430)"><use href="#ampRose"/></g>
+      <g transform="translate(74 310)"><use href="#ampRose"/></g>
+      <g transform="translate(52 190)"><use href="#ampRose"/></g>
+      <g transform="translate(70 92)"><use href="#ampRose"/></g>
+      <g transform="translate(30 360) scale(.72)"><use href="#ampRose"/></g>
+      <g transform="translate(104 258) scale(.55)"><use href="#ampRose"/></g>
+
+      <g transform="translate(86 360) rotate(-28) scale(.9)"><use href="#ampLeaf"/></g>
+      <g transform="translate(96 238) rotate(-18) scale(.8)"><use href="#ampLeaf"/></g>
+      <g transform="translate(88 118) rotate(-34) scale(.75)"><use href="#ampLeaf"/></g>
+      <g transform="translate(28 390) rotate(148) scale(.7)"><use href="#ampLeaf"/></g>
+      <g transform="translate(34 170) rotate(160) scale(.65)"><use href="#ampLeaf"/></g>
+      <g transform="translate(46 470) rotate(-8) scale(.55)"><use href="#ampLeaf"/></g>
+
+      <path d="M116 318C128 306 130 292 122 282C116 274 104 276 102 286" stroke-width="1"/>
+      <path d="M124 186C136 174 136 158 126 150" stroke-width="1"/>
+      <path d="M114 66C126 56 128 42 120 34" stroke-width="1"/>
+      <path d="M22 368C10 356 8 342 16 332" stroke-width="1"/>
+      <path d="M72 8C82 -2 94 -2 100 6" stroke-width="1"/>
+      <path d="M14 520C24 508 36 506 44 512" stroke-width="1"/>
+
+      <circle cx="122" cy="282" r="2.2"/>
+      <circle cx="126" cy="150" r="2"/>
+      <circle cx="120" cy="34" r="1.8"/>
+      <circle cx="16" cy="332" r="1.8"/>
+      <circle cx="44" cy="476" r="1.5"/>
+      <circle cx="84" cy="404" r="1.5"/>
+      <circle cx="98" cy="286" r="1.5"/>
+      <circle cx="90" cy="168" r="1.5"/>
+      <circle cx="92" cy="52" r="1.5"/>
+      <circle cx="36" cy="450" r="1.3"/>
+      <circle cx="110" cy="330" r="1.3"/>
+      <circle cx="118" cy="206" r="1.3"/>
+      <circle cx="108" cy="82" r="1.3"/>
+    </g>
+  </defs>
+
+  <g stroke="url(#ampGold)" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#ampMotif"/>
+    <use href="#ampMotif" transform="translate(400 0) scale(-1 1)"/>
+  </g>
+</svg>

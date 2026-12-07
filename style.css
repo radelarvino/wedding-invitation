@@ -479,25 +479,18 @@ button {
   z-index: 1;
   pointer-events: none;
   border-radius: clamp(16px, 2.6vw, 28px);
+  /* Garis tepi 1 px datar: tampilan hampir sama dengan gradien tipis,
+     tetapi tanpa mask-composite yang mahal saat tirai bergerak di
+     depannya. */
+  border: 1px solid rgba(232, 192, 184, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(240, 169, 191, 0.10);
   opacity: 0;
   animation: frameDraw 1.2s 0.3s ease-out forwards;
 }
 
+/* Mask gradien lama diganti border datar di atas. */
 .cover-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(135deg,
-    rgba(240, 169, 191, 0.72) 0%,
-    rgba(229, 207, 168, 0.42) 26%,
-    rgba(229, 207, 168, 0.22) 50%,
-    rgba(229, 207, 168, 0.42) 74%,
-    rgba(240, 169, 191, 0.72) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  display: none;
 }
 
 @keyframes frameDraw {
@@ -510,8 +503,14 @@ button {
   height: clamp(30px, 4.8vw, 46px);
   overflow: visible;
   opacity: 0;
-  filter: drop-shadow(0 2px 6px rgba(8, 13, 26, 0.45));
+  /* Filter drop-shadow baru dipasang setelah tirai selesai: saat kain
+     bergerak, bayangan SVG ini memaksa raster ulang tiap frame. */
+  filter: none;
   animation: cornerIn 0.9s 1.4s var(--ease-out) forwards;
+}
+
+body.curtain-done .cover-frame .cf {
+  filter: drop-shadow(0 2px 6px rgba(8, 13, 26, 0.45));
 }
 
 .cover-frame .cf.bl { left: 0; bottom: 0; translate: -50% 50%; rotate: 14deg; }
@@ -3867,6 +3866,20 @@ body.locked #petals {
   100% { transform: rotate(-2.2deg); }
 }
 
+/* Kuntum di bingkai sampul ikut bergoyang, bukan hanya tangkainya. Geraknya
+   kecil dan memakai transform saja; --bd dari tiap kuntum membuat goyangan
+   tidak serempak. Hanya berjalan saat ranting sampul terlihat. */
+#cover .floral.run .br {
+  transform-origin: 0 0;
+  animation: coverBloomSway 8s ease-in-out var(--bd, 0s) infinite both;
+}
+
+@keyframes coverBloomSway {
+  0%, 100% { transform: rotate(-3deg) scale(0.98); }
+  32%      { transform: rotate(4deg) scale(1.05); }
+  68%      { transform: rotate(-1deg) scale(1); }
+}
+
 /* ---------- Bingkai sampul dibuat ulang: garis ganda + ranting menyusuri keempat sudut ---------- */
 .cover-frame::after {
   content: "";
@@ -4670,7 +4683,7 @@ main > section.s-closing {
   z-index: 2;
 }
 
-/* ---------- Kuntum sakura dari assets/sakura-corner.png ----------
+/* ---------- Kuntum sakura dari assets/img/bunga-satu.webp?v=4 ----------
    Hanya bunga (tanpa tangkai) pada bingkai foto mempelai, kartu Akad Nikah,
    kartu Resepsi, sudut section acara, dan penutup. */
 .floral.flower {
@@ -4684,7 +4697,7 @@ main > section.s-closing {
 }
 
 #mempelai .ph > .floral.flower {
-  --fw: clamp(92px, 11vw, 128px);
+  --fw: clamp(46px, 12vw, 62px);
 }
 
 /* Penutup: rumpun diangkat agar kuntumnya benar-benar terlihat di dalam layar,
@@ -4712,22 +4725,22 @@ main > section.s-closing {
 /* Rumpun digeser sedikit keluar bingkai supaya kuntum utuh dan tidak
    tertutup tepi lengkung foto. */
 #mempelai .ph > .floral.flower.tl {
-  top: calc(var(--fw) * -0.26);
-  left: calc(var(--fw) * -0.3);
+  top: calc(var(--fw) * -0.2);
+  left: calc(var(--fw) * -0.24);
 }
 
 #mempelai .ph > .floral.flower.br {
-  right: calc(var(--fw) * -0.3);
-  bottom: calc(var(--fw) * -0.26);
+  right: calc(var(--fw) * -0.24);
+  bottom: calc(var(--fw) * -0.2);
 }
 
 @media (min-width: 600px) {
   #mempelai .ph > .floral.flower.tl {
-    left: calc(var(--fw) * -0.5);
+    left: calc(var(--fw) * -0.32);
   }
 
   #mempelai .ph > .floral.flower.br {
-    right: calc(var(--fw) * -0.5);
+    right: calc(var(--fw) * -0.32);
   }
 }
 
@@ -6699,7 +6712,7 @@ main > section.s-closing {
   overflow: hidden;
   border: 1px solid rgba(244, 169, 193, 0.38);
   border-radius: 20px;
-  background: #13224a;
+  background: transparent;
   box-shadow:
     0 20px 46px -24px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -6739,7 +6752,7 @@ main > section.s-closing {
 }
 
 #acara .evb {
-  background: rgba(13, 25, 54, 0.55);
+  background: rgba(13, 25, 54, 0.03);
 }
 
 #acara .ev-eyebrow {
@@ -6803,6 +6816,7 @@ main > section.s-closing {
   border-color: rgba(224, 117, 154, 0.38);
   background: rgba(234, 131, 167, 0.1);
   box-shadow: 0 0 24px rgba(234, 131, 167, 0.14);
+  
 }
 
 #lokasi .venue-info h3 {
@@ -8201,7 +8215,7 @@ body.locked main {
   border-radius: 15px;
   box-shadow:
     0 0 0 1px rgba(6, 12, 28, 0.55),
-    inset 0 0 0 1px rgba(6, 12, 28, 0.35),
+    inset 0 0 0 1px rgba(6, 12, 28, 0.1),
     inset 0 0 18px rgba(6, 12, 28, 0.16);
 }
 
@@ -8439,6 +8453,7 @@ html.js #penutup .nick.reveal {
    Sampul membingkai kedua halaman; punggung buku berada di tengah.
    --------------------------------------------------------------------- */
 #acara .ev {
+  --ev-tint: 0.04;
   position: relative;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
@@ -8446,8 +8461,8 @@ html.js #penutup .nick.reveal {
   border: 1px solid rgba(244, 169, 193, 0.4);
   border-radius: 26px;
   background:
-    linear-gradient(180deg, rgba(244, 169, 193, 0.08), transparent 16%, transparent 84%, rgba(244, 169, 193, 0.05)),
-    #0c1834;
+    linear-gradient(180deg, rgba(244, 169, 193, 0.05), transparent 16%, transparent 84%, rgba(244, 169, 193, 0.04)),
+    rgba(12, 24, 52, 0.06);
   box-shadow:
     0 28px 58px -34px rgba(0, 0, 0, 0.72),
     0 0 44px rgba(234, 131, 167, 0.06),
@@ -8508,7 +8523,7 @@ html.js #penutup .nick.reveal {
   min-width: 0;
   border: 0;
   border-radius: 20px 0 0 20px;
-  background: #101d3f;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -8533,7 +8548,7 @@ html.js #penutup .nick.reveal {
   border-color: rgba(244, 169, 193, 0.46);
   border-radius: 14px 0 0 14px;
   box-shadow:
-    inset 0 0 0 1px rgba(4, 10, 24, 0.42),
+    inset 0 0 0 1px rgba(4, 10, 24, 0.1),
     inset 0 0 20px rgba(4, 10, 24, 0.16);
 }
 
@@ -9216,7 +9231,7 @@ main > section {
   position: absolute;
   inset: 0;
   background:
-    url("assets/sakura-flowers.svg?v=19") center / 165% no-repeat,
+    url("assets/img/bunga-kluster.webp?v=4") center / 165% no-repeat,
     radial-gradient(70% 46% at 50% 102%, rgba(234, 131, 167, 0.14), transparent 70%);
   opacity: 0.11;
 }
@@ -9340,7 +9355,7 @@ main > section {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("assets/sakura-flowers.svg?v=19") center top / 94% auto no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=4") center top / 94% auto no-repeat;
   opacity: 0.15;
 }
 
@@ -9348,7 +9363,7 @@ main > section {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("assets/sakura-flowers.svg?v=19") center bottom / 94% auto no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=4") center bottom / 94% auto no-repeat;
   opacity: 0.18;
 }
 
@@ -9754,7 +9769,7 @@ main > section {
   position: absolute;
   width: clamp(150px, 23vw, 330px);
   aspect-ratio: 820 / 210;
-  background: url("assets/sakura-flowers.svg?v=19") center / contain no-repeat;
+  background: url("assets/img/bunga-kluster.webp?v=4") center / contain no-repeat;
   opacity: 0.28;
   filter: drop-shadow(0 0 20px rgba(234, 131, 167, 0.18));
 }
@@ -9978,6 +9993,58 @@ main > section {
   #mempelai .ph > .floral.flower.tr {
     top: calc(var(--fw) * -0.12);
     right: calc(var(--fw) * -0.14);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   E. Foto mempelai: ranting sakura utuh yang menyambung dari sudut
+   bingkai, sama seperti ilustrasi sampul. Bukan kuntum potongan.
+   --------------------------------------------------------------------- */
+#mempelai .ph > .floral.pair-branch {
+  --fw: clamp(94px, 9vw, 120px);
+  z-index: 7;
+  filter: drop-shadow(0 8px 14px rgba(23, 35, 74, 0.18));
+}
+
+#mempelai .ph > .floral.pair-branch.tl {
+  top: calc(var(--fw) * -0.16);
+  left: calc(var(--fw) * -0.2);
+}
+
+#mempelai .ph > .floral.pair-branch.tr {
+  top: calc(var(--fw) * -0.16);
+  right: calc(var(--fw) * -0.2);
+}
+
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  #mempelai .ph > .floral.pair-branch {
+    --fw: clamp(84px, 10vw, 102px);
+  }
+
+  #mempelai .ph > .floral.pair-branch.tl {
+    top: calc(var(--fw) * -0.18);
+    left: calc(var(--fw) * -0.22);
+  }
+
+  #mempelai .ph > .floral.pair-branch.tr {
+    top: calc(var(--fw) * -0.18);
+    right: calc(var(--fw) * -0.22);
+  }
+}
+
+@media (max-width: 599px) {
+  #mempelai .ph > .floral.pair-branch {
+    --fw: clamp(74px, 18vw, 88px);
+  }
+
+  #mempelai .ph > .floral.pair-branch.tl {
+    top: calc(var(--fw) * -0.14);
+    left: calc(var(--fw) * -0.18);
+  }
+
+  #mempelai .ph > .floral.pair-branch.tr {
+    top: calc(var(--fw) * -0.14);
+    right: calc(var(--fw) * -0.18);
   }
 }
 
@@ -10409,8 +10476,6 @@ html.js #cerita .jr-item.reveal.is-in,
 
 html.js .card.is-in,
 .card.is-in,
-html.js .venue-card.is-in,
-.venue-card.is-in,
 html.js .rsvp-card.is-in,
 .rsvp-card.is-in,
 html.js #cerita .jr-item.is-in,
@@ -10911,7 +10976,7 @@ html.js #cerita .jr-item.is-in,
   position: absolute;
   inset: 0;
   background:
-    url("assets/sakura-flowers.svg?v=19") 50% 9% / 138% auto no-repeat,
+    url("assets/img/bunga-kluster.webp?v=4") 50% 9% / 138% auto no-repeat,
     radial-gradient(58% 32% at 50% 104%, rgba(234, 131, 167, 0.12), transparent 72%);
   opacity: 0.2;
   pointer-events: none;
@@ -12749,13 +12814,15 @@ body.open main {
 
   #lokasi .venue-actions {
     grid-column: 1 / -1;
+    width: 100%;
     gap: 0.42rem;
     margin-top: 0.18rem;
   }
 
-  #lokasi .venue-actions .btn {
-    flex: 1 1 0;
-    min-width: 0;
+  #lokasi .venue-actions .btn,
+  #lokasi .venue-actions #mapBtn {
+    flex: 1 1 auto;
+    min-width: max-content;
     width: auto;
     padding: 0.58rem 0.68rem;
     font-size: 0.58rem;
@@ -12865,7 +12932,7 @@ body.open main {
     z-index: -1;
     width: clamp(150px, 23vw, 212px);
     aspect-ratio: 820 / 210;
-    background: url("assets/sakura-flowers.svg?v=19") center / contain no-repeat;
+    background: url("assets/img/bunga-kluster.webp?v=4") center / contain no-repeat;
     pointer-events: none;
     opacity: 0.18;
     filter: drop-shadow(0 0 16px rgba(234, 131, 167, 0.12));
@@ -13375,16 +13442,14 @@ body.open main {
   pointer-events: none;
 }
 
-/* Bunga pada bingkai foto lebih kecil di desktop; tablet & ponsel tetap. */
+/* Bunga pada bingkai foto lebih kecil & proporsional di desktop. */
 @media (min-width: 1024px) {
-  /* Selektor dibuat sepanjang aturan lama agar benar-benar menang
-     spesifisitas, bukan sekadar menambah aturan yang kalah. */
   #mempelai .pair > .person:first-child .ph > .floral.flower {
-    --fw: clamp(70px, 7.2vw, 90px);
+    --fw: clamp(54px, 5.2vw, 70px);
   }
 
   #mempelai .pair > .person:last-child .ph > .floral.flower {
-    --fw: clamp(64px, 6.6vw, 82px);
+    --fw: clamp(50px, 4.8vw, 66px);
   }
 }
 
@@ -13676,6 +13741,60 @@ body.open main {
 
 #acara .ev:has(.evc:only-child) .evp {
   border-radius: 13px 13px 0 0;
+}
+
+/* Foto mengisi seluruh halaman kartu hanya bila foto tersedia. Tanpa foto,
+   fallback gradien pink + monogram di .evp tetap tampil seperti sekarang. */
+#acara .evc:has(.evp > img) .evp {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+
+#acara .evc:has(.evp > img) .evp img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-pos, 50% 30%);
+  border-radius: inherit;
+}
+
+/* Satu lapis tint navy di atas foto (mengikuti --ev-tint, tidak ada tint
+   kedua di .evc/.evb). */
+#acara .evc:has(.evp > img) .evp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(12, 24, 52, var(--ev-tint, 0.1));
+}
+
+/* Teks turun ke bawah kartu; bagian atas bebas foto. Kontras dijaga dengan
+   text-shadow berlapis dan bobot teks, bukan dengan menggelapkan foto. */
+#acara .evc:has(.evp > img) .evb {
+  position: relative;
+  z-index: 2;
+  justify-content: flex-end;
+  background: none;
+  color: #fbf5e9;
+  text-shadow:
+    0 1px 2px rgba(4, 10, 24, 0.95),
+    0 2px 12px rgba(4, 10, 24, 0.8);
+}
+
+#acara .evc:has(.evp > img) .evb h3,
+#acara .evc:has(.evp > img) .evb p,
+#acara .evc:has(.evp > img) .ev-eyebrow {
+  color: #fbf5e9;
+  font-weight: 600;
 }
 
 #acara .evb {
@@ -14058,7 +14177,7 @@ body.open main {
   aspect-ratio: auto;
   transform: none;
   opacity: 0.5;
-  background: url("assets/sakura-branch-h.svg?v=21") repeat-x center bottom / auto 100%;
+  background: url("assets/img/bunga-kluster-h.webp?v=6") repeat-x center bottom / auto 100%;
   filter:
     saturate(1.02)
     drop-shadow(0 0 18px rgba(234, 131, 167, 0.14))
@@ -14371,7 +14490,7 @@ html.js #cerita .jr-item.lit .jr-num::after {
    tangkai, bukan memotong bunga.
    --------------------------------------------------------------------- */
 #mempelai {
-  --sakura-band-h: clamp(78px, 9vw, 132px);
+  --sakura-band-h: clamp(44px, 5.2vw, 72px);
 }
 
 #mempelai > .sakura-top {
@@ -14402,8 +14521,8 @@ html.js #cerita .jr-item.lit .jr-num::after {
   height: var(--sakura-band-h);
   aspect-ratio: auto;
   transform: none;
-  opacity: 0.52;
-  background: url("assets/sakura-branch-h.svg?v=22") left bottom / calc(100% / 3) 100% repeat-x;
+  opacity: 0.4;
+  background: url("assets/img/bunga-kluster-h.webp?v=6") left bottom / auto 100% repeat-x;
 }
 
 @media (max-width: 1023.98px) {
@@ -14421,7 +14540,7 @@ html.js #cerita .jr-item.lit .jr-num::after {
 
 @media (max-width: 599.98px) {
   #mempelai {
-    --sakura-band-h: clamp(56px, 15vw, 82px);
+    --sakura-band-h: clamp(34px, 8.5vw, 50px);
   }
 
   /* Di layar sempit ranting dirapatkan ke tepi supaya bunganya tidak
@@ -14608,7 +14727,7 @@ html.js #cerita .jr-item.lit .jr-num::after {
   border-color: rgba(12, 24, 52, 0.2);
   background:
     linear-gradient(180deg, rgba(244, 169, 193, 0.06), transparent 18%, transparent 82%, rgba(244, 169, 193, 0.04)),
-    rgba(12, 24, 52, 0.2);
+    rgba(12, 24, 52, 0.30);
 }
 
 #acara .ev::before {
@@ -15080,969 +15199,658 @@ body.env-entered #cover {
 }
 
 /* =====================================================================
-   53. AMPLOP KERTAS 3D YANG DIBUKA SUNGGUHAN
-   Amplop portrait seperti amplop undangan A7: flap atas berengsel di
-   bibir atas, lining rose di dalam, lipatan kantung yang bertemu di
-   tengah, dan segel lilin yang pecah jadi dua. Kartu undangan navy
-   (miniatur halaman welcome) naik dari mulut amplop, lalu membesar
-   memenuhi layar dan melebur ke halaman sambutan asli.
+   FOTO VENUE — Roemah Kraton (spesifik, tanpa menyentuh aturan lain)
    ===================================================================== */
-#env {
-  --env-w: min(84vw, 424px, calc((100dvh - 160px) / 1.3));
-  --env-h: calc(var(--env-w) * 1.3);
-  --env-grow: 4.6;
-  --env-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
-}
-
-#env.env {
-  background: transparent;
-  transition: none;
-}
-
-#env.env.opening {
-  opacity: 1;
-}
-
-/* Langit navy hangat di belakang amplop. Dipisah dari #env supaya bisa
-   memudar sendiri saat kartu undangan sudah memenuhi layar. */
-#env .env-sky {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(54% 42% at 50% 50%, rgba(255, 236, 206, 0.1), transparent 72%),
-    radial-gradient(64% 40% at 50% 108%, rgba(229, 207, 168, 0.2), transparent 72%),
-    radial-gradient(120% 92% at 50% 0%, #1c2c54 0%, #111d3a 42%, #0a1327 72%, #060b16 100%);
-}
-
-#env .env-veil {
-  z-index: 1;
-  opacity: 1;
-  background:
-    radial-gradient(34% 38% at 50% 47%, rgba(255, 242, 220, 0.18) 0%, rgba(247, 182, 202, 0.09) 44%, transparent 74%),
-    radial-gradient(80% 62% at 50% 112%, rgba(234, 131, 167, 0.12), transparent 72%);
-  filter: blur(4px);
-  transform: none;
-  animation: none !important;
-}
-
-/* Petals tetap di belakang amplop supaya tidak menutupi kertas. */
-#env .env-petals {
-  z-index: 1;
-}
-
-/* ---------------------------------------------------------------------
-   A. Panggung, kemiringan mengikuti kursor, dan bayangan kontak
-   --------------------------------------------------------------------- */
-#env .env-scene {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  perspective: 1500px;
-  perspective-origin: 50% 38%;
-  pointer-events: none;
-}
-
-#env .env-tilt {
+#lokasi .venue-card .venue-photo {
   position: relative;
-  width: var(--env-w);
-  height: var(--env-h);
-  transform-style: preserve-3d;
-  transform:
-    rotateX(calc(var(--env-my, 0) * -2.2deg))
-    rotateY(calc(var(--env-mx, 0) * 3.4deg));
-  transition: transform 0.8s cubic-bezier(0.22, 0.8, 0.2, 1);
-  will-change: transform;
-}
-
-#env.opening .env-tilt {
-  transform: rotateX(0.8deg) rotateY(0deg);
-  transition: transform 1.2s cubic-bezier(0.3, 0, 0.2, 1);
-}
-
-#env .env-contact-shadow {
-  position: absolute;
-  left: 9%;
-  right: 9%;
-  top: calc(100% - 4px);
-  height: 46px;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(50% 50% at 50% 42%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0) 72%);
-  filter: blur(11px);
-}
-
-/* ---------------------------------------------------------------------
-   B. Badan amplop: lining rose di dalam, kertas cream di luar
-   --------------------------------------------------------------------- */
-#env .env-object {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: 4px;
-  perspective: 1450px;
-  perspective-origin: 50% 16%;
-  transform-style: preserve-3d;
-  box-shadow:
-    0 30px 56px -26px rgba(0, 0, 0, 0.82),
-    0 3px 10px rgba(0, 0, 0, 0.28);
-}
-
-#env .env-back {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
   overflow: hidden;
-  border-radius: 4px;
-  background:
-    radial-gradient(70% 54% at 50% 12%, rgba(255, 226, 196, 0.08), transparent 62%),
-    url("assets/sakura-flowers.svg?v=19") 50% 4% / 118% auto no-repeat,
-    linear-gradient(158deg, #5b2439 0%, #451a2d 50%, #2c1020 100%);
-  box-shadow: inset 0 0 52px rgba(0, 0, 0, 0.52);
-}
-
-#env .env-lining-glow {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 2%;
-  height: 46%;
-  pointer-events: none;
-  background: radial-gradient(50% 54% at 50% 34%, rgba(255, 226, 170, 0.52), rgba(255, 187, 158, 0.14) 50%, transparent 76%);
-  filter: blur(9px);
-  opacity: 0.28;
-}
-
-/* ---------------------------------------------------------------------
-   C. Kartu undangan: miniatur halaman welcome, navy berbingkai emas
-   --------------------------------------------------------------------- */
-#env .env-sheet {
-  position: absolute;
-  left: 50%;
-  top: 16%;
-  z-index: 2;
-  width: 76%;
-  height: 70%;
-  transform: translate3d(-50%, 0, 0);
-  transform-origin: 50% 55%;
-  will-change: transform;
-  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.36));
-}
-
-#env .env-card {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  overflow: hidden;
-  border-radius: 3px;
-  animation: none;
-  transform-style: flat;
-  background:
-    radial-gradient(72% 50% at 50% 0%, rgba(247, 182, 202, 0.13), transparent 62%),
-    radial-gradient(88% 62% at 50% 112%, rgba(229, 207, 168, 0.09), transparent 66%),
-    linear-gradient(164deg, #17264a 0%, #101b38 52%, #0a142c 100%);
-  box-shadow:
-    0 22px 40px -18px rgba(2, 5, 14, 0.78),
-    inset 0 0 0 1px rgba(229, 207, 168, 0.34);
-  transform-origin: 50% 50%;
-  will-change: transform, opacity, border-radius;
-}
-
-/* Dekorasi lama pada .env-card tidak dipakai lagi; bingkai baru ada di
-   .env-card-frame supaya ukurannya tetap presisi di dalam kartu. */
-#env .env-card::before,
-#env .env-card::after {
-  content: none !important;
-  display: none !important;
-}
-
-#env .env-back::before {
-  display: none !important;
-}
-
-#env .env-card-frame {
-  position: absolute;
-  inset: 7px;
-  pointer-events: none;
-  border: 1px solid rgba(229, 207, 168, 0.55);
-  border-radius: 2px;
-}
-
-#env .env-card-frame::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px solid rgba(229, 207, 168, 0.18);
-  border-radius: 1px;
-}
-
-#env .env-card-glow {
-  position: absolute;
-  left: 50%;
-  top: 42%;
-  width: 82%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(247, 182, 202, 0.12), rgba(229, 207, 168, 0.05) 44%, transparent 70%);
-  filter: blur(7px);
-}
-
-#env .env-card-body {
-  position: absolute;
-  inset: 12% 12%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(2px, 0.5vh, 5px);
-  text-align: center;
-  will-change: opacity, transform;
-}
-
-#env .env-card-kicker {
-  font: 500 clamp(0.4rem, 0.9vh, 0.5rem) / 1.5 var(--font-ui);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: rgba(247, 234, 220, 0.72);
-}
-
-#env .env-card-orn {
-  position: relative;
-  width: 54px;
-  height: 6px;
-  margin: 1px 0;
-  background: linear-gradient(90deg, transparent, rgba(229, 207, 168, 0.7) 34%, rgba(229, 207, 168, 0.7) 66%, transparent) center / 100% 1px no-repeat;
-}
-
-#env .env-card-orn::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  margin: -2px 0 0 -2px;
-  background: var(--gold);
-  transform: rotate(45deg);
-}
-
-#env .env-card-name {
-  font-family: var(--font-script);
-  font-size: clamp(1.55rem, 3.2vh, 2.15rem);
-  line-height: 1.02;
-  color: var(--ivory);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
-}
-
-#env .env-card-amp {
-  font-family: var(--font-script);
-  font-size: clamp(1rem, 2.1vh, 1.4rem);
-  line-height: 0.9;
-  color: var(--blush);
-}
-
-#env .env-card-rule {
-  width: 28%;
-  height: 1px;
-  margin: clamp(2px, 0.7vh, 6px) 0 1px;
-  background: linear-gradient(90deg, transparent, rgba(229, 207, 168, 0.48), transparent);
-}
-
-#env .env-card-date {
-  font: 500 clamp(0.46rem, 1vh, 0.56rem) / 1.5 var(--font-ui);
-  letter-spacing: 0.24em;
-  color: rgba(247, 234, 220, 0.86);
-}
-
-#env .env-card-guest {
-  max-width: 100%;
-  overflow: hidden;
-  font: 400 clamp(0.4rem, 0.9vh, 0.48rem) / 1.45 var(--font-ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(201, 207, 224, 0.6);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#env .env-card-guest b {
-  font-weight: 500;
-  color: var(--gold);
-}
-
-/* ---------------------------------------------------------------------
-   D. Kantung amplop: tiga lipatan tipis yang bertemu di tengah
-   --------------------------------------------------------------------- */
-#env .env-pocket {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  overflow: hidden;
-  border-radius: 4px;
-  pointer-events: none;
-}
-
-#env .env-pocket-part {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-#env .env-pocket-left {
-  clip-path: polygon(0 0, 50% 50%, 0 100%);
-  background:
-    var(--env-grain) 0 0 / 180px 180px,
-    linear-gradient(58deg, #efd8c2 0%, #f8ead8 40%, #f4e0cd 72%, #ecd0c1 100%);
-  filter: drop-shadow(1px 0 1px rgba(92, 52, 38, 0.18));
-}
-
-#env .env-pocket-right {
-  clip-path: polygon(100% 0, 50% 50%, 100% 100%);
-  background:
-    var(--env-grain) 0 0 / 180px 180px,
-    linear-gradient(122deg, #f8e9d6 0%, #f2dbc8 52%, #e9cabd 100%);
-  filter: drop-shadow(-1px 0 1px rgba(92, 52, 38, 0.2));
-}
-
-#env .env-pocket-bottom {
-  clip-path: polygon(0 100%, 50% 50%, 100% 100%);
-  background:
-    var(--env-grain) 0 0 / 180px 180px,
-    linear-gradient(0deg, #eed4c0 0%, #f8e8d5 54%, #f5e1cd 100%);
-  filter: drop-shadow(0 -1px 1px rgba(92, 52, 38, 0.16));
-}
-
-/* Garis lipatan: dibuat sebagai SVG supaya tetap tajam di semua ukuran. */
-#env .env-creases {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 0 rgba(255, 252, 244, 0.5));
-}
-
-#env .env-creases path,
-#env .env-creases rect {
-  fill: none;
-  stroke: rgba(126, 79, 58, 0.3);
-  stroke-width: 0.55;
-}
-
-/* Bayangan flap atas jatuh tepat di bawah garis lipatan V. Separuh
-   goresannya tertutup flap, separuh lagi membayang di kertas depan. */
-#env .env-creases .env-flap-cast {
-  stroke: rgba(96, 54, 42, 0.4);
-  stroke-width: 1.15;
-  filter: blur(1px);
-  transform: translateY(0.8px);
-}
-
-#env .env-creases .env-rim {
-  stroke: rgba(255, 252, 244, 0.44);
-  stroke-width: 0.34;
-}
-
-#env .env-pocket-lip {
-  position: absolute;
-  left: 3%;
-  right: 3%;
-  top: 2px;
-  height: 1px;
-  z-index: 5;
-  background: linear-gradient(90deg, transparent, rgba(255, 250, 240, 0.55) 22%, rgba(255, 250, 240, 0.55) 78%, transparent);
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-/* Ruang dalam amplop ikut menggelap saat flap terbuka. */
-#env .env-mouth-shade {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 4;
-  height: 50%;
-  clip-path: polygon(0 0, 100% 0, 50% 50%);
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(24, 7, 16, 0.58) 0%, rgba(40, 12, 24, 0.26) 42%, transparent 80%);
-}
-
-/* ---------------------------------------------------------------------
-   E. Flap atas: sisi depan kertas cream, sisi belakang lining rose
-   --------------------------------------------------------------------- */
-#env .env-flap {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  transform-origin: 50% 0;
-  transform-style: preserve-3d;
-  transition: none;
-  will-change: transform;
-}
-
-#env .env-flap-face {
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(0 0, 100% 0, 50% 50%);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  pointer-events: none;
-}
-
-/* Sisi belakang baru dipakai setelah flap melewati 90 derajat. */
-#env .env-flap-back {
-  opacity: 0;
-}
-
-#env .env-flap-front {
-  background:
-    var(--env-grain) 0 0 / 180px 180px,
-    radial-gradient(86% 64% at 50% 6%, rgba(255, 255, 255, 0.46), transparent 58%),
-    linear-gradient(161deg, #f9eedd 0%, #f6e3d1 58%, #efd5c6 100%);
-}
-
-#env .env-flap-back {
-  transform: rotateX(180deg);
-  background:
-    radial-gradient(74% 58% at 50% 30%, rgba(255, 226, 196, 0.08), transparent 64%),
-    url("assets/sakura-flowers.svg?v=19") 50% 0% / 118% auto no-repeat,
-    linear-gradient(158deg, #6b2a43 0%, #4b1b2f 54%, #2c1020 100%);
-  box-shadow: inset 0 0 34px rgba(0, 0, 0, 0.42);
-}
-
-/* ---------------------------------------------------------------------
-   F. Segel lilin yang terbelah dua
-   --------------------------------------------------------------------- */
-#env .env-seal-wrap {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 9;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
-}
-
-#env .env-seal-hit {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: clamp(96px, 13vw, 116px);
-  aspect-ratio: 1 / 1;
+  align-self: stretch;
+  background: none;
   padding: 0;
   border: 0;
+  border-radius: 0;
+}
+
+#lokasi .venue-card .venue-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Mobile: foto di atas teks, lebar penuh kartu, tinggi ~260px */
+@media (max-width: 767px) {
+  #lokasi .venue-card .venue-photo {
+    width: 100%;
+    max-height: none;
+    height: 260px;
+  }
+}
+
+/* =====================================================================
+   LOKASI: PAS SATU LAYAR (desktop, tablet, mobile)
+   ===================================================================== */
+#lokasi {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+  scroll-margin-top: 0;
+}
+
+#lokasi .wrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+}
+
+#lokasi .sec-head {
+  margin-bottom: 1rem;
+}
+
+/* Desktop: kartu dibatasi agar judul + kartu muat di 1366x768 */
+#lokasi .venue-card {
+  max-height: calc(100vh - 220px);
+  max-height: calc(100dvh - 220px);
+  overflow: hidden;
+}
+
+/* Foto mengikuti tinggi kartu */
+#lokasi .venue-card .venue-photo {
+  height: 100%;
+  overflow: hidden;
+  aspect-ratio: auto;
   background: none;
-  cursor: pointer;
-  pointer-events: auto;
-  transform: translate(-50%, -50%);
-  transition:
-    transform 0.45s var(--ease-out),
-    filter 0.45s ease;
-  -webkit-tap-highlight-color: transparent;
 }
 
-#env .env-seal-hit:hover,
-#env .env-seal-hit:focus-visible {
-  transform: translate(-50%, -50%) translateY(-3px) scale(1.045);
-  filter:
-    drop-shadow(0 0 16px rgba(255, 222, 178, 0.42))
-    drop-shadow(0 0 30px rgba(233, 120, 158, 0.3));
+#lokasi .venue-card .venue-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  display: block;
 }
 
-#env .env-seal-hit:active {
-  transform: translate(-50%, -50%) scale(0.96);
+/* Desktop (>1024px): foto kiri, teks kanan, sama tinggi. Tinggi baris
+   ditentukan kartu, bukan foto potret, supaya kolom info tidak terpotong. */
+@media (min-width: 1025px) {
+  #lokasi .venue-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    height: clamp(380px, calc(100dvh - 240px), 560px);
+    max-height: none;
+    --vi-x: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  #lokasi .venue-card .venue-photo {
+    position: relative;
+    min-height: 0;
+  }
+
+  #lokasi .venue-card .venue-photo img {
+    position: absolute;
+    inset: 0;
+  }
 }
 
-#env .env-seal-hit:focus-visible {
-  outline: none;
+/* Tablet (768–1024px): dua kolom, foto maks 40dvh */
+@media (min-width: 768px) and (max-width: 1024px) {
+  #lokasi .venue-card .venue-photo {
+    max-height: 40vh;
+    max-height: 40dvh;
+  }
 }
 
-#env .env-seal-half {
+/* Mobile (<768px): foto di atas teks, 32–38dvh, teks & tombol di bawah */
+@media (max-width: 767px) {
+  #lokasi .venue-card .venue-photo {
+    width: 100%;
+    height: 32vh;
+    height: 32dvh;
+  }
+  #lokasi .venue-info {
+    padding: 0.9rem;
+    gap: 0.5rem;
+  }
+  #lokasi .venue-info h3 {
+    font-size: 1.25rem;
+  }
+  #lokasi .venue-info p {
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+  #lokasi .venue-actions .btn {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.72rem;
+  }
+  #lokasi .venue-card {
+    max-height: calc(100vh - 140px);
+    max-height: calc(100dvh - 140px);
+  }
+}
+
+/* =====================================================================
+   VENUE INFO — CENTER DI DALAM BINGKAI (paksa, semua layar)
+   ===================================================================== */
+#lokasi .venue-card .venue-info {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  align-self: stretch !important;
+  padding-top: 0.5rem !important;
+  padding-right: var(--vi-x, clamp(1rem, 3vw, 2rem)) !important;
+  padding-bottom: 1.5rem !important;
+  padding-left: var(--vi-x, clamp(1rem, 3vw, 2rem)) !important;
+  gap: 0.75rem !important;
+}
+
+#lokasi .venue-card .venue-info h3 {
+  margin: 0 !important;
+}
+
+#lokasi .venue-card .venue-info p {
+  margin: 0 !important;
+}
+
+#lokasi .venue-card .venue-actions {
+  margin-top: 0 !important;
+}
+
+/* Desktop (>1024px): paksa info venue terpusat di bingkai putih */
+@media (min-width: 1025px) {
+  #lokasi .venue-card .venue-info {
+    justify-content: center !important;
+    align-content: center !important;
+    padding-top: 1rem !important;
+    padding-bottom: 1rem !important;
+  }
+}
+
+/* =====================================================================
+   PENYESUAIAN TERAKHIR — tipografi ayat & proporsi kartu venue
+   ===================================================================== */
+#home .ayat-id {
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.2rem) !important;
+  line-height: 1.75 !important;
+}
+
+#home .invite-note p {
+  font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.08rem) !important;
+  line-height: 1.75 !important;
+}
+
+@media (min-width: 1025px) {
+  #lokasi .venue-card .venue-info {
+    padding-top: clamp(1.5rem, 4vh, 3rem) !important;
+    padding-bottom: clamp(1.5rem, 4vh, 3rem) !important;
+  }
+}
+
+/* =====================================================================
+   OUR JOURNEY — napas header & keterbacaan deskripsi
+   Header digeser sedikit ke bawah lewat padding-atas, lalu jarak ke
+   daftar cerita disamakan agar seluruh blok tetap proporsional.
+   ===================================================================== */
+#cerita .sec-head {
+  padding-top: clamp(0.9rem, 2.6vh, 1.6rem);
+  margin-bottom: clamp(1.5rem, 3.4vh, 2.3rem);
+}
+
+#cerita .sec-head .lead {
+  max-width: 34rem;
+  font-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.08rem);
+  line-height: 1.68;
+}
+
+#cerita .jr-panel-in p {
+  font-size: clamp(0.9rem, 0.86rem + 0.2vw, 1.02rem);
+  line-height: 1.72;
+}
+
+/* Layar pendek: tetap terbaca tanpa mendorong daftar keluar layar. */
+@media (max-height: 720px) {
+  #cerita .sec-head {
+    padding-top: 0.75rem;
+    margin-bottom: 1.05rem;
+  }
+
+  #cerita .jr-panel-in p {
+    font-size: clamp(0.85rem, 0.82rem + 0.15vw, 0.94rem);
+    line-height: 1.62;
+  }
+
+  /* Jangan sembunyikan deskripsi pembuka bila masih ada ruang. */
+  #cerita .sec-head .lead {
+    display: block;
+  }
+}
+
+/* Hanya layar sangat pendek yang benar-benar kehabisan ruang. */
+@media (max-height: 620px) {
+  #cerita .sec-head .lead {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   G. Wedding Event: foto mengisi penuh border box, biru hanya di
+   keterangan/deskripsi.
+   Sebelumnya warna biru di dalam kartu berasal dari latar halaman yang
+   menembus halaman buku yang transparan (ditambah tint 30% pada sampul).
+   Sekarang tiap halaman memakai foto/ilustrasi sebagai latar penuh dan
+   blok deskripsi di bawah memakai satu lapis navy 45%. Foto di atasnya
+   tetap bersih tanpa tint. Teks berada di atas lapisan biru.
+   --------------------------------------------------------------------- */
+#acara .ev {
+  --ev-tint: 0.45;
+  padding: 0;
+  background: none;
+}
+
+#acara .evc {
+  position: relative;
+}
+
+/* Foto/ilustrasi menjadi latar penuh halaman buku. */
+#acara .evp {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-}
-
-#env .env-seal-half-l {
-  clip-path: polygon(
-    -6% -6%,
-    50.4% -6%,
-    48% 10%,
-    52% 22%,
-    48.5% 35%,
-    51.5% 48%,
-    48.5% 61%,
-    52% 74%,
-    48.5% 87%,
-    50.4% 106%,
-    -6% 106%
-  );
-}
-
-#env .env-seal-half-r {
-  clip-path: polygon(
-    106% -6%,
-    49.6% -6%,
-    52% 10%,
-    48% 22%,
-    51.5% 35%,
-    48.5% 48%,
-    51.5% 61%,
-    48% 74%,
-    51.5% 87%,
-    49.6% 106%,
-    106% 106%
-  );
-}
-
-#env .env-seal-wax {
-  position: absolute;
-  inset: 6%;
-  border-radius: 47% 53% 51% 49% / 52% 48% 52% 48%;
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.32), transparent 27%),
-    radial-gradient(circle at 66% 76%, rgba(74, 10, 30, 0.42), transparent 56%),
-    radial-gradient(circle at 50% 44%, #dc6188 0%, #bb4166 44%, #832543 76%, #5c152d 100%);
-  box-shadow:
-    0 12px 20px -9px rgba(24, 3, 10, 0.85),
-    inset 0 2px 2px rgba(255, 255, 255, 0.24),
-    inset 0 -5px 10px rgba(54, 0, 18, 0.42);
-}
-
-#env .env-seal-wax::after {
-  content: "";
-  position: absolute;
-  inset: 8%;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
   border-radius: inherit;
-  border: 1px solid rgba(255, 222, 178, 0.16);
-  opacity: 0.8;
+  transform: none;
 }
 
-#env .env-seal-emboss {
+#acara .evc.is-in .evp,
+#acara .evc:hover .evp {
+  transform: none;
+}
+
+#acara .evp img {
   position: absolute;
-  inset: 20%;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 226, 178, 0.5);
-  box-shadow:
-    inset 0 0 10px rgba(74, 10, 30, 0.52),
-    0 1px 0 rgba(255, 255, 255, 0.2);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-pos, 50% 30%);
+  border-radius: inherit;
+  transform: none;
 }
 
-#env .env-seal-ring {
+#acara .evc:hover .evp img {
+  transform: none;
+}
+
+/* Tidak ada lapisan biru yang menutupi foto. */
+#acara .evp::after,
+#acara .evc:has(.evp > img) .evp::after {
+  background: none;
+}
+
+/* Monogram fallback turun ke atas agar tidak bertabrakan dengan teks. */
+#acara .evp-fallback {
   position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 226, 178, 0.2);
+  inset: 0;
+  justify-content: flex-start;
+  padding-top: clamp(1.1rem, 14%, 2.4rem);
 }
 
-#env .env-seal-mono {
+/* Biru 45% hanya pada blok keterangan/deskripsi di bawah kartu. */
+#acara .evb,
+#acara .evc:has(.evp > img) .evb {
   position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: baseline;
-  gap: 0.1em;
-  font: 600 clamp(0.86rem, 2.3vh, 1.06rem) / 1 var(--font-display);
-  letter-spacing: 0.04em;
-  color: #f5d8a4;
+  z-index: 2;
+  flex: 0 0 auto;
+  margin-top: auto;
+  justify-content: flex-end;
+  background: rgba(12, 24, 52, var(--ev-tint, 0.45));
   text-shadow:
-    0 1px 0 rgba(72, 12, 30, 0.68),
-    0 0 10px rgba(255, 232, 190, 0.24);
+    0 1px 2px rgba(4, 10, 24, 0.9),
+    0 2px 14px rgba(4, 10, 24, 0.7);
 }
 
-#env .env-seal-mono i {
-  font-family: var(--font-script);
-  font-style: normal;
-  font-size: 1.28em;
-  color: #ffe9c4;
+#acara .evb h3,
+#acara .evb .ev-date,
+#acara .evb .ev-eyebrow {
+  color: #fbf5e9;
 }
 
-/* Retak halus di tengah segel saat masih utuh. */
-#env .env-seal-hit::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 15%;
-  bottom: 15%;
-  width: 2px;
-  margin-left: -1px;
-  pointer-events: none;
-  opacity: 0.34;
-  background: linear-gradient(180deg, transparent, rgba(54, 8, 22, 0.72) 18%, rgba(255, 224, 190, 0.3) 50%, rgba(54, 8, 22, 0.72) 82%, transparent);
-  clip-path: polygon(34% 0, 72% 12%, 40% 24%, 76% 38%, 42% 52%, 70% 66%, 36% 80%, 64% 100%);
-  transition: opacity 0.2s ease;
+/* =====================================================================
+   51. MOBILE READABILITY & TOUCH TARGETS
+   Label kecil dinaikkan ke ambang baca nyaman tanpa mengubah hierarki:
+   eyebrow ±11px, teks bantu 11-13px, dan tombol minimal 44px agar mudah
+   disentuh. Tidak memakai !important supaya tetap mudah dirawat.
+   ===================================================================== */
+@media (max-width: 599.98px) {
+  .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.22em;
+  }
+
+  .eyebrow::before,
+  .eyebrow::after {
+    width: 14px;
+  }
+
+  .grab-hint {
+    font-size: 0.7rem;
+  }
+
+  #cover .gc-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+  }
+
+  #cover .cover-foot {
+    font-size: 0.76rem;
+  }
+
+  #mempelai .role {
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+  }
+
+  #mempelai .parents {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+
+  #mempelai .motive {
+    font-size: 0.84rem;
+  }
+
+  #cerita .jr-date {
+    font-size: 0.7rem;
+  }
+
+  #acara .cd-cell span {
+    font-size: 0.7rem;
+  }
+
+  #acara .dt {
+    font-size: 0.7rem;
+  }
+
+  #acara .ev-eyebrow {
+    font-size: 0.7rem;
+  }
+
+  #acara .evp-fallback .evp-name {
+    font-size: 0.7rem;
+  }
+
+  #acara .ev-date {
+    font-size: 0.72rem;
+  }
+
+  #acara .evb .btn {
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  #hadiah .gift p {
+    font-size: 0.7rem;
+  }
+
+  #hadiah .gift .btn {
+    font-size: 0.7rem;
+  }
+
+  #galeri .slide small {
+    font-size: 0.7rem;
+  }
+
+  #penutup .credit {
+    font-size: 0.7rem;
+  }
 }
 
-#env.opening .env-seal-hit::after {
-  opacity: 0;
+/* Tablet: label mikro tidak boleh lebih kecil daripada di ponsel. */
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .eyebrow {
+    font-size: 0.7rem;
+  }
+
+  #mempelai .role {
+    font-size: 0.7rem;
+  }
+
+  #cerita .jr-date {
+    font-size: 0.7rem;
+  }
+
+  #acara .cd-cell span {
+    font-size: 0.7rem;
+  }
+
+  #acara .ev-eyebrow {
+    font-size: 0.7rem;
+  }
+
+  #acara .evp-fallback .evp-name {
+    font-size: 0.7rem;
+  }
+
+  #acara .ev-date {
+    font-size: 0.7rem;
+  }
+
+  #galeri .slide small {
+    font-size: 0.7rem;
+  }
+
+  #penutup .credit {
+    font-size: 0.7rem;
+  }
 }
 
-#env .env-seal-hint {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--env-h) * 0.5 + 20px);
-  z-index: 8;
-  width: max-content;
-  transform: translateX(-50%);
-  pointer-events: none;
-  font: 500 clamp(0.52rem, 1.1vw, 0.64rem) / 1.5 var(--font-ui);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: rgba(247, 240, 225, 0.66);
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
-  animation: envHintBreathe 3.6s ease-in-out infinite;
+/* Nama mempelai boleh turun baris di layar sempit agar tidak menembus
+   kolom tengah. Huruf tetap utuh karena hanya spasi yang menjadi titik potong. */
+@media (max-width: 599.98px) {
+  #mempelai .person h3 {
+    max-width: 100%;
+    line-height: 1.24;
+  }
 }
 
+@media (max-width: 359.98px) {
+  #mempelai .person h3 {
+    font-size: 1rem;
+  }
+}
+
+/* Target sentuh: berlaku untuk ponsel dan tablet sentuh. */
+@media (max-width: 1023.98px) {
+  .btn,
+  #acara .evb .btn,
+  #lokasi .venue-actions .btn,
+  .dd-toggle {
+    min-height: 44px;
+  }
+
+  .nav,
+  .pp {
+    width: 44px;
+    height: 44px;
+  }
+}
 /* ---------------------------------------------------------------------
-   G. Alur membuka: segel pecah, flap terlipat, kartu naik, lalu membesar
+   Ornamen Mempelai (final): desain lama berupa dua ranting sakura mendatar
+   yang bertemu di tengah, memanjang dari tepi kiri ke tepi kanan. Berada di
+   alur dokumen setelah isi, sehingga tidak menimpa nama pada layar pendek.
    --------------------------------------------------------------------- */
-@media (prefers-reduced-motion: no-preference) {
-  #env.opening .env-seal-hit {
-    animation: envSealPress 0.8s cubic-bezier(0.3, 0.1, 0.2, 1) both;
-    pointer-events: none;
-    cursor: default;
-  }
+#mempelai > .sakura-branches {
+  position: relative;
+  z-index: 0;
+  flex: 0 0 auto;
+  width: 100vw;
+  height: clamp(44px, calc(13.333vw + 5.33px), 198px);
+  margin: auto calc(50% - 50vw) 0;
+  pointer-events: none;
+}
 
-  #env.opening .env-seal-half-l {
-    animation: envSealHalfL 0.9s cubic-bezier(0.3, 0.42, 0.55, 1) 0.06s both;
-  }
+#mempelai > .sakura-branches > .sakura-branch {
+  position: absolute;
+  top: 0;
+  bottom: auto;
+  display: block;
+  width: calc(50vw + 20px);
+  height: 100%;
+  z-index: 0;
+  opacity: 0.62;
+  pointer-events: none;
+  filter: drop-shadow(0 0 20px rgba(234, 131, 167, 0.16));
+}
 
-  #env.opening .env-seal-half-r {
-    animation: envSealHalfR 0.9s cubic-bezier(0.3, 0.42, 0.55, 1) 0.06s both;
-  }
+#mempelai > .sakura-branches > .sakura-branch.left {
+  left: -10px;
+  right: auto;
+}
 
-  #env.opening .env-seal-hint {
-    animation: envHintOut 0.3s ease 0.08s both;
-  }
+#mempelai > .sakura-branches > .sakura-branch.right {
+  right: -10px;
+  left: auto;
+  transform: scaleX(-1);
+}
 
-  #env.opening .env-flap {
-    animation:
-      envFlapOpen 1.2s cubic-bezier(0.52, 0.02, 0.2, 1) 0.08s both,
-      envShellFade 0.65s ease 1.25s both;
-  }
+#mempelai > .sakura-branches > .sakura-branch img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+}
 
-  /* Backface culling tidak selalu konsisten pada elemen ber-clip-path,
-     jadi sisi depan dan lining saling menggantikan tepat di 90 derajat. */
-  #env.opening .env-flap-front {
-    animation: envFlapFrontFlip 1.2s linear 0.08s both;
-  }
-
-  #env.opening .env-flap-back {
-    animation: envFlapBackFlip 1.2s linear 0.08s both;
-  }
-
-  #env.opening .env-lining-glow {
-    animation: envLiningGlow 2.1s ease 0.4s both;
-  }
-
-  #env.opening .env-sheet {
-    animation: envCardEmergence 1.15s cubic-bezier(0.22, 0.8, 0.2, 1) both;
-  }
-
-  #env.opening .env-card {
-    /* Body fade setelah emerging selesai (1.15s + 0.1s buffer) */
-    animation: envCardBodyFade 0.4s ease 1.25s both;
-  }
-
-  #env.opening .env-sky,
-  #env.opening .env-veil,
-  #env.opening .env-back,
-  #env.opening .env-pocket,
-  #env.opening .env-mouth-shade,
-  #env.opening .env-contact-shadow,
-  #env.opening .env-petals {
-    animation: envShellFade 0.65s ease 1.25s both;
+@media (max-width: 599.98px) {
+  #mempelai > .sakura-branches > .sakura-branch {
+    opacity: 0.58;
   }
 }
 
-@keyframes envHintBreathe {
-  0%, 100% {
-    opacity: 0.62;
-  }
-  50% {
-    opacity: 0.95;
-  }
-}
-
-@keyframes envSealPress {
-  0% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  22% {
-    transform: translate(-50%, -50%) scale(0.92);
-  }
-  42% {
-    transform: translate(-50%, -50%) scale(1.02);
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@keyframes envSealHalfL {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-    opacity: 1;
-  }
-  16% {
-    transform: translate(-3px, 1px) rotate(-3deg);
-    opacity: 1;
-  }
-  55% {
-    transform: translate(-56px, 42px) rotate(-32deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-88px, 92px) rotate(-58deg);
-    opacity: 0;
-  }
-}
-
-@keyframes envSealHalfR {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-    opacity: 1;
-  }
-  16% {
-    transform: translate(3px, 1px) rotate(3deg);
-    opacity: 1;
-  }
-  55% {
-    transform: translate(58px, 48px) rotate(28deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(92px, 100px) rotate(52deg);
-    opacity: 0;
-  }
-}
-
-@keyframes envHintOut {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes envFlapOpen {
-  0% {
-    transform: rotateX(0deg);
-    z-index: 6;
-  }
-  8% {
-    transform: rotateX(7deg);
-    z-index: 6;
-  }
-  18% {
-    transform: rotateX(-9deg);
-    z-index: 6;
-  }
-  48% {
-    transform: rotateX(-92deg);
-    z-index: 6;
-  }
-  49% {
-    z-index: 0;
-  }
-  78% {
-    transform: rotateX(-176deg);
-    z-index: 0;
-  }
-  100% {
-    transform: rotateX(-172deg);
-    z-index: 0;
-  }
-}
-
-@keyframes envFlapFrontFlip {
-  0%,
-  47.9% {
-    opacity: 1;
-  }
-  48%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes envFlapBackFlip {
-  0%,
-  47.9% {
-    opacity: 0;
-  }
-  48%,
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes envLiningGlow {
-  0% {
-    opacity: 0.2;
-    transform: scale(0.9);
-  }
-  46% {
-    opacity: 0.62;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0.34;
-    transform: scale(1.04);
-  }
-}
-
-/* -- Alur satu: kartu naik dari mulut amplop --
-   0%   : Kartu masih dalam mulut, sedikit terlipat, miring 3deg
-   33%  : Kartu mulai keluar dari mulut, naik turun perlahan, skala masih kecil
-   66%  : Kartu sudah keluar, membesar, mulai datar
-   100% : Kartu penuh ukuran, rotasi menyamai panggung, siap fade isinya
-   Semua langkah dalam 1.15s, lalu body fade 0.4s delay 1.2s
-*/
-@keyframes envCardEmergence {
-  0% {
-    transform: translate3d(-50%, 0, 0) rotateX(3deg) rotateY(1deg) scale(0.85);
-    opacity: 0;
-  }
-  33% {
-    transform: translate3d(-50%, -8%, 0) rotateX(2deg) rotateY(0deg) scale(0.92);
-    opacity: 0.6;
-  }
-  66% {
-    transform: translate3d(-50%, -22%, 0) rotateX(0deg) rotateY(0deg) scale(1.05);
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(-50%, -35%, 0) rotateX(0deg) rotateY(0deg) scale(var(--env-grow));
-    opacity: 1;
-  }
-}
-
-/* -- Badan kartu fade setelah already full size --
-   0%   : Visible, full size
-   100% : Pudar, persiapkan welcome page
-*/
-@keyframes envCardBodyFade {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes envCardFade {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes envShellFade {
-  to {
-    opacity: 0;
-  }
-}
-
-/* ---------------------------------------------------------------------
-   H. Gerak minimal: amplop tetap tampil utuh, lalu langsung ke welcome.
-   --------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  #env .env-seal-hint {
+  #mempelai > .sakura-branches > .sakura-branch img {
     animation: none;
   }
-
-  #env .env-seal-hit,
-  #env .env-seal-half,
-  #env .env-flap,
-  #env .env-sheet,
-  #env .env-card,
-  #env .env-sky,
-  #env .env-veil {
-    animation: none !important;
-    transition: none !important;
-  }
 }
 
-/* ---------------------------------------------------------------------
-   I. Layar kecil dan pendek: amplop tidak boleh terpotong.
-   --------------------------------------------------------------------- */
-@media (max-width: 520px) {
-  #env {
-    --env-w: min(88vw, 344px, calc((100dvh - 132px) / 1.3));
-  }
-
-  #env .env-seal-hit {
-    width: clamp(88px, 24vw, 104px);
-  }
-
-  #env .env-seal-hint {
-    top: calc(var(--env-h) * 0.5 + 14px);
-    letter-spacing: 0.2em;
-  }
-
-  #env .env-card-name {
-    font-size: clamp(1.45rem, 3.4vh, 1.9rem);
-  }
+/* =====================================================================
+   52. MEMPELAI: BINGKAI TANPA RADIUS + BORDER & BUNGA SERAGAM WEDDING EVENT
+   ===================================================================== */
+#mempelai .ph,
+#mempelai .ph::before,
+#mempelai .ph::after,
+#mempelai .ph img,
+#mempelai .ph-fallback {
+  border-radius: 0;
 }
 
-@media (max-height: 640px) and (min-width: 521px) {
-  #env {
-    --env-w: min(58vw, 300px, calc((100dvh - 120px) / 1.3));
-  }
-}
-
-/* ---------------------------------------------------------------------
-   Tombol "Buka undangan" mengikuti tombol ghost "Simpan Jadwal": bening,
-   border emas tipis, teks terang, dan sapuan kilau saat hover.
-   --------------------------------------------------------------------- */
-#cover #openBtn.btn-open {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
-  border-color: rgba(229, 207, 168, 0.62);
-  color: var(--ink);
-  text-shadow: none;
+#mempelai .ph {
+  padding: clamp(6px, 0.75vw, 9px);
+  border: 1px solid rgba(244, 169, 193, 0.4);
+  background:
+    linear-gradient(180deg, rgba(244, 169, 193, 0.06), transparent 18%, transparent 82%, rgba(244, 169, 193, 0.04)),
+    rgba(12, 24, 52, 0.30);
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 24px 52px -28px rgba(0, 0, 0, 0.72),
+    0 0 40px rgba(234, 131, 167, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: transform 0.5s var(--ease-out), border-color 0.35s ease, box-shadow 0.45s ease;
 }
 
-#cover #openBtn.btn-open:hover,
-#cover #openBtn.btn-open:focus-visible {
-  background: rgba(234, 131, 167, 0.12);
-  border-color: var(--pink);
+#mempelai .person:hover .ph {
+  border-color: rgba(248, 190, 208, 0.62);
   box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.2),
-    0 0 16px rgba(229, 207, 168, 0.12);
+    0 30px 60px -28px rgba(0, 0, 0, 0.76),
+    0 0 50px rgba(234, 131, 167, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
-#cover #openBtn.btn-open:active {
-  transform: translateY(0) scale(0.985);
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.2),
-    inset 0 2px 8px rgba(10, 18, 38, 0.25);
+#mempelai .ph::after {
+  inset: 3px;
+  z-index: 2;
+  border: 1px solid rgba(244, 169, 193, 0.22);
 }
 
-#cover #openBtn.btn-open::before {
-  display: block !important;
-  background: linear-gradient(105deg,
-    transparent 26%,
-    rgba(255, 255, 255, 0.42) 48%,
-    rgba(229, 207, 168, 0.22) 54%,
-    transparent 74%);
-  transform: translateX(-130%);
+#mempelai .pair > .person:first-child .ph > .floral.flower,
+#mempelai .pair > .person:last-child .ph > .floral.flower {
+  --fw: clamp(72px, 7.2vw, 94px);
+  --rot: 0deg;
+  z-index: 7;
 }
 
-#cover #openBtn.btn-open:hover::before,
-#cover #openBtn.btn-open:focus-visible::before,
-#cover #openBtn.btn-open:active::before {
-  transform: translateX(130%);
+#mempelai .ph > .floral.flower.tl {
+  top: calc(var(--fw) * -0.18);
+  left: calc(var(--fw) * -0.24);
 }
 
+#mempelai .ph > .floral.flower.tr {
+  top: calc(var(--fw) * -0.18);
+  right: calc(var(--fw) * -0.24);
+}
+
+#mempelai .ph > .floral.flower.bl {
+  bottom: calc(var(--fw) * -0.18);
+  left: calc(var(--fw) * -0.24);
+}
+
+#mempelai .ph > .floral.flower.br {
+  bottom: calc(var(--fw) * -0.18);
+  right: calc(var(--fw) * -0.24);
+}
+
+@media (max-width: 599px) {
+  #mempelai .ph {
+    padding: 5px;
+  }
+
+  #mempelai .pair > .person:first-child .ph > .floral.flower,
+  #mempelai .pair > .person:last-child .ph > .floral.flower {
+    --fw: clamp(58px, 16vw, 72px);
+  }
+
+  #mempelai .ph > .floral.flower.tl {
+    top: calc(var(--fw) * -0.16);
+    left: calc(var(--fw) * -0.22);
+  }
+
+  #mempelai .ph > .floral.flower.tr {
+    top: calc(var(--fw) * -0.16);
+    right: calc(var(--fw) * -0.22);
+  }
+
+  #mempelai .ph > .floral.flower.bl,
+  #mempelai .ph > .floral.flower.br {
+    display: none;
+  }
+}
+
+/* Label sekunder yang masih menyusut di bawah 11 px pada ponsel pendek.
+   Dinaikkan ke 0.7rem (11.2 px) tanpa mengubah hierarki visual. */
+@media (max-width: 599.98px) {
+  #cover .cover-kicker {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 599.98px) and (max-height: 620px) {
+  #cover #openBtn.btn-open,
+  #rsvp .rsvp-hint,
+  #rsvpHint,
+  #regToggle,
+  #hadiah .dd-toggle {
+    font-size: 0.7rem;
+  }
+}
