@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratinjau Mobile</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #0b1220;
+    color: #e9eef9;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 18px 20px;
+    min-height: 100%;
+  }
+  .bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .bar strong { margin-right: 4px; letter-spacing: 0.02em; }
+  .bar button {
+    background: #1b2740;
+    color: #e9eef9;
+    border: 1px solid #33456b;
+    border-radius: 999px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font: inherit;
+  }
+  .bar button:hover { border-color: #ea83a7; }
+  .bar button[aria-pressed="true"] {
+    background: #ea83a7;
+    color: #141c30;
+    border-color: #ea83a7;
+    font-weight: 600;
+  }
+  .phone {
+    width: 390px;
+    height: 844px;
+    flex: 0 0 auto;
+    border-radius: 36px;
+    padding: 10px;
+    background: #05080f;
+    border: 1px solid #2a3a59;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    transition: width 0.25s ease;
+  }
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 28px;
+    background: #fff;
+    display: block;
+  }
+  .note {
+    margin: 0;
+    opacity: 0.65;
+    font-size: 12.5px;
+    text-align: center;
+    max-width: 56ch;
+  }
+</style>
+</head>
+<body>
+  <div class="bar" id="bar">
+    <strong>Pratinjau mobile</strong>
+    <button data-w="320">320</button>
+    <button data-w="360">360</button>
+    <button data-w="390" aria-pressed="true">390</button>
+    <button data-w="414">414</button>
+    <button data-w="768">768</button>
+    <button id="reload">Muat ulang</button>
+  </div>
+  <div class="phone" id="phone">
+    <iframe id="frame" src="index.html?local=1" title="Pratinjau undangan versi mobile"></iframe>
+  </div>
+  <p class="note">Klik "Buka Undangan" di dalam layar untuk masuk. Lebar 390 px setara iPhone 12/13/14.</p>
+<script>
+  const phone = document.getElementById("phone");
+  const frame = document.getElementById("frame");
+  const bar = document.getElementById("bar");
+  bar.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-w]");
+    if (btn) {
+      phone.style.width = btn.dataset.w + "px";
+      for (const b of bar.querySelectorAll("button[data-w]")) {
+        b.setAttribute("aria-pressed", String(b === btn));
+      }
+      return;
+    }
+    if (e.target.id === "reload") {
+      frame.src = "index.html?local=1&t=" + Date.now();
+    }
+  });
+</script>
+</body>
+</html>

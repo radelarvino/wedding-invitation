@@ -64,6 +64,7 @@
   var fadeTimer = 0;
   var hideTimer = 0;
   var doneTimer = 0;
+  var sakuraTimer = 0;
   var phase = "idle";     // idle | drag | anim | open
   var startX = 0;
   var startY = 0;
@@ -149,6 +150,10 @@
     if (doneTimer) {
       clearTimeout(doneTimer);
       doneTimer = 0;
+    }
+    if (sakuraTimer) {
+      clearTimeout(sakuraTimer);
+      sakuraTimer = 0;
     }
   }
 
@@ -332,6 +337,19 @@
       mono.style.opacity = "1";
       mono.style.setProperty("--mono-glow",
         (0.38 * (1 - clamp(p / 0.6, 0, 1))).toFixed(3));
+
+      /* Heksagon ikut miring & berayun mengikuti gerak kain. Nilainya
+         diturunkan dari progres bukaan (p) dan ayunan hem yang sama dengan
+         panel, jadi tempo serta arahnya selalu selaras tanpa timer baru. */
+      if (!loveMode && (phase !== "idle" || p > 0.0005)) {
+        var monoSway = Math.sin(Math.PI * p);
+        var monoDrift = Math.sin(p * Math.PI * 2.2) * (1 - p) * 4.8;
+        mono.style.transform =
+          "translate3d(-50%, -50%, 30px) rotateY(" +
+          (curNx * 14 + 13 * monoSway).toFixed(2) + "deg) rotateX(" +
+          (-curNy * 11 + 5.5 * monoSway).toFixed(2) + "deg) rotateZ(" +
+          (hemLag * 3.4 + monoDrift).toFixed(2) + "deg)";
+      }
     }
     if (loveMode) {
       /* Jantung adalah gagang yang dijahit tepat di ujung pinggir kain:
@@ -436,17 +454,6 @@
     curtain.classList.remove("is-idle");
     document.body.classList.add("curtain-reveal", "env-entered", "curtain-anim", "curtain-ambient-off");
 
-    // Ranting sakura bingkai sampul ikut mekar saat tirai tersingkap.
-    try {
-      if (typeof coverFlorals !== "undefined" && coverFlorals) {
-        coverFlorals.forEach(function (el) { el.classList.add("in"); });
-      }
-      Array.prototype.forEach.call(
-        document.querySelectorAll("#cover .cover-frame .floral, #cover > .floral"),
-        function (el) { el.classList.add("in"); }
-      );
-    } catch (err) {}
-
     if (reduce()) {
       curtain.classList.add("is-leaving");
       openTimer = window.setTimeout(finishOpen, 320);
@@ -547,17 +554,25 @@
         document.querySelectorAll("#cover .cover-frame .floral, #cover > .floral"),
         function (el) { el.classList.add("in"); }
       );
-      /* Tirai sudah keluar frame: bunga sakura mulai jatuh. Welcome sudah
-        berjalan di belakang kain sejak bukaan mencapai tengah. */
-      spawnSakura();
     }, reduce() ? 0 : 460);
 
-    /* Kilat sudah dipasang di celah; di sini hanya jaga-jaga. */
+    /* Bunga sakura menyusul setelah tirai hilang dan bingkai sampul selesai
+       dicat, jadi pembuatan 9 kuntum tidak berebut frame dengan mekarnya
+       ranting. Welcome sudah berjalan di belakang kain sejak bukaan tengah. */
+    sakuraTimer = window.setTimeout(function () {
+      sakuraTimer = 0;
+      spawnSakura();
+    }, reduce() ? 0 : 820);
+
+    /* Kilat sudah dipasang di celah; di sini hanya jaga-jaga. Kelas ini juga
+       yang memunculkan ranting sampul (display:none selama tirai bergerak),
+       jadi baru dipasang setelah kain benar-benar keluar frame: raster SVG
+       besar tidak lagi berebut frame dengan animasi tirai. */
     doneTimer = window.setTimeout(function () {
       doneTimer = 0;
       document.body.classList.add("curtain-done");
       document.body.classList.remove("curtain-reveal", "curtain-text", "curtain-ambient-off");
-    }, reduce() ? 0 : 60);
+    }, reduce() ? 0 : 520);
 
     if (reduce()) {
       revealWelcome();
@@ -575,6 +590,21 @@
   function revealWelcome() {
     if (document.body.classList.contains("welcome-in")) return;
     document.body.classList.add("welcome-in");
+
+    /* Bingkai bunga mekar tepat saat teks masuk, bukan setelah tirai hilang.
+       Satu frame ditunda agar elemen yang tadinya display:none sempat
+       dihitung ulang, sehingga transisinya berjalan mulus tanpa kedipan. */
+    requestAnimationFrame(function () {
+      try {
+        if (typeof coverFlorals !== "undefined" && coverFlorals) {
+          coverFlorals.forEach(function (el) { el.classList.add("in"); });
+        }
+        Array.prototype.forEach.call(
+          document.querySelectorAll("#cover .cover-frame .floral, #cover > .floral"),
+          function (el) { el.classList.add("in"); }
+        );
+      } catch (err) {}
+    });
 
     if (stageLight) {
       if (reduce()) {
@@ -633,6 +663,18 @@
     if (wasHidden) measure(true);
 
     clearSakura();
+
+    /* Ranting bingkai sampul kembali ke kondisi kuncup agar bukaan
+       berikutnya tetap mekar dengan transisi, bukan muncul mendadak. */
+    try {
+      if (typeof coverFlorals !== "undefined" && coverFlorals) {
+        coverFlorals.forEach(function (el) { el.classList.remove("in"); });
+      }
+      Array.prototype.forEach.call(
+        document.querySelectorAll("#cover .cover-frame .floral, #cover > .floral"),
+        function (el) { el.classList.remove("in"); }
+      );
+    } catch (err) {}
 
     Array.prototype.forEach.call(
       document.querySelectorAll("#cover .anim"),
@@ -729,13 +771,12 @@
   /* ---------- Interaksi pointer (drag / tap) ---------- */
   function onDown(e) {
     if (phase === "open" || phase === "anim" || phase === "drag" || e.button === 2) return;
-    /* Geser hanya aktif dari pita bawah (3.4 rem di atas padding/safe-area).
-       Heksagon dikecualikan: klik di sana tetap membuka tirai. Klik di
-       tempat lain diabaikan; keyboard Enter/Space pada stage tetap jalan. */
+    /* Seluruh area tirai aktif: tap/klik di mana pun membuka undangan, dan
+       tarikan dari titik mana pun tetap bisa menggeser kain. Heksagon
+       dikecualikan dari perubahan progres supaya tap emblem tidak dianggap
+       tarikan; keyboard Enter/Space pada stage tetap jalan. */
     fromHex = !!(e.target && e.target.closest &&
       e.target.closest(".curtain__mono, .curtain__love"));
-    var rect = stage.getBoundingClientRect();
-    if (!fromHex && e.clientY < rect.bottom - grabBottom) return;
     cancelRaf();
     stopIdle();
     phase = "drag";
@@ -1019,10 +1060,10 @@
   stage.addEventListener("pointermove", parallax, { passive: true });
   stage.addEventListener("pointerleave", parallaxReset);
 
-  stage.addEventListener("pointerdown", onDown);
-  stage.addEventListener("pointermove", onMove);
-  stage.addEventListener("pointerup", onUp);
-  stage.addEventListener("pointercancel", onUp);
+  curtain.addEventListener("pointerdown", onDown);
+  curtain.addEventListener("pointermove", onMove);
+  curtain.addEventListener("pointerup", onUp);
+  curtain.addEventListener("pointercancel", onUp);
 
   stage.addEventListener("keydown", function (e) {
     if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {

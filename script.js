@@ -10,18 +10,18 @@ const C = {
   cover: ["assets/prewed.webp"],    // foto prewedding pada layar sampul
   couple: [
     {
-      full: "Ramiz Qudamah",
-      nick: "Ramiz",
-      role: "Mempelai Pria",
-      parents: "Putra dari Bapak Alm. Andi Munadi & Ibu Huswatun Hasanah",
-      photo: "assets/prewed-640.webp"
-    },
-    {
       full: "Denayu Tiara",
       nick: "Denayu",
       role: "Mempelai Wanita",
-      parents: "Putri dari Bapak A & Ibu B",
+      parents: "Putri Pertama dari Bapak R.Ikhsan Nurfaisal & Ibu Firda Meutia",
       photo: "assets/dummy-prewed-portrait.webp"
+    },
+    {
+      full: "Ramiz Qudamah",
+      nick: "Ramiz",
+      role: "Mempelai Pria",
+      parents: "Putra Pertama dari Bapak Alm.Andi Munadi & Ibu Huswatun Hasanah",
+      photo: "assets/prewed-640.webp"
     }
   ],
   motive: "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama.",
@@ -31,31 +31,42 @@ const C = {
     { date: "Januari 2025", t: "Lamaran", d: "Keluarga bertemu dan kami sepakat melangkah lebih serius.", full: "Dengan niat baik, keluarga kedua belah pihak bertemu. Dalam suasana hangat, kami sepakat melangkah ke jenjang yang lebih serius." },
     { date: "Januari 2027", t: "Pelaminan", d: "Dengan restu keluarga, kami memulai perjalanan baru.", full: "Setelah persiapan yang dijalani bersama, kami akan mengikat janji suci. Kami memohon doa agar perjalanan ini diberkahi dan dimudahkan." }
   ],
-  /* only:"priority" = hanya tampil untuk tamu prioritas */
   events: [
-    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "09.00 – 10.00 WIB", start: "2027-01-11T09:00:00+07:00", end: "2027-01-11T10:00:00+07:00", photo: "assets/prewed-640.webp" },
-    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "10.30 – 12.00 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T12:00:00+07:00", photo: "assets/dummy-prewed-wide.webp" }
+    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "10.30 – 11.30 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T11:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/prewed-640.webp" },
+    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "12.00 – 14.30 WIB", start: "2027-01-11T12:00:00+07:00", end: "2027-01-11T14:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/dummy-prewed-wide.webp" }
   ],
   venueName: "Roemah Kraton",
   venueShort: "Roemah Kraton, Tebet, Jakarta Selatan",
   venue: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
-  venuePhoto: "",                    // opsional: foto asli gedung, mis. "assets/roemah-kraton.jpg" (menggantikan ilustrasi)
+  venuePhoto: "",                    // opsional: foto asli gedung, mis. "assets/roemah-kraton.jpg"
   mapQuery: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, Jakarta Selatan",
+  /* Dua lokasi acara: Akad Nikah dan Tasyakuran. */
+  locations: [
+    {
+      id: "akad",
+      event: "Akad Nikah",
+      place: "KUA",
+      address: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+      query: "",
+      photo: "",
+      time: "10.30 – 11.30 WIB"
+    },
+    {
+      id: "tasyakuran",
+      event: "Tasyakuran",
+      place: "Roemah Kraton",
+      address: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+      query: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, Jakarta Selatan",
+      photo: "",
+      time: "12.00 – 14.30 WIB"
+    }
+  ],
   generalMax: 1,                    // kapasitas tamu untuk tautan umum
-  demoGuests: { DEMO123: { name: "Budi Santoso", max: 3 } },
-  /* Tambah kartu hadiah cukup menambah baris */
-  gifts: [
-    { title: "Transfer Bank", sub: "Bank BCA a.n. Rafi Pratama", value: "1234567890", btn: "Salin rekening", qr: "", logo: "" },
-    { title: "E-Wallet", sub: "DANA / GoPay a.n. Nadia Safitri", value: "081234567890", btn: "Salin nomor", qr: "", logo: "" },
-    { title: "Alamat Rumah", sub: "Untuk kado fisik", value: "Jl. Contoh No. 1, Jakarta", btn: "Salin alamat" }
-  ],
-  registry: [
-    { n: "Air fryer", price: 700000, got: 0, need: 1, url: "https://contoh.com/air-fryer" },
-    { n: "Mesin cuci portable", price: 689000, got: 1, need: 1, url: "https://contoh.com/mesin-cuci" },
-    { n: "Set peralatan masak", price: 440000, got: 0, need: 2, url: "https://contoh.com/set-masak" }
-  ],
-  gallery: [],                     // mis. ["assets/foto1.jpg", "assets/foto2.jpg"]
-  floralImg: ""                     // opsional: PNG/WebP transparan bunga (sudut kiri-atas), mis. "assets/sakura.png"
+  demoGuests: {
+    DEMO123: { name: "Budi Santoso", max: 1, maxPax: 1 },
+    DEMO456: { name: "Anggi", max: 4, maxPax: 2 }
+  },
+  floralImg: ""                     // opsional: PNG/WebP transparan bunga, mis. "assets/sakura.png"
 };
 
 const [a, b] = C.couple;
@@ -65,13 +76,13 @@ const TO = P.get("to") || "";
 const CONFIG = window.WEDDING_CONFIG || {};
 const API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(C.SCRIPT_URL || CONFIG.SCRIPT_URL || "")
   ? (C.SCRIPT_URL || CONFIG.SCRIPT_URL) : "";
-const SITE_SHARE_URL = (C.SITE_URL || CONFIG.SITE_URL || location.href.split("?")[0]).trim();
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 const guest = {
   name: (TO || "").trim().slice(0, 60) || "Tamu Undangan",
   max: C.generalMax || 1,
+  maxPax: C.generalMax || 1,
   priority: false,
   rsvp: null
 };
@@ -156,35 +167,138 @@ async function copyText(text) {
 }
 
 
-/* ====== 3. GUEST RESOLUTION ====== */
+/* ====== 3. GUEST RESOLUTION & PRIVATE GATE ====== */
+/* Mode pratinjau lokal melewati gate private. Di produksi gate selalu aktif.
+   Tambahkan ?guard=1 di localhost untuk menguji halaman peringatan. */
+const LOCAL_DEV = location.protocol === "file:" ||
+  ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
+const FORCE_GUARD = P.get("guard") === "1";
+const privateGate = !LOCAL_DEV || FORCE_GUARD;
+
+let guardTimer = 0;
+
 /**
- * Verifikasi tamu prioritas via parameter ?k=KODE
- * Mengambil nama, kapasitas tamu, dan data RSVP dari Spreadsheet atau demoGuests
+ * Mengisi data tamu dari respons server.
+ * @returns {boolean} true bila respons berisi nama tamu yang sah
+ */
+function applyGuest(data) {
+  if (!data || !data.name) return false;
+  guest.name = String(data.name).slice(0, 80);
+  guest.max = Math.max(1, +data.max || 1);
+  guest.maxPax = Math.max(1, +data.maxPax || 1);
+  guest.priority = true;
+  guest.rsvp = data.rsvp || null;
+  if (guest.rsvp) {
+    try {
+      const rk = "rsvp:" + KEY;
+      if (!localStorage.getItem(rk)) localStorage.setItem(rk, JSON.stringify(guest.rsvp));
+    } catch (_) {}
+  }
+  return true;
+}
+
+/**
+ * Verifikasi tamu prioritas via parameter ?k=KODE.
+ * Perangkat pertama yang membuka tautan didaftarkan di server; perangkat
+ * lain ditolak. Isi undangan tidak dirender sebelum hasilnya sah.
  */
 async function resolveGuest() {
-  if (!KEY) return;
+  /* Pratinjau lokal: kode demo selalu dilayani dari data demo agar form RSVP
+     (batas max pax) bisa diuji tanpa deployment Apps Script baru. */
+  if (LOCAL_DEV && C.demoGuests[KEY]) {
+    return applyGuest(C.demoGuests[KEY]) ? { ok: true, preview: true } : { ok: false, reason: "invalid" };
+  }
+
+  if (!privateGate) {
+    /* Pratinjau lokal: ambil nama bila kode valid, tanpa mengunci perangkat. */
+    if (KEY) {
+      try {
+        let data = null;
+        if (API) {
+          const res = await fetch(`${API}?action=guest&k=${encodeURIComponent(KEY)}`, { cache: "no-store" });
+          data = await res.json();
+        } else if (C.demoGuests[KEY]) {
+          data = C.demoGuests[KEY];
+        }
+        applyGuest(data);
+      } catch (_) {}
+    }
+    return { ok: true, preview: true };
+  }
+
+  if (!KEY) return { ok: false, reason: "missing" };
+
   try {
     let data = null;
     if (API) {
-      const res = await fetch(`${API}?action=guest&k=${encodeURIComponent(KEY)}`, { cache: "no-store" });
+      const res = await fetch(
+        `${API}?action=guest&k=${encodeURIComponent(KEY)}&d=${encodeURIComponent(DID)}`,
+        { cache: "no-store" }
+      );
       data = await res.json();
     } else if (C.demoGuests[KEY]) {
-      data = C.demoGuests[KEY];
+      return applyGuest(C.demoGuests[KEY]) ? { ok: true } : { ok: false, reason: "invalid" };
+    } else {
+      return { ok: false, reason: "invalid" };
     }
-    if (data && data.name) {
-      guest.name = String(data.name).slice(0, 80);
-      guest.max = Math.max(1, +data.max || 1);
-      guest.priority = true;
-      guest.rsvp = data.rsvp || null;
-      if (guest.rsvp) {
-        try {
-          const rk = "rsvp:" + KEY;
-          if (!localStorage.getItem(rk)) localStorage.setItem(rk, JSON.stringify(guest.rsvp));
-        } catch (_) {}
-      }
-    }
+    if (data && data.ok === false) return { ok: false, reason: data.reason || "invalid" };
+    if (!applyGuest(data)) return { ok: false, reason: "invalid" };
+    return { ok: true };
   } catch (e) {
-    /* Jaringan bermasalah: tetap tampilkan nama dari parameter ?to= bila ada */
+    return { ok: false, reason: "network" };
+  }
+}
+
+/**
+ * Menampilkan halaman peringatan undangan private.
+ * @param {string} reason - missing | invalid | device | network
+ */
+function showGuard(reason) {
+  const el = $("#guard");
+  if (!el) return;
+  document.body.classList.add("guard-on");
+  el.hidden = false;
+  const desc = $("#guardDesc");
+  const note = $("#guardNote");
+  const back = $("#guardBack");
+  const redirect = String(CONFIG.REDIRECT_URL || "").trim();
+
+  const messages = {
+    missing: "Tautan undangan tidak lengkap. Buka tautan yang dikirim kepada Anda.",
+    invalid: "Kode undangan tidak valid atau sudah tidak berlaku.",
+    device: "Undangan ini sudah dibuka di perangkat lain. Hubungi pengirim undangan bila perlu.",
+    network: "Koneksi bermasalah sehingga undangan belum dapat diverifikasi."
+  };
+  if (desc && messages[reason]) desc.textContent = messages[reason];
+
+  if (redirect && note) {
+    let left = 5;
+    note.innerHTML = `Anda akan dialihkan dalam <b>${left}</b> detik.`;
+    guardTimer = setInterval(() => {
+      left--;
+      if (left <= 0) {
+        clearInterval(guardTimer);
+        location.replace(redirect);
+        return;
+      }
+      note.innerHTML = `Anda akan dialihkan dalam <b>${left}</b> detik.`;
+    }, 1000);
+  } else if (note) {
+    note.textContent = reason === "network"
+      ? "Periksa koneksi lalu muat ulang halaman ini."
+      : "Silakan tutup halaman ini atau hubungi pengirim undangan.";
+  }
+
+  if (back) {
+    back.onclick = () => {
+      clearInterval(guardTimer);
+      if (redirect) {
+        location.replace(redirect);
+        return;
+      }
+      if (history.length > 1) history.back();
+      else location.href = String(CONFIG.SITE_URL || "").trim() || "about:blank";
+    };
   }
 }
 
@@ -223,7 +337,7 @@ function renderCover() {
   if (tagEl) tagEl.hidden = !guest.priority;
 
   const guestNote = $("#guestNote");
-  if (guestNote) guestNote.textContent = guest.priority ? `Undangan berlaku untuk ${guest.max} orang` : "";
+  if (guestNote) guestNote.textContent = guest.priority ? `Undangan berlaku untuk ${guest.maxPax} orang` : "";
 
   const nickEl = $("#nick");
   if (nickEl) nickEl.innerHTML = `<span class="nick-wipe">${esc(a.nick)} &amp; ${esc(b.nick)}</span>`;
@@ -299,6 +413,34 @@ function personHTML(p, i) {
 }
 
 /**
+ * Merender dua kartu lokasi (Akad Nikah dan Tasyakuran).
+ */
+function renderLocations() {
+  const grid = $("#venueGrid");
+  if (!grid) return;
+  grid.innerHTML = C.locations.map((loc, i) => {
+    const photo = loc.photo || (loc.id === "tasyakuran" ? (CONFIG.venuePhoto || C.venuePhoto) : "");
+    const q = String(loc.query || loc.address || loc.place || "").trim();
+    const map = q ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q) : "#";
+    return `<article class="venue-card loc-card reveal" data-loc="${esc(loc.id)}" style="--d:${i * 110}ms">
+      <div class="venue-photo loc-photo${photo ? "" : " loc-photo--empty"}">
+        ${photo ? `<img src="${esc(photo)}" alt="${esc(loc.place)}" loading="lazy">` : `<span class="loc-pin">${ic("pin")}</span>`}
+      </div>
+      <div class="venue-info">
+        <span class="venue-event">${esc(loc.event)}</span>
+        <h3>${esc(loc.place)}</h3>
+        <p class="loc-addr">${esc(loc.address)}</p>
+        <p class="loc-time">${ic("clock")} ${esc(loc.time)}</p>
+        <div class="venue-actions">
+          <a class="btn" href="${map}" target="_blank" rel="noopener"${q ? "" : ' aria-disabled="true"'}>${ic("pin")} Buka di Maps</a>
+          <button class="btn ghost" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+/**
  * Merender seluruh konten utama undangan pernikahan
  */
 function renderContent() {
@@ -346,19 +488,7 @@ function renderContent() {
 
   startCountdown(new Date(first.start));
 
-  const venueEl = $("#venue");
-  if (venueEl) venueEl.textContent = C.venue;
-
-  const q = encodeURIComponent(C.mapQuery || C.venue);
-  const mapBtn = $("#mapBtn");
-  if (mapBtn) mapBtn.href = `https://www.google.com/maps/search/?api=1&query=${q}`;
-
-  const venueName = $("#venueName");
-  if (venueName) venueName.textContent = C.venueName || "Lokasi Acara";
-  const venuePhoto = C.venuePhoto || CONFIG.venuePhoto;
-  if (venuePhoto && $("#venuePhoto")) {
-    $("#venuePhoto").innerHTML = `<img src="${esc(venuePhoto)}" alt="${esc(C.venueName || "Lokasi acara")}" loading="lazy">`;
-  }
+  renderLocations();
 
   const tlEl = $("#tl");
   if (tlEl) {
@@ -386,7 +516,6 @@ function renderContent() {
   }
 
   renderGifts();
-  renderGallery();
   setupRsvpForm();
   initJourney();
   initJourneyLine();
@@ -396,60 +525,19 @@ function renderContent() {
 }
 
 /**
- * Merender daftar hadiah dan registry kado fisik
+ * Merender tiga kartu rekening dari CONFIG.accounts.
  */
 function renderGifts() {
   const giftBox = $("#giftBox");
-  if (giftBox) {
-    giftBox.innerHTML = C.gifts.map((g, i) => `<article class="card gift tilt reveal" style="--d:${i * 90}ms">
-      ${g.logo ? `<img class="glogo" src="${esc(g.logo)}" alt="${esc(g.title)}" loading="lazy">` : `<span class="gift-icon">${ic("gift")}</span>`}
-      <b>${esc(g.title)}</b>
-      <p>${esc(g.sub)}</p>
-      ${g.qr ? `<img class="qr" src="${esc(g.qr)}" alt="QR ${esc(g.title)}" loading="lazy">` : ""}
-      <div class="no">${esc(g.value)}</div>
-      <button class="btn ghost" type="button" data-c="${i}">${ic("copy")} ${esc(g.btn)}</button>
-    </article>`).join("");
-  }
-
-  const regEl = $("#reg");
-  const regList = $("#regList");
-  if (regEl && regList) {
-    if (C.registry.length) {
-      regEl.hidden = false;
-      regList.innerHTML = C.registry.map((r, i) => {
-        const done = r.got >= r.need;
-        const link = /^https?:\/\//.test(r.url || "");
-        return `<article class="card ri${done ? " done" : ""}" style="--i:${i}">
-          <b>${esc(r.n)}</b>
-          <div class="price">Rp ${r.price.toLocaleString("id-ID")}</div>
-          <div class="bar"><i style="width:${Math.min(100, (r.got / r.need) * 100)}%"></i></div>
-          <small>${done ? "Sudah terpenuhi" : `${r.got} / ${r.need} terpenuhi`}</small>
-          ${!done && link ? `<a class="btn ghost" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${ic("cart")} Beli</a>` : ""}
-        </article>`;
-      }).join("");
-    } else {
-      regEl.hidden = true;
-    }
-  }
-}
-
-/**
- * Merender item galeri foto atau placeholder estetik jika belum ada foto
- */
-let galleryCount = 0;
-function renderGallery() {
-  const galEl = $("#gal");
-  if (!galEl) return;
-  galleryCount = C.gallery.length || 5;
-  const slides = [];
-  for (let i = 0; i < galleryCount; i++) {
-    if (C.gallery[i]) {
-      slides.push(`<div class="slide" data-i="${i}" role="button" tabindex="0" aria-label="Foto ${i + 1} dari ${galleryCount}"><img src="${esc(C.gallery[i])}" alt="Foto ${i + 1}" loading="lazy" decoding="async" draggable="false"></div>`);
-    } else {
-      slides.push(`<div class="slide ph" data-i="${i}" style="--gi:${i}"><div class="ph-slide-inner"><span class="slide-mark">${esc(a.nick[0])}<em>&amp;</em>${esc(b.nick[0])}</span><small>Our Moment ${String(i + 1).padStart(2, "0")}</small></div></div>`);
-    }
-  }
-  galEl.innerHTML = slides.join("");
+  if (!giftBox) return;
+  const accounts = (Array.isArray(CONFIG.accounts) ? CONFIG.accounts : []).slice(0, 3);
+  giftBox.innerHTML = accounts.map((g, i) => `<article class="card gift tilt reveal" style="--d:${i * 90}ms">
+    <span class="gift-icon">${ic("gift")}</span>
+    <b>${esc(g.label || g.bank || "Rekening")}</b>
+    <p>${esc(g.bank || "")}${g.holder ? " a.n. " + esc(g.holder) : ""}</p>
+    <div class="no">${esc(g.number || "TODO")}</div>
+    <button class="btn ghost" type="button" data-c="${i}">${ic("copy")} Salin</button>
+  </article>`).join("");
 }
 
 
@@ -516,7 +604,7 @@ function calendarURL(e) {
     text: `${e.name} — ${a.nick} & ${b.nick}`,
     dates: `${stamp(e.start)}/${stamp(e.end)}`,
     details: "Merupakan kehormatan apabila Anda berkenan hadir dan memberikan doa restu.",
-    location: C.venue,
+    location: e.location || C.venue,
     ctz: "Asia/Jakarta"
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -541,7 +629,6 @@ function initStage(stage) {
   const start = "start" in stage.dataset;
   const items = () => [...car.children];
   const total = () => (loop ? items().length / 3 : items().length);
-  const isGallery = stage.classList.contains("s-gal");
 
   const pos = el => start
     ? el.offsetLeft - (parseFloat(getComputedStyle(car).paddingLeft) || 0)
@@ -583,17 +670,9 @@ function initStage(stage) {
     if (!list.length) return;
     const active = current();
     const t = total();
-    const center = car.scrollLeft + car.clientWidth / 2;
 
     list.forEach((el, i) => {
       el.classList.toggle("act", i === active);
-      if (isGallery) {
-        const elCenter = el.offsetLeft + el.offsetWidth / 2;
-        const d = Math.max(-1.6, Math.min(1.6, (elCenter - center) / Math.max(1, el.offsetWidth)));
-        el.style.setProperty("--r", `${(-d * 9).toFixed(2)}deg`);
-        el.style.setProperty("--sc", `${Math.max(0.82, 1 - Math.abs(d) * 0.12).toFixed(3)}`);
-        el.style.setProperty("--o", `${Math.max(0.35, 1 - Math.abs(d) * 0.32).toFixed(3)}`);
-      }
     });
 
     if (count && t) count.textContent = `${(active % t) + 1} / ${t}`;
@@ -687,245 +766,8 @@ function initStage(stage) {
  * Menginisialisasi semua slider yang ada di halaman
  */
 function initAllStages() {
-  $$(".stage:not(.s-gal)").forEach(initStage);
-  initGalleryWhenNear();
+  $$(".stage").forEach(initStage);
 }
-
-/**
- * Menyiapkan galeri "Our Moment" hanya ketika bagian itu hampir terlihat.
- * Tata letak 3D untuk semua slide cukup berat, jadi tidak perlu dikerjakan
- * saat pengunjung masih berada di layar sampul.
- */
-function initGalleryWhenNear() {
-  const stage = $(".s-gal");
-  if (!stage || !("IntersectionObserver" in window)) {
-    initGallery();
-    return;
-  }
-  const io = new IntersectionObserver(entries => {
-    if (entries.some(e => e.isIntersecting)) {
-      io.disconnect();
-      initGallery();
-    }
-  }, { rootMargin: "800px 0px" });
-  io.observe(stage);
-}
-
-/* Daftar hadiah: buka/tutup beranimasi (panel + panah) */
-const regBox = $("#reg");
-const regToggle = $("#regToggle");
-const regBody = $("#regBody");
-const regLabel = $("#regLabel");
-if (regBox && regToggle && regBody) {
-  regToggle.addEventListener("click", () => {
-    const open = !regBox.classList.contains("open");
-    regBox.classList.toggle("open", open);
-    regToggle.setAttribute("aria-expanded", String(open));
-    regBody.setAttribute("aria-hidden", String(!open));
-    regBody.inert = !open;
-    if (regLabel) regLabel.textContent = open ? "Tutup daftar hadiah" : "Lihat daftar hadiah";
-    const list = $("#regList");
-    if (open && list) {
-      list.scrollLeft = 0;
-      requestAnimationFrame(() => list.mark && list.mark());
-    }
-  });
-}
-
-
-/* ====== 7b. GALERI "OUR MOMENT" ======
-   Carousel 3D otomatis: transform + opacity saja (GPU), tanpa scroll-snap.
-   Bergeser sendiri tiap AUTO_MS selama terlihat; ketuk samping untuk pindah,
-   geser jari/mouse atau tombol panah untuk manual. */
-function initGallery() {
-  const stage = $(".s-gal");
-  const car = $("#gal");
-  if (!stage || !car || stage.dataset.ready) return;
-  stage.dataset.ready = "1";
-
-  const slides = [...car.children];
-  const n = slides.length;
-  const countEl = $("#galCount");
-  const pp = stage.querySelector(".pp");
-  const AUTO_MS = 5000; /* bergeser otomatis tiap 5 detik */
-  let cur = 0;
-  let paused = false;
-  let visible = false;
-  let dragging = false;
-  let moved = false;
-  let timer = 0;
-  let startX = 0;
-
-  stage.classList.toggle("single", n < 2);
-
-  /* Bingkai foto mengikuti tinggi satu layar. Lebar dihitung dari sisa
-     ruang di bawah judul "Our Moment" supaya bingkai memenuhi halaman
-     tanpa mendorong judul keluar dari layar. */
-  const fit = () => {
-    const stageH = car.clientHeight;
-    const carW = car.clientWidth;
-    if (!stageH || !carW) return;
-    const pad = parseFloat(getComputedStyle(car).paddingBottom) || 0;
-    const ar = parseFloat(getComputedStyle(stage).getPropertyValue("--gal-ar")) || 0.8;
-    const maxW = carW * (innerWidth < 600 ? 0.96 : 0.82);
-    const w = Math.max(160, Math.min((stageH - pad) * ar, maxW, 720));
-    car.style.setProperty("--w", `${Math.round(w)}px`);
-  };
-
-  const layout = (instant = false) => {
-    if (!n) return;
-    fit();
-    const w = slides[0].offsetWidth;
-    const step = w * 0.62;
-    slides.forEach((el, i) => {
-      let d = (((i - cur) % n) + n) % n;
-      if (d > n / 2) d -= n;
-      const a = Math.abs(d);
-      const x = d === 0 ? 0 : Math.sign(d) * step * (1 + (a - 1) * 0.5);
-      const scale = Math.max(0.7, 1 - a * 0.14);
-      const rot = Math.max(-28, Math.min(28, -d * 14));
-      const op = a === 0 ? 1 : a === 1 ? 0.75 : a === 2 ? 0.4 : 0;
-      const tf = `translate3d(${x.toFixed(1)}px,0,0) rotateY(${rot}deg) scale(${scale.toFixed(3)})`;
-      const wrapped = el._d !== undefined && Math.abs(d - el._d) > 1.5;
-      el._d = d;
-
-      el.style.zIndex = String(10 - a);
-      el.style.pointerEvents = a <= 2 ? "auto" : "none";
-      el.classList.toggle("act", d === 0);
-      el.setAttribute("aria-hidden", d === 0 ? "false" : "true");
-      if (el.getAttribute("role") === "button") el.tabIndex = d === 0 ? 0 : -1;
-
-      if (instant) {
-        el.style.transition = "none";
-        el.style.transform = tf;
-        el.style.opacity = String(op);
-      } else if (wrapped) {
-        /* Slide yang "melompat" ke sisi seberang muncul memudar, tidak terbang melintasi layar */
-        el.style.transition = "none";
-        el.style.opacity = "0";
-        el.style.transform = tf;
-        void el.offsetWidth;
-        el.style.transition = "";
-        requestAnimationFrame(() => { el.style.opacity = String(op); });
-      } else {
-        el.style.transform = tf;
-        el.style.opacity = String(op);
-      }
-    });
-    if (instant) {
-      void car.offsetWidth;
-      slides.forEach(el => { el.style.transition = ""; });
-    }
-    if (countEl) countEl.textContent = `${cur + 1} / ${n}`;
-  };
-
-  const schedule = () => {
-    clearTimeout(timer);
-    if (paused || reduceMotion || n < 2) return;
-    timer = setTimeout(() => {
-      if (visible && !document.hidden && !dragging) go(1);
-      else schedule();
-    }, AUTO_MS);
-  };
-
-  const go = dir => {
-    if (n < 2) return;
-    cur = (cur + dir + n) % n;
-    layout();
-    schedule();
-  };
-
-  new IntersectionObserver(es => {
-    visible = es[0].isIntersecting;
-    if (visible) schedule();
-  }, { threshold: 0.3 }).observe(stage);
-
-  /* Geser jari / mouse */
-  car.addEventListener("pointerdown", e => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    startX = e.clientX;
-    dragging = true;
-    moved = false;
-    car.classList.add("drag");
-  });
-  window.addEventListener("pointermove", e => {
-    if (dragging && Math.abs(e.clientX - startX) > 8) moved = true;
-  }, { passive: true });
-  const endDrag = (e, cancelled) => {
-    if (!dragging) return;
-    dragging = false;
-    car.classList.remove("drag");
-    const dx = e.clientX - startX;
-    if (!cancelled && Math.abs(dx) > 40) {
-      moved = true;
-      go(dx < 0 ? 1 : -1);
-    } else {
-      schedule();
-    }
-  };
-  window.addEventListener("pointerup", e => endDrag(e, false));
-  window.addEventListener("pointercancel", e => endDrag(e, true));
-
-  /* Ketuk: slide tengah = perbesar foto, slide samping = pindah ke sana */
-  car.addEventListener("click", e => {
-    if (moved) {
-      moved = false;
-      return;
-    }
-    const slide = e.target.closest(".slide");
-    if (!slide) return;
-    const i = slides.indexOf(slide);
-    if (i === cur) {
-      if (C.gallery.length) showLightbox(+slide.dataset.i);
-    } else {
-      cur = i;
-      layout();
-      schedule();
-    }
-  });
-
-  stage.addEventListener("click", e => {
-    const btn = e.target.closest(".nav");
-    if (btn) go(+btn.dataset.d);
-  });
-
-  stage.addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft") go(-1);
-    else if (e.key === "ArrowRight") go(1);
-    else if ((e.key === "Enter" || e.key === " ") && e.target.closest(".slide.act") && C.gallery.length) {
-      e.preventDefault();
-      showLightbox(+e.target.closest(".slide").dataset.i);
-    }
-  });
-
-  if (pp) {
-    pp.onclick = () => {
-      paused = !paused;
-      pp.innerHTML = ic(paused ? "play" : "pause");
-      pp.setAttribute("aria-pressed", String(paused));
-      pp.setAttribute("aria-label", paused ? "Putar geser otomatis" : "Jeda geser otomatis");
-      schedule();
-    };
-  }
-
-  let resizeRaf = 0;
-  addEventListener("resize", () => {
-    cancelAnimationFrame(resizeRaf);
-    resizeRaf = requestAnimationFrame(() => layout(true));
-  }, { passive: true });
-
-  /* Tinggi section bisa berubah setelah font termuat atau bilah alamat
-     ponsel muncul/hilang; ukur ulang bingkai saat itu terjadi. */
-  if ("ResizeObserver" in window) {
-    new ResizeObserver(() => {
-      if (stage.clientHeight) layout(true);
-    }).observe(stage);
-  }
-
-  car.mark = () => layout(true);
-  layout(true);
-}
-
 
 /* ====== 7c. TIMELINE "THE JOURNEY" ======
    Garis terisi mengikuti scroll: tumbuh ke bawah saat turun, menyusut saat
@@ -1340,7 +1182,7 @@ function setupRsvpForm() {
     n.value = guest.name === "Tamu Undangan" ? "" : guest.name;
     n.readOnly = guest.priority;
   }
-  const max = Math.max(1, +guest.max || 1);
+  const max = Math.max(1, +guest.maxPax || 1);
   const j = $("#j");
   if (j) {
     j.innerHTML = Array.from({ length: max }, (_, i) =>
@@ -1638,7 +1480,8 @@ if (rsvpForm) {
       else toast("Mode demo: data belum tersimpan ke Spreadsheet.");
     } catch (err) {
       if (msg) {
-        msg.textContent = "Gagal mengirim. Periksa koneksi lalu coba lagi.";
+        const serverMsg = err && err.message && !/failed to fetch|networkerror|load failed/i.test(err.message);
+        msg.textContent = serverMsg ? err.message : "Gagal mengirim. Periksa koneksi lalu coba lagi.";
         msg.classList.add("error");
       }
       if (btn) {
@@ -1656,104 +1499,27 @@ if (rsvpForm) {
 }
 
 
-/* ====== 9. LIGHTBOX ====== */
-let lightboxIndex = 0;
-let lbCloseTimer = 0;
-const lb = $("#lb");
-
-/**
- * Menampilkan gambar dalam modal lightbox layar penuh
- * @param {number} i - Indeks foto pada galeri
- */
-function showLightbox(i) {
-  if (!C.gallery.length || !lb) return;
-  clearTimeout(lbCloseTimer);
-  lb.classList.remove("closing");
-  lightboxIndex = (i + C.gallery.length) % C.gallery.length;
-  const img = lb.querySelector("img");
-  if (img) {
-    img.src = C.gallery[lightboxIndex];
-    img.alt = `Foto ${lightboxIndex + 1}`;
-  }
-  lb.classList.add("show");
-  document.body.classList.add("lb-open");
-}
-
-/**
- * Menutup modal lightbox
- */
-function closeLightbox() {
-  if (!lb || !lb.classList.contains("show") || lb.classList.contains("closing")) return;
-  document.body.classList.remove("lb-open");
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const finish = () => {
-    lb.classList.remove("show", "closing");
-  };
-  if (reduce) {
-    finish();
-    return;
-  }
-  lb.classList.add("closing");
-  clearTimeout(lbCloseTimer);
-  lbCloseTimer = setTimeout(finish, 220);
-}
-
-if ($("#lbx")) $("#lbx").onclick = closeLightbox;
-if ($("#lbp")) $("#lbp").onclick = () => showLightbox(lightboxIndex - 1);
-if ($("#lbn")) $("#lbn").onclick = () => showLightbox(lightboxIndex + 1);
-
-if (lb) {
-  lb.addEventListener("click", e => {
-    if (e.target === lb) closeLightbox();
-  });
-}
-
-addEventListener("keydown", e => {
-  if (!lb || !lb.classList.contains("show")) return;
-  if (e.key === "Escape") closeLightbox();
-  if (e.key === "ArrowLeft") showLightbox(lightboxIndex - 1);
-  if (e.key === "ArrowRight") showLightbox(lightboxIndex + 1);
-});
-
-
-/* ====== 10. SHARE & COPY ====== */
-// Delegasi klik tombol salin rekening/nomor hadiah
+/* ====== 10. COPY ====== */
+// Delegasi klik tombol salin nomor rekening
 document.addEventListener("click", e => {
   const btn = e.target.closest("[data-c]");
   if (!btn) return;
-  const gift = C.gifts[+btn.dataset.c];
-  if (gift) {
-    copyText(gift.value).then(ok => toast(ok ? "Tersalin ke clipboard" : "Gagal menyalin, salin manual"));
+  const accounts = Array.isArray(CONFIG.accounts) ? CONFIG.accounts : [];
+  const acc = accounts[+btn.dataset.c];
+  if (acc) {
+    copyText(acc.number || "").then(ok => toast(ok ? "Nomor tersalin" : "Gagal menyalin, salin manual"));
   }
 });
 
-const copyVenueBtn = $("#copyVenue");
-if (copyVenueBtn) {
-  copyVenueBtn.onclick = () => {
-    copyText(C.venue).then(ok => toast(ok ? "Alamat tersalin" : "Gagal menyalin, salin manual"));
-  };
-}
-
-const shareBtn = $("#shareBtn");
-if (shareBtn) {
-  shareBtn.onclick = async () => {
-    const data = {
-      title: document.title,
-      text: `Undangan pernikahan ${a.nick} & ${b.nick}`,
-      url: SITE_SHARE_URL
-    };
-    if (navigator.share) {
-      try {
-        await navigator.share(data);
-        return;
-      } catch (e) {
-        if (e.name === "AbortError") return;
-      }
-    }
-    const ok = await copyText(SITE_SHARE_URL);
-    toast(ok ? "Tautan undangan tersalin" : "Gagal menyalin tautan");
-  };
-}
+// Delegasi klik tombol salin alamat lokasi
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-copy]");
+  if (!btn) return;
+  const loc = C.locations[+btn.dataset.copy];
+  if (loc) {
+    copyText(loc.address).then(ok => toast(ok ? "Alamat tersalin" : "Gagal menyalin, salin manual"));
+  }
+});
 
 const topBtn = $("#topBtn");
 if (topBtn) {
@@ -2097,7 +1863,7 @@ const FLORAL_ART = `<svg viewBox="0 0 240 240" aria-hidden="true" focusable="fal
 /* Ranting bingkai sampul: dua batang menyusuri sisi atas dan sisi kiri bingkai
    (bergelombang melintasi garis), dengan kuntum, daun, dan tunas di sepanjang batang.
    Titik (0,0) = sudut bingkai; sudut lain didapat dengan pencerminan (CSS). */
-const bloomG = (x, y, r, s, d) => `<g transform="translate(${x} ${y})"><g class="br" style="--bd:${d}s"><use href="#fl-bloom" transform="rotate(${r}) scale(${s})"/></g></g>`;
+const bloomG = (x, y, r, s, d, sway) => `<g transform="translate(${x} ${y})"><g class="br${sway ? " sway" : ""}" style="--bd:${d}s"><use href="#fl-bloom" transform="rotate(${r}) scale(${s})"/></g></g>`;
 const leafG = (x, y, r, d) => `<g transform="translate(${x} ${y}) rotate(${r})"><path class="lf" style="--bd:${d}s" d="M0 0c6-8 16-10 24-6-5 8-15 10-24 6z" fill="#9db9d3"/></g>`;
 const budG = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 5C-3.6 2 -4 -4 0 -7 4 -4 3.6 2 0 5Z" fill="#f7b6ca" stroke="#ea83a7" stroke-width=".4"/><path d="M0 -6C.6 -3 .6 1 0 3.6" stroke="#d9557f" stroke-width=".4" stroke-linecap="round" fill="none"/></g>`;
 const COVER_ART = `<svg viewBox="0 0 260 260" aria-hidden="true" focusable="false"><g class="wind">
@@ -2107,7 +1873,7 @@ const COVER_ART = `<svg viewBox="0 0 260 260" aria-hidden="true" focusable="fals
 <path d="M104 6C116 -8 132 -14 150 -9" fill="none" stroke="#8a6b6f" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M170 -4C180 -14 192 -18 204 -15" fill="none" stroke="#8a6b6f" stroke-width="1.3" stroke-linecap="round"/>
 ${leafG(56, 8, -22, 0)}${leafG(126, -4, 24, -1.2)}${leafG(180, -6, -16, -0.6)}
-${bloomG(78, 13, 30, 0.9, -1.4)}${bloomG(152, -9, -20, 0.78, -2.6)}${bloomG(214, 10, 15, 0.62, -0.8)}${bloomG(206, -15, 40, 0.5, -3.2)}
+${bloomG(78, 13, 30, 0.9, -1.4, 1)}${bloomG(152, -9, -20, 0.78, -2.6)}${bloomG(214, 10, 15, 0.62, -0.8)}${bloomG(206, -15, 40, 0.5, -3.2)}
 ${budG(122, -15, -30)}${budG(36, -9, 20)}${budG(190, 6, 10)}
 </g>
 <g class="tw tw2" style="transform-origin:0px 0px">
@@ -2115,10 +1881,10 @@ ${budG(122, -15, -30)}${budG(36, -9, 20)}${budG(190, 6, 10)}
 <path d="M6 104C-8 116 -14 132 -9 150" fill="none" stroke="#8a6b6f" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M-4 170C-14 180 -18 192 -15 204" fill="none" stroke="#8a6b6f" stroke-width="1.3" stroke-linecap="round"/>
 ${leafG(8, 56, 112, -0.4)}${leafG(-4, 126, 66, -1.8)}${leafG(-6, 180, 106, -2.4)}
-${bloomG(13, 78, -30, 0.9, -2.1)}${bloomG(-9, 152, 20, 0.78, -0.5)}${bloomG(10, 214, -15, 0.62, -1.7)}${bloomG(-15, 206, -40, 0.5, -2.9)}
+${bloomG(13, 78, -30, 0.9, -2.1, 1)}${bloomG(-9, 152, 20, 0.78, -0.5)}${bloomG(10, 214, -15, 0.62, -1.7)}${bloomG(-15, 206, -40, 0.5, -2.9)}
 ${budG(-15, 122, 60)}${budG(-9, 36, 70)}${budG(6, 190, 80)}
 </g>
-${bloomG(10, 10, 12, 1.25, 0)}${bloomG(38, 0, -8, 0.7, -2)}${bloomG(0, 38, 8, 0.7, -3.4)}
+${bloomG(10, 10, 12, 1.25, 0, 1)}${bloomG(38, 0, -8, 0.7, -2)}${bloomG(0, 38, 8, 0.7, -3.4)}
 </g></svg>`;
 
 /* Ranting di bagian isi undangan baru "mekar" setelah pengunjung benar-benar
@@ -2155,6 +1921,22 @@ ${budG(44, 114, 24)}
 
 const coverFlorals = [];
 
+/* Decode aset sampul lebih dulu supaya bingkai bunga tidak sempat berkedip
+   saat .in dipasang di tengah animasi tirai. */
+function primeCoverArt() {
+  const urls = [];
+  if (C.floralImg) urls.push(C.floralImg);
+  if (CONFIG.venuePhoto) urls.push(CONFIG.venuePhoto);
+  urls.forEach(src => {
+    const im = new Image();
+    im.decoding = "async";
+    im.src = src;
+    if (im.decode) im.decode().catch(() => {});
+  });
+  const coverImg = document.querySelector("#slides img.on");
+  if (coverImg && coverImg.decode) coverImg.decode().catch(() => {});
+}
+
 function initFloral() {
   /* Sampul memakai ilustrasi ranting utuh. Foto mempelai dan kartu acara
      memakai rumpun bunga sakura di sudut luar bingkai agar seragam. */
@@ -2183,7 +1965,7 @@ function initFloral() {
         el.className = `floral ${kind} ${p}`;
         el.setAttribute("aria-hidden", "true");
         el.innerHTML = `<span class="fl-in">${isCover
-          ? (C.floralImg ? `<img src="${esc(C.floralImg)}" alt="" draggable="false">` : COVER_ART)
+          ? (C.floralImg ? `<img src="${esc(C.floralImg)}" alt="" draggable="false" decoding="async">` : COVER_ART)
           : (hasBranch ? COVER_ART : FLOWER_ART)}</span>`;
         host.appendChild(el);
         return el;
@@ -2801,20 +2583,27 @@ if (envBox && envSeal) {
 
 
 /* ====== 17. INITIALIZATION ====== */
-resolveGuest()
-  .then(() => {
+async function boot() {
+  const gate = await resolveGuest();
+  if (!gate || !gate.ok) {
+    showGuard((gate && gate.reason) || "invalid");
+    return;
+  }
+  document.body.classList.remove("guard-pending");
+  try {
     renderContent();
+    primeCoverArt();
     /* Pekerjaan berat dipisahkan ke waktu luang: sampul tampil lebih cepat
        dan ketukan pertama pengunjung tidak tertahan tugas panjang. */
     whenIdle(() => initAllStages());
     whenIdle(() => initTilt());
-    return loadWishes();
-  })
-  .then(() => {
+    await loadWishes();
     observeReveals();
-  })
-  .catch(err => {
+  } catch (err) {
     console.error("Inisialisasi undangan:", err);
     renderContent();
+    primeCoverArt();
     initAllStages();
-  });
+  }
+}
+boot();

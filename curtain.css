@@ -11,12 +11,10 @@
   --ct-duration: 2.6s;
 
   /* Kain HD: 1366x768 untuk layar biasa, 1920x1080 untuk DPR tinggi.
-     Keduanya 16:9 sehingga pemotongan background seragam di semua breakpoint. */
-  --curtain-img:
-    image-set(
-      url("assets/img/tirai_navy_desktop_1366x768.jpg?v=1") 1x,
-      url("assets/img/tirai_navy_desktop_1920x1080.jpg?v=1") 2x
-    );
+     Keduanya 16:9 sehingga pemotongan background seragam di semua breakpoint.
+     URL biasa dipakai lebih dulu supaya tirai tetap tampil di browser yang
+     belum mengenal image-set(); versi 1x/2x hanya ditingkatkan bila didukung. */
+  --curtain-img: url("assets/img/tirai_navy_desktop_1366x768.jpg?v=1");
 
   --ct-deep: color-mix(in srgb, var(--c-navy) 96%, var(--c-pink));
   --ct-mid: color-mix(in srgb, var(--c-navy) 84%, var(--c-cream));
@@ -42,6 +40,17 @@
   overscroll-behavior: contain;
 }
 
+/* Versi 1x/2x hanya dipakai bila browser mendukung image-set(). */
+@supports (background-image: image-set(url("assets/img/tirai_navy_desktop_1366x768.jpg?v=1") 1x)) {
+  #curtain {
+    --curtain-img:
+      image-set(
+        url("assets/img/tirai_navy_desktop_1366x768.jpg?v=1") 1x,
+        url("assets/img/tirai_navy_desktop_1920x1080.jpg?v=1") 2x
+      );
+  }
+}
+
 /* Desktop besar tetap memakai master 1920x1080. */
 @media (min-width: 1600px) {
   #curtain {
@@ -61,7 +70,10 @@
   z-index: 0;
   pointer-events: none;
   opacity: 1;
-  background:
+  /* Warna dasar navy menjaga panggung tetap gelap walau browser belum
+     mengenal color-mix() sehingga gradasinya diabaikan. */
+  background-color: var(--c-navy);
+  background-image:
     radial-gradient(120% 90% at 50% 34%,
       color-mix(in srgb, var(--c-navy) 88%, var(--c-pink)) 0%,
       var(--c-navy) 58%,
@@ -430,9 +442,18 @@
   display: block;
   overflow: hidden;
   background-color: var(--c-navy);
-  background-image: var(--curtain-img, none);
-  background-repeat: no-repeat;
-  background-size: 200% 100%;
+  /* Lapisan lipatan CSS di bawah foto: kalau berkas foto gagal dimuat,
+     tirai tetap terbaca sebagai kain bergelombang, bukan layar navy rata. */
+  background-image:
+    var(--curtain-img, none),
+    repeating-linear-gradient(90deg,
+      #081227 0px,
+      #14264a 9px,
+      #3a5a94 19px,
+      #1c3160 30px,
+      #081227 44px);
+  background-repeat: no-repeat, repeat-x;
+  background-size: 200% 100%, 100% 100%;
   transform-style: preserve-3d;
   /* Satu layer tekstur besar: scaleX saat membuka tidak memicu raster
      ulang tiap frame. */
@@ -499,6 +520,7 @@
 /* Citra tirai baru: tiap lipatan membawa potongan gambar yang sama,
    jadi kain tetap bergerak mengikuti transform lipatan. */
 #curtain.has-cover-image .ct-pleat {
+  background-color: var(--c-navy);
   background-color: color-mix(in srgb, var(--pink) 42%, var(--c-cream));
   background-image: var(--curtain-img, none);
   background-repeat: no-repeat;
@@ -1054,8 +1076,9 @@ body.curtain-anim:not(.curtain-done) .curtain__mono {
 
 /* Kaca kartu tamu memakai backdrop-filter. Selama kain bergerak di atasnya,
    area di belakang kaca berubah tiap frame sehingga blur harus dihitung
-   ulang terus-menerus. Blur dimatikan hanya saat bukaan, lalu kembali lagi
-   setelah .curtain-done; latar gradien kartu tetap sama. */
+   ulang terus-menerus. Blur dimatikan selama bukaan, lalu kembali lagi
+   setelah .curtain-done (tirai sudah keluar frame); latar gradien kartu
+   tetap sama. */
 body.curtain-anim:not(.curtain-done) #cover .guest-card {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -1083,11 +1106,12 @@ body.curtain-hold #cover > .floral svg g g g {
 }
 
 /* Ranting bunga bingkai adalah SVG paling berat di halaman. Selama kain
-   bergerak, ranting disembunyikan dari paint (bukan sekadar dijeda) supaya
-   raster SVG besar tidak berebut frame dengan tirai. Begitu .curtain-done
-   masuk, ranting tampil normal dan goyangannya lanjut. */
-body.curtain-anim:not(.curtain-done) #cover .cover-frame .floral,
-body.curtain-anim:not(.curtain-done) #cover > .floral {
+   bergerak dan welcome belum masuk, ranting disembunyikan dari paint supaya
+   raster SVG besar tidak berebut frame dengan tirai. Begitu .welcome-in
+   masuk (tepat di tengah bukaan), ranting langsung ditampilkan dan mekar
+   bersama teks; class .curtain-done tidak lagi menunggu tirai hilang. */
+body.curtain-anim:not(.welcome-in) #cover .cover-frame .floral,
+body.curtain-anim:not(.welcome-in) #cover > .floral {
   display: none;
 }
 

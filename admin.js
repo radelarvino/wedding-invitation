@@ -52,7 +52,7 @@ const demoWishes = [
   { nama: "Fajar Nugroho", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair.", waktu: "2026-12-01T20:10:00+07:00" },
   { nama: "Keluarga Hartono", hadir: "Hadir", ucapan: "Selamat menempuh hidup baru. Semoga sakinah, mawaddah, warahmah.", waktu: "2026-11-30T13:22:00+07:00" },
   { nama: "Siti Aminah", hadir: "Tidak dapat hadir", ucapan: "Mohon maaf belum bisa hadir. Semoga hari bahagianya penuh berkah.", waktu: "2026-11-28T09:05:00+07:00" },
-  { nama: "Rizky Pratama", hadir: "Hadir", ucapan: "Congrats Ramiz & Denayu! Sampai jumpa di hari H.", waktu: "2026-11-27T18:45:00+07:00" }
+  { nama: "Rizky Pratama", hadir: "Hadir", ucapan: "Congrats Denayu & Ramiz! Sampai jumpa di hari H.", waktu: "2026-11-27T18:45:00+07:00" }
 ];
 const demoAccounts = [
   { username: "moderator1", nama: "Sari Kusuma", role: "moderator", status: "Aktif", dibuat: "2026-11-20T10:00:00+07:00", terakhir: "2026-12-13T07:45:00+07:00" },
@@ -87,7 +87,7 @@ function fmtTime(value) {
 function fmtNum(n) { return (+n || 0).toLocaleString("id-ID"); }
 function waHref(g) {
   const link = g.link || "";
-  const msg = `Assalamu'alaikum ${g.nama}, kami mengundang Anda untuk hadir di pernikahan Ramiz & Denayu. Berikut tautan undangannya: ${link}`;
+  const msg = `Assalamu'alaikum ${g.nama}, kami mengundang Anda untuk hadir di pernikahan Denayu & Ramiz. Berikut tautan undangannya: ${link}`;
   let n = String(g.wa || "").replace(/\D/g, "");
   if (n.startsWith("0")) n = "62" + n.slice(1);
   if (n.startsWith("8")) n = "62" + n;
@@ -797,7 +797,7 @@ function initRequestLink() {
   const adminName = CONFIG.ADMIN_NAME || "Admin";
   let number = String(CONFIG.ADMIN_WA || "").replace(/\D/g, "");
   if (number.startsWith("0")) number = "62" + number.slice(1);
-  const text = `Halo ${adminName}, saya ingin mengajukan akun moderator untuk Dashboard Undangan Ramiz & Denayu.\n\nNama lengkap: \nUsername yang diinginkan: \nNomor WhatsApp: \n\nTerima kasih.`;
+  const text = `Halo ${adminName}, saya ingin mengajukan akun moderator untuk Dashboard Undangan Denayu & Ramiz.\n\nNama lengkap: \nUsername yang diinginkan: \nNomor WhatsApp: \n\nTerima kasih.`;
   const href = number
     ? `https://wa.me/${number}?text=${encodeURIComponent(text)}`
     : `https://wa.me/?text=${encodeURIComponent(text)}`;

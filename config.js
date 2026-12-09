@@ -15,7 +15,17 @@ window.WEDDING_CONFIG = {
   // Nomor WhatsApp administrator untuk pengajuan akun moderator.
   // Tulis dengan kode negara, misalnya 6281234567890.
   ADMIN_WA: "6285591546882",
-  ADMIN_NAME: "Vino"
+  ADMIN_NAME: "Vino",
+  // Halaman pengalihan setelah peringatan undangan private.
+  // TODO: isi URL tujuan (mis. halaman depan situs) sebelum publikasi.
+  REDIRECT_URL: "",
+  // Tiga kartu rekening pada bagian Hadiah.
+  // TODO: ganti nomor dan nama pemilik dengan data sebenarnya.
+  accounts: [
+    { label: "BCA", bank: "BCA", number: "TODO", holder: "Ramiz Qudamah" },
+    { label: "BCA", bank: "BCA", number: "TODO", holder: "Denayu Tiara" },
+    { label: "Dana", bank: "Dana", number: "TODO", holder: "Ramiz Qudamah" }
+  ]
 };
 
 /* Penanda bahwa JavaScript aktif — agar animasi reveal tidak menyembunyikan

@@ -124,7 +124,11 @@ body {
 
 body.locked {
   overflow: hidden;
+  /* Fallback vh lebih dulu untuk browser tanpa dvh, dan warna dasar navy
+     supaya tidak ada pita cream/pink yang mengintip di bawah sampul. */
+  height: 100vh;
   height: 100dvh;
+  background-color: #0d1730;
 }
 
 body.lb-open {
@@ -381,7 +385,9 @@ button {
   position: fixed;
   inset: 0;
   z-index: 50;
+  min-height: 100vh;
   min-height: 100svh;
+  height: 100vh;
   height: 100dvh;
   display: flex;
   align-items: center;
@@ -389,7 +395,8 @@ button {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background:
+  background-color: #0d1730;
+  background-image:
     radial-gradient(90vmax 70vmax at 50% -10%, rgba(120, 160, 210, 0.20), transparent 62%),
     radial-gradient(70vmax 60vmax at 80% 110%, rgba(240, 169, 191, 0.12), transparent 60%),
     linear-gradient(160deg, #142040 0%, #0e1628 52%, #111c34 100%);
@@ -485,7 +492,7 @@ button {
   border: 1px solid rgba(232, 192, 184, 0.42);
   box-shadow: inset 0 0 0 1px rgba(240, 169, 191, 0.10);
   opacity: 0;
-  animation: frameDraw 1.2s 0.3s ease-out forwards;
+  animation: frameDraw 0.9s 0.05s ease-out forwards;
 }
 
 /* Mask gradien lama diganti border datar di atas. */
@@ -506,7 +513,7 @@ button {
   /* Filter drop-shadow baru dipasang setelah tirai selesai: saat kain
      bergerak, bayangan SVG ini memaksa raster ulang tiap frame. */
   filter: none;
-  animation: cornerIn 0.9s 1.4s var(--ease-out) forwards;
+  animation: cornerIn 0.7s 0.55s var(--ease-out) forwards;
 }
 
 body.curtain-done .cover-frame .cf {
@@ -3868,8 +3875,10 @@ body.locked #petals {
 
 /* Kuntum di bingkai sampul ikut bergoyang, bukan hanya tangkainya. Geraknya
    kecil dan memakai transform saja; --bd dari tiap kuntum membuat goyangan
-   tidak serempak. Hanya berjalan saat ranting sampul terlihat. */
-#cover .floral.run .br {
+   tidak serempak. Hanya kuntum besar yang ditandai .sway yang ikut bergerak:
+   kalau keempat puluh kuntum beranimasi sendiri, tiap frame harus menggambar
+   ulang seluruh SVG dan ponsel kelas menengah jadi tersendat. */
+#cover .floral.run .br.sway {
   transform-origin: 0 0;
   animation: coverBloomSway 8s ease-in-out var(--bd, 0s) infinite both;
 }
@@ -7853,6 +7862,21 @@ main > section::after {
   bottom: -5px;
 }
 
+/* Pause Ucapan di ponsel: ruang bawah carousel dilebarkan sedikit supaya
+   tombol jeda turun dan berhenti menimpa tepi kartu ucapan. Tinggi tombol
+   ikut diperhitungkan (44 px) plus napas di atas dan bawahnya. */
+@media (max-width: 1023.98px) {
+  #rsvp .s-wish .car,
+  .s-rsvp .s-wish .car {
+    padding-bottom: max(clamp(2.2rem, 4.2vh, 2.9rem), 3.95rem);
+  }
+
+  #rsvp .s-wish .pp,
+  .s-rsvp .s-wish .pp {
+    bottom: 0.35rem;
+  }
+}
+
 #galeri .count {
   margin-top: 10px;
 }
@@ -8946,12 +8970,13 @@ main > section {
    ===================================================================== */
 
 main > section {
+  min-height: 100vh;
   min-height: 100svh;
   min-height: 100dvh;
 }
 
 #galeri {
-  min-height: 100svh;
+  min-height: 100vh;
   min-height: 100dvh;
 }
 
@@ -10787,6 +10812,7 @@ html.js #cerita .jr-item.is-in,
    Wedding Event: buku Akad & Tasyakuran lebih tinggi, padding lega.
    --------------------------------------------------------------------- */
 #acara {
+  min-height: 108vh;
   min-height: 108svh;
   min-height: 108dvh;
 }
@@ -14421,31 +14447,30 @@ body.open main {
 }
 
 /* ---------------------------------------------------------------------
-   B. Tombol "Buka undangan": navy yang menyatu dengan latar sampul,
-   dengan tepi emas tipis dan pendar mawar lembut sebagai aksen.
+   B. Tombol "Buka undangan": latar pink sakura seperti semula. Hanya
+   teks dan ikonnya yang diberi navy agar menyatu dengan sampul.
    --------------------------------------------------------------------- */
 #cover #openBtn.btn-open {
-  border-color: rgba(229, 207, 168, 0.46);
-  background: linear-gradient(135deg, #1a2a52 0%, #101d3f 48%, #0b1633 100%);
-  color: #f7f0e1;
-  text-shadow: 0 1px 2px rgba(4, 10, 28, 0.55);
+  border-color: rgba(255, 225, 234, 0.68);
+  background: linear-gradient(135deg, #f9adc3 0%, #f18aae 44%, #d95c87 100%);
+  color: var(--navy);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 16px 30px -14px rgba(4, 10, 28, 0.8),
-    0 0 26px rgba(234, 131, 167, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -2px 10px rgba(0, 0, 0, 0.35);
+    0 16px 30px -14px rgba(217, 92, 135, 0.72),
+    0 0 26px rgba(239, 126, 164, 0.3),
+    inset 0 1px 0 rgba(255, 248, 244, 0.52),
+    inset 0 -2px 10px rgba(150, 32, 72, 0.2);
 }
 
 #cover #openBtn.btn-open:hover,
 #cover #openBtn.btn-open:focus-visible {
-  background: linear-gradient(135deg, #22345f 0%, #16264c 48%, #0d1a38 100%);
-  border-color: rgba(236, 214, 176, 0.7);
-  color: #fffdf8;
+  background: linear-gradient(135deg, #ffe1ea 0%, #f9adc3 46%, #ef7ea4 100%);
+  border-color: rgba(255, 240, 246, 0.82);
+  color: var(--navy);
   box-shadow:
-    0 18px 34px -14px rgba(4, 10, 28, 0.84),
-    0 0 30px rgba(234, 131, 167, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -2px 10px rgba(0, 0, 0, 0.32);
+    0 18px 34px -14px rgba(217, 92, 135, 0.78),
+    0 0 34px rgba(249, 173, 195, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
 }
 
 /* Kilau putih bawaan .btn tidak dipakai pada tombol pembuka. */
@@ -15009,9 +15034,9 @@ body.env-open:not(.env-entered) #cover .cover-content {
 #cover #openBtn.btn-open:active {
   transform: translateY(0) scale(0.985);
   box-shadow:
-    0 10px 22px -12px rgba(4, 10, 28, 0.82),
-    0 0 22px rgba(234, 131, 167, 0.18),
-    inset 0 2px 10px rgba(0, 0, 0, 0.4);
+    0 10px 22px -12px rgba(217, 92, 135, 0.72),
+    0 0 22px rgba(239, 126, 164, 0.26),
+    inset 0 2px 10px rgba(150, 32, 72, 0.24);
 }
 
 /* Saat tirai sudah pergi, biarkan sampul memakai transisi aslinya. */
@@ -15692,54 +15717,34 @@ body.env-entered #cover .cover-content {
   }
 }
 /* ---------------------------------------------------------------------
-   Ornamen Mempelai (final): desain lama berupa dua ranting sakura mendatar
-   yang bertemu di tengah, memanjang dari tepi kiri ke tepi kanan. Berada di
-   alur dokumen setelah isi, sehingga tidak menimpa nama pada layar pendek.
+   Ornamen Mempelai (final): satu ranting sakura memanjang penuh dari tepi
+   kiri ke tepi kanan, di-tile ulang secara horizontal. Pola SVG dibuat
+   menyambung di x=0 dan x=900, jadi tidak ada gap walau layar sangat lebar.
+   Lebar dihitung dari padding section (bukan 100vw) supaya tidak pernah
+   memicu scroll horizontal saat scrollbar muncul.
    --------------------------------------------------------------------- */
 #mempelai > .sakura-branches {
   position: relative;
   z-index: 0;
   flex: 0 0 auto;
-  width: 100vw;
-  height: clamp(44px, calc(13.333vw + 5.33px), 198px);
-  margin: auto calc(50% - 50vw) 0;
+  width: auto;
+  height: clamp(56px, 8.4vw, 164px);
+  margin: auto calc(var(--pad-x) * -1) 0;
   pointer-events: none;
+  background-image: url("assets/sakura-branch-h.svg?v=16");
+  background-repeat: repeat-x;
+  background-position: center bottom;
+  background-size: auto 100%;
+  filter: drop-shadow(0 0 20px rgba(234, 131, 167, 0.16));
+  opacity: 0.62;
 }
 
 #mempelai > .sakura-branches > .sakura-branch {
-  position: absolute;
-  top: 0;
-  bottom: auto;
-  display: block;
-  width: calc(50vw + 20px);
-  height: 100%;
-  z-index: 0;
-  opacity: 0.62;
-  pointer-events: none;
-  filter: drop-shadow(0 0 20px rgba(234, 131, 167, 0.16));
-}
-
-#mempelai > .sakura-branches > .sakura-branch.left {
-  left: -10px;
-  right: auto;
-}
-
-#mempelai > .sakura-branches > .sakura-branch.right {
-  right: -10px;
-  left: auto;
-  transform: scaleX(-1);
-}
-
-#mempelai > .sakura-branches > .sakura-branch img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
-  display: block;
+  display: none;
 }
 
 @media (max-width: 599.98px) {
-  #mempelai > .sakura-branches > .sakura-branch {
+  #mempelai > .sakura-branches {
     opacity: 0.58;
   }
 }
@@ -15872,46 +15877,6 @@ body.env-entered #cover .cover-content {
     margin-bottom: auto;
   }
 
-  #mempelai > .sakura-branches {
-    position: absolute;
-    top: 22%;
-    left: 50%;
-    right: auto;
-    bottom: auto;
-    width: min(1200px, 98vw);
-    height: clamp(170px, 16vw, 230px);
-    margin: 0;
-    transform: translateX(-50%);
-    z-index: 0;
-    opacity: 0.95;
-    pointer-events: none;
-  }
-
-  #mempelai > .sakura-branches > .sakura-branch {
-    top: auto;
-    bottom: 0;
-    width: 44%;
-    height: 100%;
-    opacity: 0.92;
-    filter: drop-shadow(0 0 24px rgba(234, 131, 167, 0.3));
-  }
-
-  #mempelai > .sakura-branches > .sakura-branch.left {
-    left: 4%;
-    right: auto;
-    transform: scaleX(1);
-  }
-
-  #mempelai > .sakura-branches > .sakura-branch.right {
-    right: 4%;
-    left: auto;
-    transform: scaleX(-1);
-  }
-
-  #mempelai > .sakura-branches > .sakura-branch img {
-    object-position: center bottom;
-  }
-
   #mempelai .pair {
     position: relative;
     z-index: 1;
@@ -15928,4 +15893,453 @@ body.env-entered #cover .cover-content {
       radial-gradient(34% 50% at 72% 46%, rgba(234, 131, 167, 0.24), transparent 72%);
     filter: blur(8px);
   }
+}
+
+
+/* =====================================================================
+   REVISI — GATE PRIVATE
+   ===================================================================== */
+body.guard-pending #curtain,
+body.guard-pending #cover,
+body.guard-pending #pill,
+body.guard-pending #progress,
+body.guard-pending .fab,
+body.guard-pending main,
+body.guard-pending #stageLight,
+body.guard-pending .sakura-fall,
+body.guard-pending #petals,
+body.guard-on #curtain,
+body.guard-on #cover,
+body.guard-on #pill,
+body.guard-on #progress,
+body.guard-on .fab,
+body.guard-on main,
+body.guard-on #stageLight,
+body.guard-on .sakura-fall,
+body.guard-on #petals {
+  visibility: hidden !important;
+}
+
+.guard {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background:
+    radial-gradient(60% 55% at 50% 12%, rgba(234, 131, 167, 0.2), transparent 66%),
+    linear-gradient(165deg, #0d1938 0%, var(--navy) 58%, #081126 100%);
+  color: var(--cream);
+  text-align: center;
+}
+
+.guard[hidden] { display: none; }
+
+.guard--noscript {
+  background: linear-gradient(165deg, #0d1938 0%, var(--navy) 58%, #081126 100%);
+}
+
+.guard__card {
+  width: min(560px, 100%);
+  padding: clamp(1.6rem, 4vw, 2.8rem) clamp(1.2rem, 4vw, 2.4rem);
+  border-radius: 22px;
+  border: 1px solid rgba(247, 182, 202, 0.35);
+  background: linear-gradient(160deg, rgba(19, 34, 74, 0.94), rgba(11, 22, 51, 0.97));
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.guard__orn {
+  display: block;
+  width: 64px;
+  margin: 0 auto 0.85rem;
+  color: var(--pink-2);
+}
+
+.guard__orn svg {
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+}
+
+.guard__eyebrow {
+  margin: 0;
+  font: 600 0.64rem/1.4 var(--font-ui);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--pink-2);
+}
+
+.guard__card h1 {
+  margin: 0.45rem 0 0.75rem;
+  font: 400 clamp(1.65rem, 4.6vw, 2.5rem)/1.15 var(--font-display);
+  color: var(--cream-2);
+}
+
+.guard__card p {
+  max-width: 34rem;
+  margin: 0 auto 0.9rem;
+  font-size: clamp(0.86rem, 0.82rem + 0.2vw, 1rem);
+  line-height: 1.75;
+  color: rgba(240, 228, 204, 0.84);
+}
+
+.guard__note b { color: var(--pink-2); }
+
+.guard .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 0.35rem;
+  padding: 0.7rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f9adc3, #f18aae 55%, #d95c87);
+  color: var(--navy);
+  font: 600 0.82rem/1 var(--font-ui);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+/* =====================================================================
+   REVISI — DUA KARTU LOKASI (AKAD & TASYAKURAN)
+   ===================================================================== */
+#lokasi .venue-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(0.55rem, 1.5vw, 1rem);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+#lokasi .loc-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(72px, 0.34fr) minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  justify-self: stretch;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+#lokasi .loc-card .loc-photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  max-height: none;
+  aspect-ratio: auto;
+  overflow: hidden;
+  background: linear-gradient(160deg, #fce3ec, #f7b6ca 55%, #ea83a7);
+}
+
+#lokasi .loc-card .loc-photo img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+#lokasi .loc-photo--empty {
+  display: grid;
+  place-items: center;
+}
+
+#lokasi .loc-pin {
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 6vw, 56px);
+  height: clamp(42px, 6vw, 56px);
+  border-radius: 50%;
+  border: 1px solid rgba(11, 22, 51, 0.22);
+  background: rgba(255, 250, 240, 0.42);
+  color: var(--navy);
+}
+
+#lokasi .loc-pin .ic {
+  width: 46%;
+  height: 46%;
+}
+
+#lokasi .loc-card .venue-info {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  align-self: stretch !important;
+  gap: 0.3rem !important;
+  padding: clamp(0.7rem, 1.8vh, 1rem) clamp(0.8rem, 2vw, 1.15rem) !important;
+  text-align: left;
+}
+
+#lokasi .venue-event {
+  font: 600 0.6rem/1.4 var(--font-ui);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--pink-deep);
+}
+
+#lokasi .loc-card h3 {
+  margin: 0 !important;
+  font: 600 clamp(1.02rem, 0.92rem + 0.5vw, 1.5rem)/1.16 var(--font-display);
+  color: var(--ink);
+}
+
+#lokasi .loc-addr {
+  margin: 0 !important;
+  font-size: clamp(0.72rem, 0.68rem + 0.16vw, 0.84rem);
+  line-height: 1.45;
+  color: var(--soft);
+}
+
+#lokasi .loc-time {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  margin: 0 !important;
+  font: 600 clamp(0.68rem, 0.64rem + 0.14vw, 0.78rem)/1.3 var(--font-ui);
+  color: var(--navy);
+}
+
+#lokasi .loc-time .ic {
+  width: 0.92rem;
+  height: 0.92rem;
+}
+
+#lokasi .loc-card .venue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: 0.35rem !important;
+}
+
+#lokasi .loc-card .venue-actions .btn {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0.42rem 0.72rem;
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+#lokasi .loc-card .venue-actions .btn .ic {
+  width: 0.82rem;
+  height: 0.82rem;
+}
+
+@media (min-width: 1025px) {
+  #lokasi .venue-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #lokasi .loc-card {
+    grid-template-columns: minmax(150px, 0.42fr) minmax(0, 1fr);
+    height: clamp(320px, calc(100dvh - 250px), 470px);
+  }
+
+  #lokasi .loc-card .loc-photo {
+    min-height: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  #lokasi .venue-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #lokasi .loc-card {
+    grid-template-columns: 34% minmax(0, 1fr);
+    height: clamp(170px, 26dvh, 240px);
+  }
+
+  #lokasi .loc-card .loc-photo {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  #lokasi .loc-card {
+    grid-template-columns: 34% minmax(0, 1fr);
+    min-height: 132px;
+  }
+
+  #lokasi .loc-card .loc-photo {
+    min-height: 0;
+    height: 100%;
+  }
+
+  #lokasi .loc-card .venue-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    font-size: 0.62rem;
+    padding-inline: 0.5rem;
+  }
+}
+
+/* =====================================================================
+   REVISI — PENUTUP DIGABUNG KE DALAM HADIAH
+   ===================================================================== */
+#hadiah {
+  padding-bottom: clamp(2.6rem, 6vh, 4.2rem);
+}
+
+#hadiah #penutup {
+  position: relative;
+  margin-top: clamp(1.5rem, 4vh, 2.6rem);
+  padding: clamp(1.4rem, 3.5vh, 2.4rem) 0 0;
+  border-top: 1px solid rgba(224, 117, 154, 0.24);
+  background: none;
+  text-align: center;
+}
+
+#hadiah #penutup .closing-mark {
+  margin-top: 0;
+}
+
+#hadiah #penutup .closing-text {
+  max-width: 36rem;
+  margin-inline: auto;
+  color: var(--soft);
+}
+
+#hadiah #penutup .nick {
+  color: var(--pink-deep);
+  text-shadow: none;
+}
+
+#hadiah #penutup .credit {
+  color: var(--soft);
+}
+
+#hadiah #penutup .credit span {
+  color: var(--pink-deep);
+}
+
+#hadiah #penutup .closing-actions {
+  margin-top: clamp(1rem, 2.5vh, 1.5rem);
+}
+
+/* =====================================================================
+   REVISI TAMBAHAN — WELCOME, JOURNEY, LOKASI, WISHES
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Welcome: ranting bingkai mekar lebih cepat, stagger pendek, dan
+      hanya memakai opacity + transform. Delay lama 1.8s/2.8s membuat
+      bunga baru terlihat setelah tirai hampir habis.
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  #cover .cover-frame > .floral svg,
+  #cover .cover-frame > .floral img,
+  #cover > .floral svg,
+  #cover > .floral img {
+    transition-duration: 0.52s, 0.78s;
+    transition-timing-function: ease, cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  #cover .cover-frame > .floral.tl svg,
+  #cover .cover-frame > .floral.tl img {
+    transition-delay: 0s, 0s;
+  }
+
+  #cover .cover-frame > .floral.tr svg,
+  #cover .cover-frame > .floral.tr img {
+    transition-delay: 0.08s, 0.08s;
+  }
+
+  #cover .cover-frame > .floral.br svg,
+  #cover .cover-frame > .floral.br img {
+    transition-delay: 0.16s, 0.16s;
+  }
+
+  #cover .cover-frame > .floral.bl svg,
+  #cover .cover-frame > .floral.bl img {
+    transition-delay: 0.24s, 0.24s;
+  }
+
+  #cover > .floral svg,
+  #cover > .floral img {
+    transition-delay: 0.06s, 0.06s;
+  }
+
+  #cover > .floral.tr svg,
+  #cover > .floral.tr img {
+    transition-delay: 0.12s, 0.12s;
+  }
+}
+
+/* Tombol Buka Undangan: lebih besar dan diberi jarak aman dari kotak tamu.
+   Gaya, warna, dan efek kilau yang sudah ada tidak diubah. */
+#cover .guest-card + #openBtn.btn-open,
+#cover #openBtn.btn-open {
+  margin-top: clamp(1.4rem, 3.6vh, 2.1rem);
+  padding: 1rem 2.35rem;
+  min-height: 48px;
+  font-size: clamp(0.76rem, 0.72rem + 0.1vw, 0.86rem);
+}
+
+#cover #openBtn.btn-open .ic {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+/* ---------------------------------------------------------------------
+   2. Journey: isi cerita memakai navy pekat agar kontras jauh di atas
+      ambang WCAG AA 4.5:1 pada latar cream.
+   --------------------------------------------------------------------- */
+#cerita .jr-panel-in p {
+  color: #243057;
+}
+
+/* ---------------------------------------------------------------------
+   3. Lokasi: foto menjadi elemen dominan (lebih dari separuh kartu),
+      teks tetap rapi dan tinggi kartu tetap mengikuti viewport.
+   --------------------------------------------------------------------- */
+#lokasi .loc-card {
+  grid-template-columns: minmax(96px, 1.28fr) minmax(0, 1fr);
+}
+
+#lokasi .loc-card .loc-photo {
+  min-height: 148px;
+}
+
+@media (min-width: 1025px) {
+  #lokasi .loc-card {
+    grid-template-columns: minmax(180px, 1.3fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1024.98px) {
+  #lokasi .loc-card {
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767.98px) {
+  #lokasi .loc-card {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    min-height: 148px;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   4. Wishes: tombol pause digeser turun 1,5px agar tidak menempel pada
+      border kartu ucapan. Ukuran tombol tidak berubah.
+   --------------------------------------------------------------------- */
+#rsvp .s-wish .pp,
+.s-rsvp .s-wish .pp {
+  translate: 0 1.5px;
 }
