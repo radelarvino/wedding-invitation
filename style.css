@@ -13792,15 +13792,29 @@ body.open main {
   border-radius: inherit;
 }
 
-/* Satu lapis tint navy di atas foto (mengikuti --ev-tint, tidak ada tint
-   kedua di .evc/.evb). */
+/* Satu lapis tint navy di atas foto, satu aturan untuk kedua kartu. Bagian
+   atas tetap --ev-tint (45%) agar foto terbaca, lalu menebal ke bawah supaya
+   teks keterangan duduk di warna yang sama di Akad maupun Tasyakuran.
+
+   Root cause tanggal Tasyakuran terlihat lebih bold: tipografinya identik
+   (family/weight/size/letter-spacing/shadow sama), tetapi crop foto di
+   belakangnya berbeda — Akad didominasi dedaunan gelap yang rata, Tasyakuran
+   memotong gaun terang tepat di belakang tanggal. Cream di atas bidang
+   terang melebar dan terlihat lebih tebal. Gradien ini menghapus pengaruh
+   crop tersebut tanpa menambah aturan khusus per kartu. */
 #acara .evc:has(.evp > img) .evp::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: rgba(12, 24, 52, var(--ev-tint, 0.1));
+  background: linear-gradient(
+    180deg,
+    rgba(12, 24, 52, var(--ev-tint, 0.1)) 0%,
+    rgba(12, 24, 52, var(--ev-tint, 0.1)) 42%,
+    rgba(12, 24, 52, 0.88) 70%,
+    rgba(12, 24, 52, 0.88) 100%
+  );
 }
 
 /* Teks turun ke bawah kartu; bagian atas bebas foto. Kontras dijaga dengan
@@ -15523,8 +15537,8 @@ body.env-entered #cover .cover-content {
 }
 
 /* Tidak ada lapisan biru yang menutupi foto. */
-#acara .evp::after,
-#acara .evc:has(.evp > img) .evp::after {
+#acara .evp::after {
+  /* fallback: tanpa foto, tint navy tetap bisa ditampilkan */
   background: none;
 }
 
@@ -15731,12 +15745,53 @@ body.env-entered #cover .cover-content {
   height: clamp(56px, 8.4vw, 164px);
   margin: auto calc(var(--pad-x) * -1) 0;
   pointer-events: none;
+  overflow: hidden;
+  opacity: 0.62;
+}
+
+/* Pola ubin dipindah ke lapisan pseudo supaya bisa bergoyang sebagai satu
+   bidang. Hanya transform yang dianimasikan, jadi compositor yang bekerja.
+   Poros di garis tangkai (y 55%) membuat ujung daun/bunga di atas dan bawah
+   bergeser paling jauh, sementara garis tangkai tetap menyambung dari tepi
+   ke tepi (tidak ada jahitan atau gap). Overscan 18px kiri/kanan ditutup
+   overflow hidden saat bidang bergeser. Filter glow ikut di lapisan ini
+   supaya hasil filter cukup dilukis sekali lalu digeser sebagai tekstur,
+   bukan dihitung ulang tiap bingkai. */
+#mempelai > .sakura-branches::before {
+  content: "";
+  position: absolute;
+  inset: 0 -18px;
   background-image: url("assets/sakura-branch-h.svg?v=16");
   background-repeat: repeat-x;
   background-position: center bottom;
   background-size: auto 100%;
   filter: drop-shadow(0 0 20px rgba(234, 131, 167, 0.16));
-  opacity: 0.62;
+  transform-origin: 50% 55%;
+  will-change: transform;
+  animation: mempelaiSway 14.6s ease-in-out infinite;
+}
+
+#mempelai > .sakura-branches.is-paused::before {
+  animation-play-state: paused;
+  will-change: auto;
+}
+
+/* Hembusan tidak rata: jeda panjang, gust pendek, amplitudo berbeda tiap
+   kali, plus tarikan balik kecil. 0% dan 100% sama supaya loop tanpa
+   lompatan. Amplitudo sengaja kecil (maks ±2°) agar elegan. */
+@keyframes mempelaiSway {
+  0%   { transform: translate3d(0, 0, 0) skewX(0deg) rotate(0deg); }
+  9%   { transform: translate3d(-0.05em, 0.015em, 0) skewX(-1.5deg) rotate(-0.14deg); }
+  18%  { transform: translate3d(0.02em, -0.008em, 0) skewX(0.6deg) rotate(0.06deg); }
+  27%  { transform: translate3d(-0.02em, 0.01em, 0) skewX(-0.7deg) rotate(-0.08deg); }
+  38%  { transform: translate3d(0.05em, -0.015em, 0) skewX(1.4deg) rotate(0.13deg); }
+  48%  { transform: translate3d(-0.015em, 0.008em, 0) skewX(-0.5deg) rotate(-0.05deg); }
+  57%  { transform: translate3d(-0.07em, 0.02em, 0) skewX(-2deg) rotate(-0.18deg); }
+  66%  { transform: translate3d(0.025em, -0.01em, 0) skewX(0.8deg) rotate(0.07deg); }
+  76%  { transform: translate3d(0.045em, -0.015em, 0) skewX(1.2deg) rotate(0.11deg); }
+  86%  { transform: translate3d(-0.02em, 0.012em, 0) skewX(-0.6deg) rotate(-0.06deg); }
+  94%  { transform: translate3d(0.012em, -0.005em, 0) skewX(0.35deg) rotate(0.03deg); }
+  100% { transform: translate3d(0, 0, 0) skewX(0deg) rotate(0deg); }
 }
 
 #mempelai > .sakura-branches > .sakura-branch {
@@ -15750,6 +15805,10 @@ body.env-entered #cover .cover-content {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #mempelai > .sakura-branches::before {
+    animation: none;
+  }
+
   #mempelai > .sakura-branches > .sakura-branch img {
     animation: none;
   }
@@ -16337,9 +16396,18 @@ body.guard-on #petals {
 
 /* ---------------------------------------------------------------------
    4. Wishes: tombol pause digeser turun 1,5px agar tidak menempel pada
-      border kartu ucapan. Ukuran tombol tidak berubah.
+      border kartu ucapan. Ukuran tombol tidak berubah. Pada desktop
+      1024-1366px ruang bawah carousel masih kurang ~2,5px, jadi padding
+      bawah ditambah sedikit (hanya jarak, bukan ukuran tombol).
    --------------------------------------------------------------------- */
 #rsvp .s-wish .pp,
 .s-rsvp .s-wish .pp {
   translate: 0 1.5px;
+}
+
+@media (min-width: 1024px) {
+  #rsvp .s-wish .car,
+  .s-rsvp .s-wish .car {
+    padding-bottom: 2.6rem;
+  }
 }

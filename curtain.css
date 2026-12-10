@@ -1021,8 +1021,15 @@ body.love-mode .curtain__love {
   background: url("assets/img/bunga-satu.webp?v=4") center / contain no-repeat;
   opacity: 0;
   transform-origin: 50% 50%;
-  will-change: transform, opacity;
   animation: ctSakuraFall linear infinite;
+  /* Pool dibuat saat halaman dimuat; hujan baru berjalan saat welcome masuk. */
+  animation-play-state: paused;
+}
+
+/* will-change hanya saat benar-benar beranimasi (hujan sudah menyala). */
+.sakura-fall.is-on .sakura-petal {
+  animation-play-state: running;
+  will-change: transform, opacity;
 }
 
 /* Tiap kuntum punya satu jalur jatuh sendiri: sedikit melayang ke samping,
@@ -1105,14 +1112,23 @@ body.curtain-hold #cover > .floral svg g g g {
   animation-play-state: paused;
 }
 
-/* Ranting bunga bingkai adalah SVG paling berat di halaman. Selama kain
-   bergerak dan welcome belum masuk, ranting disembunyikan dari paint supaya
-   raster SVG besar tidak berebut frame dengan tirai. Begitu .welcome-in
-   masuk (tepat di tengah bukaan), ranting langsung ditampilkan dan mekar
-   bersama teks; class .curtain-done tidak lagi menunggu tirai hilang. */
-body.curtain-anim:not(.welcome-in) #cover .cover-frame .floral,
-body.curtain-anim:not(.welcome-in) #cover > .floral {
-  display: none;
+/* Ranting bunga bingkai adalah SVG paling berat di halaman. Dulu ranting
+   disembunyikan dengan display:none lalu dimunculkan di tengah bukaan;
+   raster besar itu justru jatuh saat kain masih bergerak sehingga frame
+   drop dan bunga sempat telat/berkedip. Sekarang ranting tetap terpasang
+   (display normal) dengan opasitas 0 dari .fl-in, jadi raster terjadi
+   lebih awal di balik kain. Saat welcome masuk, hanya opacity/transform
+   yang berubah (compositor), bukan paint baru.
+
+   will-change HARUS aktif sejak halaman dimuat. Kalau baru dipasang saat
+   pointerdown (lewat .curtain-hold), browser mempromosikan empat layer SVG
+   besar tepat ketika tirai mulai bergerak; raster itu memblokir frame
+   awal sampai ~1 detik. Dengan cakupan :not(.curtain-done), promosi layer
+   sudah selesai sebelum pengunjung menyentuh layar dan dilepas lagi
+   setelah tirai selesai. */
+body:not(.curtain-done) #cover .cover-frame .floral .fl-in,
+body:not(.curtain-done) #cover > .floral .fl-in {
+  will-change: opacity, transform;
 }
 
 /* ---------- Halaman sambutan di belakang ----------

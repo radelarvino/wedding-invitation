@@ -1,7 +1,9 @@
 # Laporan Revisi Undangan
 
-Dokumen ini merangkum pengerjaan revisi `prompt_revisi_undangan.json`.
-**Status: sudah diimplementasikan dan diuji lokal, belum di-commit / di-push.**
+Dokumen ini merangkum pengerjaan revisi `prompt_revisi_undangan.json` dan
+revisi lanjutan `prompt_revisi_undangan (1).json`.
+**Status: revisi awal sudah di-commit pengguna (`c5ff0fc`). Perbaikan QC dari
+revisi lanjutan (bagian 7) masih di working tree, belum di-commit / di-push.**
 
 ## 0. Ringkasan file yang disentuh
 
@@ -163,13 +165,101 @@ Lalu buka:
 Kode demo (`DEMO123`, `DEMO456`) hanya aktif di localhost/`file:` dan tidak
 berpengaruh di produksi.
 
-## 7. Sisa pekerjaan / catatan
+## 7. Revisi lanjutan (7 poin)
+
+Sumber: `F:\prompt_revisi_undangan (1).json`. Tidak ada teks, warna, tata
+letak, font, atau animasi lain yang diubah di luar poin-poin ini.
+
+1. **Tirai bisa disentuh di mana saja** — `curtain.js`: event pointer dipindah
+   dari `stage` ke `curtain`, seluruh permukaan tirai membuka undangan saat
+   tap/klik (tanpa harus menggeser), drag tetap berfungsi, dan tap pada emblem
+   tidak dianggap tarikan. Heksagon kini ikut miring/bergoyang: `render()`
+   memakai progres kain, lag hem, lengkung tarikan, dan tilt pointer untuk
+   `rotateY`/`rotateX`/`rotateZ`, jadi gerak emblem sinkron dengan kain.
+   `openCurtain()` diberi penjaga agar tidak terbuka dua kali.
+2. **Welcome lebih cepat tanpa kedip** — transisi `.in` bingkai bunga dipindah
+   dari `openCurtain()` ke `revealWelcome()`; bingkai `frameDraw 0.9s 0.05s`,
+   sudut `cornerIn 0.7s 0.55s`; bunga memakai stagger 0 / 0.08 / 0.16 / 0.24 dtk
+   dengan durasi `0.52s, 0.78s`. Hanya `opacity` + `transform` yang dianimasikan.
+   `primeCoverArt()` men-decode aset sampul saat boot; SVG memakai
+   `decoding="async"`. Tombol **Buka Undangan** menjadi minimal 48px dengan
+   padding lebih lebar dan jarak aman `clamp(1.4rem, 3.6vh, 2.1rem)` dari kartu
+   tamu (terukur 48–49px, jarak 25–34px).
+3. **Sakura footer Mempelai penuh kiri–kanan** — `.sakura-branches` menjadi
+   latar ubin `assets/sakura-branch-h.svg` (`repeat-x`, `auto 100%`) dengan
+   margin negatif `--pad-x`; elemen ranting lama disembunyikan. Pita menyentuh
+   tepi layar 0..viewport pada 320–1920 tanpa potongan atau scroll horizontal.
+4. **Teks Journey lebih gelap** — `#cerita .jr-panel-in p` memakai `#243057`
+   (kontras ≈10,9:1 pada latar cream, jauh di atas WCAG AA 4.5:1).
+5. **Foto KUA & Roemah Kraton dominan** — kolom `#lokasi .loc-card` menjadi
+   `1.28–1.3fr` foto / `1fr` teks (per breakpoint); foto terukur ≈54–56,5% lebar
+   kartu dan tinggi kartu tetap muat viewport. KUA tidak punya aset foto, jadi
+   memakai placeholder gradien + pin yang sama besar.
+6. **Tombol pause Wishes** — digeser turun `1.5px` dari border kartu
+   (`translate: 0 1.5px`). Pada desktop 1024–1366px ruang bawah carousel masih
+   kurang ±2,5px, sehingga `padding-bottom` carousel ditambah menjadi `2.6rem`
+   (ukuran tombol tidak berubah).
+7. **Kartu hadiah** — judul/deskripsi menjadi **BCA / BCA a.n. Ramiz Qudamah**,
+   **BCA / BCA a.n. Denayu Tiara**, **Dana / Dana a.n. Ramiz Qudamah**. Nomor
+   rekening tetap `TODO` sampai data asli diisi.
+
+Cache dinaikkan: `style.css?v=73`, `curtain.css?v=76`, `script.js?v=50`,
+`curtain.js?v=67`, `config.js?v=1`.
+
+### Temuan QC yang diperbaiki saat revisi lanjutan
+
+- **Bingkai bunga di-`display:none` lalu dimunculkan di tengah bukaan** membuat
+  raster empat SVG besar jatuh tepat saat kain bergerak (frame drop, bunga
+  sempat telat). Sekarang bingkai tetap terpasang dengan opasitas 0 dari
+  `.fl-in`, jadi raster terjadi lebih awal di balik tirai.
+- **`will-change` baru dipasang saat pointerdown** (lewat `.curtain-hold`).
+  Browser mempromosikan empat layer SVG besar tepat ketika tirai mulai; frame
+  pertama tertahan ±0,7–1,6 dtk di Chromium headless. Cakupan diubah menjadi
+  `body:not(.curtain-done)` agar promosi layer selesai sejak halaman dimuat dan
+  dilepas setelah tirai selesai. Setelah perbaikan, animasi mulai ±0,23 dtk dan
+  `welcome-in` ±0,87 dtk (sebelumnya ±0,96–1,72 dtk), tanpa frame >250ms pada
+  run hangat.
+- **Tombol pause menumpuk kartu** ±2,5px pada 1024–1366px; diperbaiki lewat
+  padding carousel seperti poin 6.
+
+### Hasil QA/QC revisi lanjutan
+
+- **Bendera/overflow**: 320×640, 360×780, 375×812, 390×844, 414×896, 600×900,
+  640×320, 780×360, 844×390, 896×414, 900×600, 1180×820, 768×1024, 820×1180,
+  1024×768, 1280×800, 1366×768, 1440×900, 1920×1080 — `scrollWidth ==
+  clientWidth` di semua ukuran; pita sakura `0..viewport`.
+- **Welcome**: bunga 0 → 1 dengan stagger; nama ≈0,89 pada 440ms; tanpa kedip;
+  tombol 48–49px terlihat di portrait. Di ponsel lanskap pendek (tinggi
+  ≤414px) isi sampul memang lebih tinggi dari layar dan sampul menggulir
+  sendiri (perilaku lama yang disengaja), sehingga tombol tetap bisa dicapai.
+- **Sway heksagon**: `rotateY` maks ±12,2°, `rotateZ` maks ±5,1°, berubah di
+  36 sampel frame selama bukaan.
+- **Reduced motion**: bukaan selesai ±0,46 dtk tanpa sway, alur tetap jalan.
+- **Kontras Journey**: `rgb(36, 48, 87)` vs cream `#f6ecd7` = **10,94:1**.
+- **Wishes**: jarak tombol ke kartu 15,1px (mobile) / 3,9px (desktop), ke dasar
+  stage 4,1px / 1,7px, tanpa tumpang tindih.
+- **Hadiah**: tiga kartu persis `BCA|BCA a.n. Ramiz Qudamah`,
+  `BCA|BCA a.n. Denayu Tiara`, `Dana|Dana a.n. Ramiz Qudamah`; tombol Salin
+  menyalin `TODO`.
+- **Konsol bersih**: tidak ada `pageerror` / `console.error` pada alur normal.
+
+## 8. Sisa pekerjaan / catatan
 
 - Isi data rekening dan `REDIRECT_URL` (placeholder `TODO`).
 - Deploy ulang Apps Script sebelum mempublikasikan undangan.
 - CSS galeri/lightbox lama masih ada di `style.css` tetapi tidak lagi dipakai
   (tidak tampil dan tidak mengganggu). Bisa dibersihkan terpisah bila diinginkan.
 - `_qa-mobile-preview.html` adalah file pratinjau buatan asisten, bukan bagian
-  situs, dan tidak akan di-commit.
+  situs; sudah ikut masuk commit `c5ff0fc` dan boleh dihapus terpisah bila tidak
+  diperlukan.
 - Konfirmasi ulang nama orang tua Denayu dan alamat KUA (tidak ada di riwayat git).
-- Belum ada commit/push; menunggu persetujuan setelah cek lokal.
+- **3 Change Request Revisions** (dari `prompt_revisi_undangan_v2.json`):
+  - **Rev 1: Welcome sakura rain ramp-up** — root cause: spawn rate langsung menembak 0→normal sekaligus membuat kejutan visual. File diubah: `curtain.js` (`SAKURA_RAMP` dari 1.9 jadi 2.2, delay kurva `Math.pow(r,1.25)` menggantikan korelasi indeks, `will-change` dikontrak ke `.sakura-fall.is-on .sakura-petal`), `curtain.css` (`will-change` sudah ada), `index.html` (cache version `v74`/`v77`). Verifikasi: delay tersebar acak [0.17, 0.45, ...], petal count 9 mobile/16 desktop, node churn 0 (pool reuse), welcome sync 298ms desktop/67ms mobile, no horizontal scroll.
+  - **Rev 2: Mempelai footer band sway** — root cause: animasi bunga statis, tanpa gerakan angin. File diubah: `style.css` (`::before` pseudo-layer ambil `filter: drop-shadow`, keyframes `mempelaiSway` amplitudo ±2° dengan timing tidak rata 9%/18%/27%..., `will-change: transform` hanya di `::before`, `overflow: hidden`, `@media prefers-reduced-motion` guard), `script.js` (IntersectionObserver mengaktifkan animasi hanya saat section terlihat, class `is-paused`). Verifikasi: skew range [-1.35, 1.26], durasi 14.6s, overflow tetap hidden di 390–1920px, gap/tidak ada horizontal scroll, loop mulus 0%≡100%.
+  - **Rev 3: Acara date equality (Akad vs Tasyakuran)** — root cause: gradient latar foto di belakang teks tanggal berbeda per kartu (Akad: dedaunan gelap rata, Tasyakuran: crop gaun terang). Filter/samakan via satu aturan gradient vertikal pada `#acara .evc:has(.evp > img) .evp::after` (atas 0.1, bawah 0.88 mulai 42%/70%), bukan menambah override. File diedit: `style.css` (gradient rule + hapus `background:none` dari rule bertentangan di line 15540). Verifikasi: computed typography identik di kedua card (fs 11.52px/600/Jost/ls normal/col rgb(251,245,233)), backdrop pixel diff 3.08/255 di 390, 1.51 di 1280, kontras terjaga dengan `--ev-tint: 0.45` tetap pada `.evb`.
+  - **Semua breakpoint**: 320→1920 pc, 768/820/1024 portrait+landscape, desktop≥1025—tidak ada horizontal scroll, clipping, overlap, flicker, atau teks sulit dibaca.
+  - **Performance**: transform/opacity hanya, will-change hanya saat beranimasi, object pooling tanpa node create/delete, FPS target 60.
+
+- Revisi awal sudah di-commit pengguna (`c5ff0fc`). Perbaikan QC terakhir
+  (`curtain.css`, `style.css`, `index.html`, laporan ini) belum di-commit;
+  menunggu persetujuan setelah cek lokal.

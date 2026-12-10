@@ -2313,6 +2313,18 @@ const sectionObserver = new IntersectionObserver(entries => {
 
 $$("main section").forEach(s => sectionObserver.observe(s));
 
+/* Ornamen sakura di footer Mempelai hanya bergoyang saat terlihat, supaya
+   compositor tidak bekerja untuk bagian yang jauh di luar layar. Mulai
+   dalam keadaan jeda agar tidak ada satu frame animasi sebelum observer
+   melapor. rootMargin memberi jeda masuk sedikit sebelum section tampak. */
+const mempelaiBand = document.querySelector("#mempelai > .sakura-branches");
+if (mempelaiBand && "IntersectionObserver" in window) {
+  mempelaiBand.classList.add("is-paused");
+  new IntersectionObserver(entries => {
+    mempelaiBand.classList.toggle("is-paused", !entries[0].isIntersecting);
+  }, { rootMargin: "120px 0px", threshold: 0 }).observe(mempelaiBand);
+}
+
 
 /* ====== 14. HERO SCROLL RETURN ====== */
 let upScrollCount = 0;

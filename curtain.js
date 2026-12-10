@@ -64,7 +64,6 @@
   var fadeTimer = 0;
   var hideTimer = 0;
   var doneTimer = 0;
-  var sakuraTimer = 0;
   var phase = "idle";     // idle | drag | anim | open
   var startX = 0;
   var startY = 0;
@@ -150,10 +149,6 @@
     if (doneTimer) {
       clearTimeout(doneTimer);
       doneTimer = 0;
-    }
-    if (sakuraTimer) {
-      clearTimeout(sakuraTimer);
-      sakuraTimer = 0;
     }
   }
 
@@ -366,15 +361,24 @@
     renderFx(tNow);
   }
 
-  /* ---------- Bunga sakura jatuh (dipicu setelah tirai selesai) ----------
+  /* ---------- Bunga sakura jatuh (dipicu saat welcome masuk) ----------
      Satu elemen = satu kuntum utuh. Posisi horizontal dibagi ke beberapa
      lajur supaya dua bunga tidak lahir di titik yang sama dan terlihat
-     bergabung. Delay negatif menaruh tiap kuntum di fase jatuh berbeda:
-     hujan bunga mengalir tenang, tidak meledak serentak. */
-  function spawnSakura() {
+     bergabung. Kuntum dibuat sekali (object pool) saat halaman dimuat, lalu
+     hanya dijalankan/dijeda lewat kelas .is-on, jadi tidak ada node DOM yang
+     dibuat atau dihapus selama hujan berjalan.
+
+     Ramp-up: delay awal tiap kuntum disebar acak 0..RAMP dengan kurva
+     ease-out (1-√(1-r)), sehingga hujan mulai dari beberapa kelopak
+     lalu perlahan mencapai kepadatan normal dalam ±2 detik, bukan meledak
+     serentak. Setelah kuntum pertama jatuh, loop berjalan seperti semula. */
+  var sakuraPool = [];
+  var SAKURA_RAMP = 2.2;
+
+  function buildSakuraPool() {
+    if (sakuraPool.length) return;
     var host = document.getElementById("sakuraFall");
-    if (!host || reduce()) return;
-    host.innerHTML = "";
+    if (!host) return;
 
     var count = vw < 600 ? 9 : 16;
     var lane = 92 / count;
@@ -389,16 +393,41 @@
       bloom.style.setProperty("--rot", (Math.random() * 520 - 200).toFixed(0) + "deg");
 
       var dur = 7 + Math.random() * 3.8;
+      /* Sebar acak, bukan urut indeks: kalau delay mengikuti i, kelopak
+         datang sebagai gelombang kiri→kanan. r^1.25 menyebar kedatangan
+         merata dengan sedikit berat di awal (ease-out); karena tiap kuntum
+         butuh ±0.9s untuk memudar masuk, kepadatan terlihat naik halus
+         hampir sepanjang 2-3 detik. */
+      var r = Math.random();
+      var ramp = SAKURA_RAMP * Math.pow(r, 1.25);
       bloom.style.animationDuration = dur.toFixed(2) + "s";
-      bloom.style.animationDelay = (-Math.random() * dur).toFixed(2) + "s";
+      bloom.style.animationDelay =
+        (ramp + Math.random() * 0.12).toFixed(2) + "s";
       bloom.style.animationIterationCount = "infinite";
       host.appendChild(bloom);
+      sakuraPool.push(bloom);
     }
+  }
+
+  function spawnSakura() {
+    var host = document.getElementById("sakuraFall");
+    if (!host || reduce()) return;
+    buildSakuraPool();
+
+    /* Ulangi dari fase delay awal setiap kali undangan dibuka lagi. */
+    for (var i = 0; i < sakuraPool.length; i++) {
+      sakuraPool[i].style.animationName = "none";
+    }
+    void host.offsetWidth;
+    for (var j = 0; j < sakuraPool.length; j++) {
+      sakuraPool[j].style.animationName = "";
+    }
+    host.classList.add("is-on");
   }
 
   function clearSakura() {
     var host = document.getElementById("sakuraFall");
-    if (host) host.innerHTML = "";
+    if (host) host.classList.remove("is-on");
   }
 
   /* ---------- Kilat + welcome mengikuti progres bukaan ----------
@@ -556,13 +585,8 @@
       );
     }, reduce() ? 0 : 460);
 
-    /* Bunga sakura menyusul setelah tirai hilang dan bingkai sampul selesai
-       dicat, jadi pembuatan 9 kuntum tidak berebut frame dengan mekarnya
-       ranting. Welcome sudah berjalan di belakang kain sejak bukaan tengah. */
-    sakuraTimer = window.setTimeout(function () {
-      sakuraTimer = 0;
-      spawnSakura();
-    }, reduce() ? 0 : 820);
+    /* Bunga sakura sudah mulai saat welcome masuk (lihat revealWelcome),
+       jadi tidak ada timer tambahan di sini. */
 
     /* Kilat sudah dipasang di celah; di sini hanya jaga-jaga. Kelas ini juga
        yang memunculkan ranting sampul (display:none selama tirai bergerak),
@@ -594,6 +618,8 @@
     /* Bingkai bunga mekar tepat saat teks masuk, bukan setelah tirai hilang.
        Satu frame ditunda agar elemen yang tadinya display:none sempat
        dihitung ulang, sehingga transisinya berjalan mulus tanpa kedipan. */
+    /* Hujan bunga mulai di frame yang sama dengan teks welcome, jadi satu
+       rangkaian dengan bukaan. Ramp-up internal membuatnya tidak meledak. */
     requestAnimationFrame(function () {
       try {
         if (typeof coverFlorals !== "undefined" && coverFlorals) {
@@ -604,6 +630,7 @@
           function (el) { el.classList.add("in"); }
         );
       } catch (err) {}
+      spawnSakura();
     });
 
     if (stageLight) {
@@ -1100,4 +1127,14 @@
 
   window.openCurtain = openCurtain;
   window.closeCurtain = closeCurtain;
+
+  /* Siapkan kolam kelopak dan decode asetnya saat halaman dimuat. Dengan
+     begitu, saat welcome masuk hanya kelas .is-on yang ditambahkan: tidak
+     ada pembuatan node atau decode gambar di tengah animasi bukaan. */
+  buildSakuraPool();
+  try {
+    var sakuraImg = new Image();
+    sakuraImg.src = "assets/img/bunga-satu.webp?v=4";
+    if (sakuraImg.decode) sakuraImg.decode().catch(function () {});
+  } catch (err) {}
 })();
