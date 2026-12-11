@@ -18051,3 +18051,51 @@ body.guard-on #petals {
   filter: none !important;
   -webkit-filter: none !important;
 }
+
+/* =====================================================================
+   REVISI V8 - tulisan Maps tanpa bayangan, ornamen sakura footer
+   Mempelai bergoyang tertiup angin di semua ukuran layar
+   ===================================================================== */
+
+/* 1. Label "Maps" bersih: bayangan teks dari panel .evb tidak diwarisi. */
+#acara.s-event-location .ev-actions .ev-map-btn {
+  text-shadow: none !important;
+}
+
+/* 2. Ornamen sakura footer Mempelai.
+   Bidang ubin hanya digeser mendatar (translateX) dan dimiringkan (skewX)
+   supaya terlihat seperti ranting yang tertiup angin, tanpa mengubah
+   cakupan vertikal. Dengan begitu tidak ada celah di tepi bawah section
+   dan animasi tetap hanya memakai transform (GPU/compositor).
+   translateY selalu >= 0 agar ubin tidak pernah terangkat dari alasnya. */
+#mempelai > .sakura-branches::before {
+  animation: mempelaiSway 15.5s ease-in-out infinite;
+}
+
+@keyframes mempelaiSway {
+  0%   { transform: translate3d(0, 0, 0) skewX(0deg); }
+  7%   { transform: translate3d(-0.22rem, 0.5px, 0) skewX(-2.2deg); }
+  12%  { transform: translate3d(-0.46rem, 1px, 0) skewX(-3.7deg); }
+  17%  { transform: translate3d(-0.30rem, 0.6px, 0) skewX(-2.4deg); }
+  23%  { transform: translate3d(0.10rem, 0.2px, 0) skewX(0.8deg); }
+  29%  { transform: translate3d(-0.06rem, 0.1px, 0) skewX(-0.5deg); }
+  36%  { transform: translate3d(0, 0, 0) skewX(0deg); }
+  46%  { transform: translate3d(0.08rem, 0.2px, 0) skewX(0.6deg); }
+  51%  { transform: translate3d(0.34rem, 0.8px, 0) skewX(2.8deg); }
+  56%  { transform: translate3d(0.48rem, 1.2px, 0) skewX(3.8deg); }
+  61%  { transform: translate3d(0.28rem, 0.7px, 0) skewX(2.2deg); }
+  67%  { transform: translate3d(-0.10rem, 0.2px, 0) skewX(-0.8deg); }
+  74%  { transform: translate3d(0.04rem, 0, 0) skewX(0.3deg); }
+  82%  { transform: translate3d(0, 0, 0) skewX(0deg); }
+  88%  { transform: translate3d(-0.30rem, 0.7px, 0) skewX(-2.4deg); }
+  93%  { transform: translate3d(-0.42rem, 1px, 0) skewX(-3.4deg); }
+  97%  { transform: translate3d(-0.14rem, 0.3px, 0) skewX(-1.1deg); }
+  100% { transform: translate3d(0, 0, 0) skewX(0deg); }
+}
+
+/* Hormati preferensi gerak minimal: ornamen diam di tempat. */
+@media (prefers-reduced-motion: reduce) {
+  #mempelai > .sakura-branches::before {
+    animation: none !important;
+  }
+}

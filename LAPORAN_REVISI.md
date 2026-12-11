@@ -377,3 +377,39 @@ selector yang sama/spesifisitas lebih tinggi.
 - Di 768px foto di atas panel tampak paling ringkas karena dua tombol bertumpuk;
   tinggi kartu mengikuti clamp yang sudah ada (300px). Tidak diubah agar layout
   desktop/tablet yang sudah disetujui tetap sama.
+
+## 11. Revisi V8 — tulisan Maps tanpa bayangan & sakura footer Mempelai bergoyang
+
+### Perubahan
+1. **Tulisan "Maps" tanpa bayangan.** Label tombol peta mewarisi
+   `text-shadow` dari panel `.evb` (`rgba(4,10,24,.9) 0 1px 2px` +
+   `rgba(4,10,24,.7) 0 2px 14px`). Ditambah aturan
+   `#acara.s-event-location .ev-actions .ev-map-btn { text-shadow:none }`,
+   jadi teks terbaca tajam di atas tombol pink. Tombol "Simpan Jadwal"
+   (ghost) tetap memakai bayangan agar terbaca di atas foto.
+2. **Sakura footer Mempelai bergoyang lebih nyata.**
+   `#mempelai > .sakura-branches::before` (ubin `sakura-branch-h.svg`)
+   memakai keyframes `mempelaiSway` baru: 15,5 dtk, pola hembusan dengan
+   jeda lalu gust, `translateX` sampai ±0,48rem dan `skewX` sampai ±3,8°.
+   - Hanya `transform` yang dianimasikan (compositor/GPU), `will-change`
+     tetap ada.
+   - `translateY` selalu ≥ 0 supaya ubin tidak terangkat dan tidak
+     meninggalkan celah di tepi bawah section.
+   - Overscan 18px sudah menutup pergeseran mendatar.
+   - `is-paused` dari `IntersectionObserver` tetap menjeda animasi saat
+     ornamen di luar layar.
+   - `prefers-reduced-motion: reduce` mematikan animasi.
+
+### Hasil QA
+- 320/390/768/1024/1280/1920: `scrollWidth == clientWidth` (tanpa scroll
+  horizontal), tinggi pita 56/56/65/86/108/161px.
+- `text-shadow` tombol `Maps` = `none` di semua lebar; posisi/ukuran tombol
+  tidak berubah (320: 57px, 390: 78px, 768: 101px, 1024: 112px, 1280+: 119px).
+- Animasi ornamen berjalan (`animation-play-state: running`) setelah pita
+  terlihat; sampel transform berubah tiap 0,6 dtk
+  (mis. `skewX -3,7°`, `translateX -7,36px` lalu `+0,7°`, `+1,43px`).
+- Perbandingan tangkapan pada fase gust vs diam menunjukkan bunga bergeser
+  dan miring, tanpa celah di bawah pita.
+- Konsol: tidak ada error (hanya peringatan preload `prewed-860.webp` pada
+  harness 390px, sudah ada sebelumnya dan bukan dari perubahan ini).
+- Cache: `style.css?v=80`; `script.js` tetap `v=54` (tidak ada perubahan JS).
