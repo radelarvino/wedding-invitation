@@ -17826,12 +17826,12 @@ body.guard-on #petals {
    animasi buka buku di semua lebar, tombol musik tanpa bayangan
    ===================================================================== */
 
-/* 1. RSVP: kanvas pink muda, teks navy, kartu konfirmasi/ucapan navy. */
+/* 1. RSVP: latar krem sama seperti The Journey, teks navy, kartu konfirmasi/ucapan navy. */
 #rsvp.s-rsvp {
   color: var(--navy-ink);
   background:
-    radial-gradient(55% 45% at 88% 10%, rgba(247, 182, 202, 0.22), transparent 68%),
-    linear-gradient(155deg, #fff8f6 0%, #fdeef3 52%, #f9e3ea 100%);
+    radial-gradient(55% 55% at 88% 12%, rgba(247, 182, 202, 0.14), transparent 66%),
+    var(--cream-2);
   padding-block: clamp(2.8rem, 6vw, 5.25rem);
 }
 
