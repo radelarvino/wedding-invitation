@@ -18222,3 +18222,12 @@ body.guard-on #petals {
   border-color: rgba(255, 238, 245, 0.94);
   box-shadow: 0 13px 30px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .76);
 }
+
+/* Hover ikon hadiah: kartu genap (tengah) sebelumnya tertimpa aturan
+   :nth-child(even) sehingga ikonnya tetap krem. Samakan dengan kartu kiri dan
+   kanan: latar pink tipis dan cincin pink tua. */
+#hadiah .gift:hover .gift-icon,
+#hadiah .gift:nth-child(even):hover .gift-icon {
+  background: rgba(234, 131, 167, 0.16);
+  border-color: var(--pink-deep);
+}
