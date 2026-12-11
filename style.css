@@ -17587,10 +17587,12 @@ body.guard-on #petals {
   line-height: 1.2;
 }
 
-/* The map link has a modest 4% corner radius; copy-address uses a clean white
-   surface with navy text so it no longer looks disabled/greyed out. */
-#acara.s-event-location .ev-actions .ev-map-btn, #acara.s-event-location #lokasi .venue-actions .btn:not(.ghost){
-  border-radius: 4% !important;
+/* Semua tombol di kartu acara dan kartu venue berbentuk pil yang sama:
+   Maps = Simpan Jadwal, Google Maps = Salin alamat. Copy-address memakai
+   permukaan putih dengan teks navy agar tidak terlihat disabled/abu-abu. */
+#acara.s-event-location .ev-actions .btn,
+#acara.s-event-location #lokasi .venue-actions .btn{
+  border-radius: 999px !important;
 }
 #acara.s-event-location #lokasi .venue-actions .btn.ghost{
   color: var(--navy-deep) !important;
@@ -18156,4 +18158,67 @@ body.guard-on #petals {
 #mempelai > .sakura-branches.has-wave::before {
   display: none;
   animation: none;
+}
+
+/* =====================================================================
+   REVISI V11 - kartu Hadiah memakai animasi pointer pink yang sama dengan
+   kartu Akad Nikah & Resepsi (.evc): kartu diam, hanya cahaya lembut dan
+   garis tepi pink yang mengikuti pointer. Mekanismenya sama (kelas
+   .pt-ready / .pt-on dan variabel --mx / --my dari initEventPointer);
+   hanya warna disesuaikan karena kartu Hadiah sendiri sudah berlatar pink:
+   cahaya pink jenuh untuk sorotan (tidak mengaburkan teks navy), pink tua untuk garis tepi.
+   ===================================================================== */
+#hadiah .gift::before,
+#hadiah .gift::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+#hadiah .gift::after {
+  z-index: 3;
+  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(232, 108, 150, 0.3),
+    rgba(240, 138, 172, 0.14) 38%,
+    transparent 66%);
+}
+
+#hadiah .gift::before {
+  z-index: 4;
+  padding: 1.5px;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(217, 85, 127, 0.95),
+    rgba(240, 138, 172, 0.7) 42%,
+    transparent 72%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+#hadiah .gift.pt-on::before,
+#hadiah .gift.pt-on::after {
+  opacity: 1;
+}
+
+/* Sorotan ada di belakang isi kartu supaya teks navy dan ikon tetap tajam. */
+#hadiah .gift {
+  isolation: isolate;
+}
+
+#hadiah .gift > :not(.sun-sweep) {
+  position: relative;
+  z-index: 5;
+}
+
+/* Samakan dengan kartu acara: kartu tidak terangkat dan tidak ada cincin
+   pink statis saat hover; satu-satunya animasi pink adalah sorotan pointer. */
+#hadiah .gift:hover,
+#hadiah .gift:nth-child(even):hover {
+  transform: none !important;
+  border-color: rgba(255, 238, 245, 0.94);
+  box-shadow: 0 13px 30px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .76);
 }

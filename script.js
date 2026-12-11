@@ -542,6 +542,7 @@ function renderGifts() {
     <div class="no">${esc(g.number || "TODO")}</div>
     <button class="btn ghost" type="button" data-c="${i}">${ic("copy")} Salin</button>
   </article>`).join("");
+  initEventPointer(giftBox);
 }
 
 
@@ -1736,7 +1737,7 @@ function initTilt(scope = document) {
   });
 }
 
-/* ====== 12a. ANIMASI POINTER — KARTU AKAD NIKAH & RESEPSI ======
+/* ====== 12a. ANIMASI POINTER — KARTU AKAD NIKAH, RESEPSI & HADIAH ======
    Kartu diam di tempat; hanya cahaya lembut + garis tepi yang menyala
    mengikuti titik pointer. Berlaku untuk mouse, pena, dan sentuhan (saat ditekan).
    Efek baru aktif setelah animasi "reveal" kartu selesai (kelas .pt-ready),
@@ -1744,7 +1745,7 @@ function initTilt(scope = document) {
    CSS lewat requestAnimationFrame, sehingga ringan. */
 function initEventPointer(scope = document) {
   if (reduceMotion) return;
-  scope.querySelectorAll(".evc").forEach(card => {
+  scope.querySelectorAll(".evc, .gift").forEach(card => {
     if (card.dataset.pfx) return;
     card.dataset.pfx = "1";
 
