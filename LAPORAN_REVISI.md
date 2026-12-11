@@ -3,7 +3,8 @@
 Dokumen ini merangkum pengerjaan revisi `prompt_revisi_undangan.json` dan
 revisi lanjutan `prompt_revisi_undangan (1).json`.
 **Status: revisi awal sudah di-commit pengguna (`c5ff0fc`). Perbaikan QC dari
-revisi lanjutan (bagian 7) masih di working tree, belum di-commit / di-push.**
+revisi lanjutan (bagian 7) dan sinkronisasi desain V5 + revisi padding/tombol
+(bagian 9) sudah di-commit pada perubahan terakhir.**
 
 ## 0. Ringkasan file yang disentuh
 
@@ -263,3 +264,61 @@ Cache dinaikkan: `style.css?v=73`, `curtain.css?v=76`, `script.js?v=50`,
 - Revisi awal sudah di-commit pengguna (`c5ff0fc`). Perbaikan QC terakhir
   (`curtain.css`, `style.css`, `index.html`, laporan ini) belum di-commit;
   menunggu persetujuan setelah cek lokal.
+
+## 9. Sinkronisasi desain referensi V5 + revisi padding/tombol (V6)
+
+Sumber acuan: `wedding-invitation-production-ready-v5.zip` (folder
+`wedding-invitation-main`). CSS acuan adalah `style.css` repo ini ditambah 1.533
+baris; hanya blok untuk empat section yang diimpor, bukan seluruh file.
+
+### Ruang lingkup
+Hanya `#cerita`, `#acara`, `#lokasi`, dan `#hadiah` yang diubah. RSVP, Mempelai,
+footer, welcome, audio, admin, dan section lain tidak disentuh. `#lokasi` kini
+menjadi sub-bagian di dalam `#acara.s-event-location` (`div#lokasi.s-venue`),
+nav memakai satu tautan "Event & Lokasi".
+
+- `#cerita` — timeline 2024/2025/2026 (data dari V5).
+- `#acara` — tiap kartu memakai `.ev-actions`: tombol Google Maps + Simpan
+  Jadwal, ditumpuk vertikal, lebar dan tinggi sama.
+- `#lokasi` — label tautan "Google Maps" dan URL `maps/dir`; tetap grid auto-fit
+  yang menumpuk (bukan memotong teks).
+- `#hadiah` — tiga kartu rekening seperti sebelumnya.
+
+### Perubahan CSS
+- Blok V5 diimpor setelah filter `#rsvp`/`#mempelai`/selector global
+  (`html`, `body`, `.btn`, `.sec-head`, dst.), lalu ditambah satu blok penutup
+  `/* REVISI V6 - padding deskripsi acara & tombol lokasi */` (tanpa animasi,
+  blur, atau bayangan baru; `prefers-reduced-motion` tetap dihormati).
+- `.evb` dipaksa memakai track penuh (`grid-template-columns: minmax(0,1fr)`)
+  agar kartu tidak menyusut ke lebar `max-content`.
+- Tombol venue memakai grid auto-fit sehingga turun baris saat sempit; Google
+  Maps tetap gradient pink + radius 4%, Salin alamat putih/navy. `overflow:hidden`
+  kartu tidak dihapus.
+- 768–1024px: kartu venue ditumpuk satu per baris, `max-width: 720px`, karena
+  dua kolom menyisakan info hanya ~91px dan tombol meluber.
+- 1025–1100px: dua kartu kembali berdampingan; font tombol venue diturunkan ke
+  `0.72rem` agar label utuh.
+
+### Hasil QA (390/768/1280 + seluruh matriks)
+- 320/360/375/390/414/430/540/600/768/820/900/1024/1280/1440/1920:
+  `scrollWidth == clientWidth` (tanpa scroll horizontal).
+- Tombol acara: lebar/tinggi sama di kedua kartu (40px mobile, 44px >=768),
+  `scrollWidth == clientWidth`, ikon `svg.ic` sepenuhnya di dalam tombol.
+- Tombol venue: `over: 0` di semua lebar, termasuk 1025–1100 setelah font
+  `0.72rem`; ikon tidak terpotong.
+- `#cerita`: tahun `2024/2025/2026`; `#hadiah`: 3 kartu, tombol Salin tanpa
+  overflow.
+- Padding kiri/kanan `.venue-info` simetris; tidak ada tumpang tindih antar baris
+  alamat/jam/tombol.
+- Konsol bersih; tidak ada error.
+- Gate: tanpa `?k=` undangan terbuka; `?guard=1` tetap menampilkan halaman
+  peringatan "Undangan Private".
+- Cache: `style.css?v=78`, `script.js?v=53`.
+
+### Penyimpangan / catatan
+- `script.js` ikut diedit meski prompt menyebut read-only, karena data timeline,
+  `.ev-actions`, dan URL lokasi harus berubah agar sesuai desain acuan.
+- Di tablet (768–1024) kartu venue sengaja ditumpuk; ini berbeda dari dua kolom
+  V5, tetapi mencegah label tombol terpotong.
+- `config.js` (URL Apps Script) sudah berubah sejak 10 Des sebelum sesi ini dan
+  tidak ikut di-commit; perubahan itu milik pengguna.

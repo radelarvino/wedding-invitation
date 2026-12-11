@@ -33,7 +33,7 @@
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/amiri-400-ar.woff2" crossorigin>
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style.css?v=78">
 <link rel="stylesheet" href="curtain.css?v=77">
 </head>
 <body class="locked guard-pending">
@@ -230,8 +230,7 @@
     <a href="#home"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>Ayat Al-Qur'an</span></a>
     <a href="#mempelai"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><span>Mempelai</span></a>
     <a href="#cerita"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg><span>Our Journey</span></a>
-    <a href="#acara"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span>Wedding Event</span></a>
-    <a href="#lokasi"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span>Lokasi</span></a>
+    <a href="#acara"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span>Event &amp; Lokasi</span></a>
     <a href="#rsvp"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg><span>RSVP &amp; Ucapan</span></a>
     <a href="#hadiah"><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg><span>Hadiah</span></a>
   </div>
@@ -280,7 +279,7 @@
   </div>
 </section>
 
-<section id="acara" class="s-event">
+<section id="acara" class="s-event s-event-location">
   <div class="wrap">
     <header class="sec-head reveal">
       <div class="eyebrow">Menuju hari bahagia</div>
@@ -291,16 +290,16 @@
     <div class="dt reveal" id="evDate"></div>
     <div class="ev" id="ev"></div>
   </div>
-</section>
 
-<section id="lokasi" class="s-venue">
-  <div class="wrap">
-    <header class="sec-head reveal">
-      <div class="eyebrow">Venue</div>
-      <h2>Lokasi</h2>
-      <p class="lead">Temukan kami di tempat di mana janji suci akan diucapkan.</p>
-    </header>
-    <div class="venue-grid" id="venueGrid"></div>
+  <div id="lokasi" class="s-venue venue-subsection">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <div class="eyebrow">Venue</div>
+        <h2>Lokasi Acara</h2>
+        <p class="lead">Pilih lokasi akad nikah atau tasyakuran untuk membuka petunjuk arah melalui Google Maps.</p>
+      </header>
+      <div class="venue-grid" id="venueGrid"></div>
+    </div>
   </div>
 </section>
 
@@ -387,7 +386,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=1"></script>
-<script src="script.js?v=52"></script>
+<script src="script.js?v=53"></script>
 <script src="curtain.js?v=68"></script>
 </body>
 </html>

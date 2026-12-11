@@ -16411,3 +16411,1412 @@ body.guard-on #petals {
     padding-bottom: 2.6rem;
   }
 }
+
+/* =====================================================================
+   SINKRONISASI DESAIN REFERENSI V5 - The Journey, Wedding Event, Lokasi & Hadiah
+   Disalin dari berkas referensi pengguna. Aturan RSVP, Mempelai, dan
+   properti global yang tidak termasuk empat section ini tidak diimpor.
+   ===================================================================== */
+
+/* =====================================================================
+   PRODUKSI — Acara & Lokasi sebagai satu halaman navy
+   ===================================================================== */
+#acara.s-event-location{
+  min-height: auto;
+  display: block;
+  padding: clamp(2.8rem, 5vw, 4.6rem) var(--pad-x) clamp(3rem, 6vw, 5rem);
+  background:
+    radial-gradient(58% 34% at 12% 4%, rgba(239, 126, 164, 0.15), transparent 72%),
+    radial-gradient(52% 36% at 90% 72%, rgba(90, 125, 190, 0.16), transparent 74%),
+    linear-gradient(165deg, #0e1b3e 0%, #0b1633 56%, #081126 100%);
+  color: #f7f0e1;
+  overflow: hidden;
+}
+
+#acara.s-event-location > .wrap{
+  width: min(100%, 1120px);
+}
+
+#acara.s-event-location .sec-head, #acara.s-event-location #lokasi .sec-head{
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+#acara.s-event-location .sec-head .eyebrow, #acara.s-event-location #lokasi .sec-head .eyebrow{
+  color: #f6aec4;
+}
+
+#acara.s-event-location .sec-head h2, #acara.s-event-location #lokasi .sec-head h2{
+  color: #fbf5e9;
+  text-shadow: 0 3px 24px rgba(0, 0, 0, 0.22);
+}
+
+#acara.s-event-location .sec-head .lead, #acara.s-event-location #lokasi .sec-head .lead{
+  color: rgba(239, 235, 228, 0.78);
+  mix-blend-mode: normal;
+}
+
+#acara.s-event-location #lokasi.venue-subsection{
+  --ink: #f7f0e1;
+  --ivory: #fbf5e9;
+  --soft: #d4d9e5;
+  --pink-deep: #d75c86;
+  --line: rgba(247, 240, 225, 0.18);
+  --line-gold: rgba(247, 182, 202, 0.42);
+  position: relative;
+  min-height: 0;
+  display: block;
+  margin-top: clamp(2.7rem, 6vw, 5rem);
+  padding: clamp(2.5rem, 5vw, 4.2rem) 0 0;
+  background: transparent !important;
+  color: #f7f0e1;
+  text-align: center;
+  isolation: auto;
+}
+
+#acara.s-event-location #lokasi::before, #acara.s-event-location #lokasi::after{
+  display: none !important;
+}
+
+#acara.s-event-location #lokasi > .wrap{
+  width: min(100%, 1120px);
+  margin: 0 auto;
+}
+
+#acara.s-event-location #lokasi :is(h1, h2, h3, h4, p, small, label, b, strong, em, .eyebrow, .lead){
+  mix-blend-mode: normal;
+}
+
+/* Lapisan navy di atas foto kartu acara: area deskripsi diturunkan menjadi 20%. */
+#acara.s-event-location .evc:has(.evp > img) .evp::after{
+  background: linear-gradient(
+    180deg,
+    rgba(12, 24, 52, var(--ev-tint, 0.10)) 0%,
+    rgba(12, 24, 52, var(--ev-tint, 0.10)) 42%,
+    rgba(12, 24, 52, 0.20) 70%,
+    rgba(12, 24, 52, 0.20) 100%
+  );
+}
+
+#acara.s-event-location .ev-actions{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  margin-top: 0.6rem;
+}
+
+#acara.s-event-location .ev-actions .btn{
+  margin: 0;
+  min-height: 38px;
+}
+
+#acara.s-event-location .ev-actions .ev-map-btn{
+  border-color: rgba(247, 182, 202, 0.65);
+  background: linear-gradient(135deg, #f8b3c7, #e9789e);
+  color: #101b3b;
+}
+
+#acara.s-event-location #lokasi .venue-grid{
+  width: 100%;
+  max-width: 1120px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.7vw, 1.15rem);
+  margin: 0 auto;
+}
+
+#acara.s-event-location #lokasi .loc-card{
+  min-width: 0;
+  border: 1px solid rgba(247, 240, 225, 0.24);
+  border-radius: 18px;
+  background: linear-gradient(150deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)), #132448;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255,255,255,0.12);
+}
+
+#acara.s-event-location #lokasi .loc-card .venue-info{
+  position: relative;
+  isolation: isolate;
+  background: rgba(246, 236, 215, 0.44);
+}
+
+#acara.s-event-location #lokasi .loc-card .venue-info::before{
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(8, 24, 53, 0.20);
+}
+
+#acara.s-event-location #lokasi .loc-card .venue-info > *{
+  position: relative;
+  z-index: 1;
+}
+
+#acara.s-event-location #lokasi .venue-event{
+  color: #b4436b;
+}
+
+#acara.s-event-location #lokasi .loc-card h3{
+  color: #132448;
+}
+
+#acara.s-event-location #lokasi .loc-addr{
+  color: #35405a;
+  overflow-wrap: anywhere;
+}
+
+#acara.s-event-location #lokasi .loc-time{
+  color: #122344;
+}
+
+#acara.s-event-location #lokasi .venue-actions{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+#acara.s-event-location #lokasi .venue-actions .btn{
+  min-width: 0;
+  min-height: 42px;
+  justify-content: center;
+  padding-inline: 0.55rem;
+  white-space: nowrap;
+}
+
+#acara.s-event-location #lokasi .venue-actions .btn:not(.ghost){
+  border-color: rgba(255,255,255,0.4);
+  background: linear-gradient(135deg, #f8b3c7, #e9789e);
+  color: #101b3b;
+}
+
+@media (max-width: 767.98px){
+  #acara.s-event-location{
+    padding: 2.4rem 1rem 3.2rem;
+  }
+
+  #acara.s-event-location .sec-head{
+    margin-bottom: 1.5rem;
+    padding-inline: 0.25rem;
+  }
+
+  #acara.s-event-location .sec-head h2{
+    font-size: clamp(2rem, 8vw, 2.8rem);
+  }
+
+  #acara.s-event-location .sec-head .lead{
+    max-width: 34rem;
+    margin-inline: auto;
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  #acara.s-event-location #cd{
+    max-width: 100%;
+    gap: clamp(0.35rem, 2vw, 0.65rem);
+  }
+
+  #acara.s-event-location .ev{
+    width: 100%;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+
+  #acara.s-event-location .ev-pages{
+    width: 100%;
+  }
+
+  #acara.s-event-location .ev-actions{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.38rem;
+  }
+
+  #acara.s-event-location .ev-actions .btn{
+    width: 100%;
+    min-height: 44px;
+    padding: 0.48rem 0.4rem;
+    font-size: clamp(0.58rem, 2.1vw, 0.7rem);
+    white-space: nowrap;
+  }
+
+  #acara.s-event-location #lokasi.venue-subsection{
+    margin-top: 2.5rem;
+    padding-top: 2.2rem;
+    border-top: 1px solid rgba(247, 240, 225, 0.16);
+  }
+
+  #acara.s-event-location #lokasi .venue-grid{
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+    max-width: 560px;
+  }
+
+  #acara.s-event-location #lokasi .loc-card{
+    grid-template-columns: minmax(100px, 0.34fr) minmax(0, 1fr);
+    min-height: 176px;
+    border-radius: 16px;
+  }
+
+  #acara.s-event-location #lokasi .loc-card .loc-photo{
+    min-height: 176px;
+  }
+
+  #acara.s-event-location #lokasi .loc-card .venue-info{
+    gap: 0.34rem !important;
+    padding: 0.85rem 0.8rem !important;
+  }
+
+  #acara.s-event-location #lokasi .loc-card h3{
+    font-size: clamp(1.05rem, 4.4vw, 1.32rem);
+  }
+
+  #acara.s-event-location #lokasi .loc-addr{
+    font-size: 0.72rem;
+    line-height: 1.48;
+  }
+
+  #acara.s-event-location #lokasi .loc-time{
+    font-size: 0.68rem;
+  }
+
+  #acara.s-event-location #lokasi .venue-actions{
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 0.35rem;
+    margin-top: 0.45rem !important;
+  }
+
+  #acara.s-event-location #lokasi .venue-actions .btn{
+    min-height: 44px;
+    padding-inline: 0.35rem;
+    font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 359.98px){
+  #acara.s-event-location #lokasi .loc-card{
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  #acara.s-event-location #lokasi .loc-card .venue-info{
+    padding: 0.72rem 0.62rem !important;
+  }
+
+  #acara.s-event-location #lokasi .venue-actions{
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce){
+  #acara.s-event-location .loc-card, #acara.s-event-location .evc{
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Mobile finishing pass: consistent safe-area spacing and comfortable tap targets. */
+@media (max-width: 767.98px){
+  
+  
+  
+  
+  #acara.s-event-location .ev-actions .btn, #acara.s-event-location #lokasi .venue-actions .btn{
+    min-height: 44px;
+    font-size: clamp(0.68rem, 2.8vw, 0.78rem);
+  }
+}
+
+@media (max-width: 359.98px){
+  #acara.s-event-location .ev-actions .btn, #acara.s-event-location #lokasi .venue-actions .btn{
+    font-size: 0.72rem;
+    white-space: normal;
+  }
+}
+
+/* =====================================================================
+   UI/UX FINISHING — Beach / Navy contrast, mobile hierarchy & clarity
+   ===================================================================== */
+:root{
+  --beach: #f3eadb;
+  --beach-light: #fbf5e9;
+  --navy-ink: #102044;
+  --navy-deep: #0b1734;
+}
+
+/* RSVP: beach canvas, navy controls and readable form fields. */
+
+/* Gift cards alternate: navy panel with beach-colored inner elements. */
+#hadiah.s-gift{
+  background: linear-gradient(160deg, #0e1b3e 0%, #0a1530 100%);
+  color: var(--beach-light);
+}
+#hadiah.s-gift .sec-head h2{ color: var(--beach-light); }
+#hadiah.s-gift .sec-head .lead{ color: rgba(251,245,233,.76); }
+#hadiah .gift{
+  color: var(--navy-ink);
+  background: linear-gradient(145deg, #fbf5e9, #eddfca);
+  border: 1px solid rgba(251,245,233,.55);
+  box-shadow: 0 16px 36px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.8);
+}
+#hadiah .gift:nth-child(even){
+  color: var(--beach-light);
+  background: linear-gradient(145deg, #1a3159, #0d1b3a);
+  border-color: rgba(251,245,233,.22);
+}
+#hadiah .gift-icon{
+  color: var(--navy-ink);
+  background: rgba(16,32,68,.09);
+  border: 1px solid rgba(16,32,68,.14);
+}
+#hadiah .gift:nth-child(even) .gift-icon{
+  color: var(--navy-ink);
+  background: var(--beach);
+  border-color: rgba(251,245,233,.6);
+}
+#hadiah .gift p, #hadiah .gift .no{ color: inherit; opacity: .82; }
+#hadiah .gift .btn{
+  color: var(--navy-ink);
+  background: var(--beach);
+  border-color: rgba(16,32,68,.2);
+  box-shadow: none;
+}
+#hadiah .gift:nth-child(even) .btn{
+  color: var(--navy-ink);
+  background: var(--beach-light);
+}
+#hadiah #penutup :is(.closing-text,.credit,.nick){ color: var(--beach-light); }
+
+/* Event cards: photograph is the hero; details remain in a separate clean panel. */
+#acara.s-event-location .ev{ max-width: 1040px; gap: clamp(.9rem, 2vw, 1.35rem); }
+#acara.s-event-location .ev-pages{ width: 100%; }
+#acara.s-event-location .evc{
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: rgba(251,245,233,.06);
+}
+#acara.s-event-location .evp{
+  height: clamp(220px, 31vw, 390px);
+  min-height: 0;
+  aspect-ratio: 16 / 10;
+  transform: none !important;
+  border-bottom: 1px solid rgba(247,240,225,.2);
+}
+#acara.s-event-location .evp img{
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none !important;
+  transform: none !important;
+}
+#acara.s-event-location .evp::after{ opacity: .2; }
+#acara.s-event-location .evb{
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .28rem;
+  padding: .9rem 1rem 1rem;
+  background: rgba(9,22,49,.92);
+  text-align: center;
+}
+#acara.s-event-location .evb h3{ margin: .1rem 0; font-size: clamp(1.25rem, 2vw, 1.65rem); }
+#acara.s-event-location .ev-date{ margin: 0; }
+#acara.s-event-location .ev-actions{ margin-top: .5rem; }
+#acara.s-event-location .ev-actions .btn, #acara.s-event-location #lokasi .venue-actions .btn{
+  box-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#acara.s-event-location .ev-actions .ev-map-btn{
+  background: var(--beach-light);
+  color: var(--navy-deep);
+  border-color: rgba(251,245,233,.75);
+}
+
+/* Venue: emphasize crisp photography and stop translucent text wash from muddying it. */
+#acara.s-event-location #lokasi .loc-card{
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  min-height: 260px;
+  height: auto;
+  overflow: hidden;
+  background: #102044;
+}
+#acara.s-event-location #lokasi .loc-card .loc-photo{
+  min-width: 0;
+  min-height: 260px;
+  height: 100%;
+  overflow: hidden;
+  background: #17294b;
+}
+#acara.s-event-location #lokasi .loc-card .loc-photo img{
+  object-fit: cover;
+  object-position: center 42%;
+  filter: none !important;
+  opacity: 1;
+  transform: none !important;
+  image-rendering: auto;
+  backface-visibility: hidden;
+}
+#acara.s-event-location #lokasi .loc-card .venue-info{
+  min-width: 0;
+  background: var(--beach-light);
+  padding: clamp(.9rem, 1.5vw, 1.3rem) !important;
+}
+#acara.s-event-location #lokasi .loc-card .venue-info::before{ display: none; }
+#acara.s-event-location #lokasi .loc-addr{ color: #4a5870; }
+#acara.s-event-location #lokasi .venue-actions .btn{ min-height: 42px; }
+#acara.s-event-location #lokasi .venue-actions .btn:not(.ghost){
+  color: var(--navy-deep);
+  background: var(--beach);
+  border-color: rgba(16,32,68,.16);
+}
+#acara.s-event-location #lokasi .venue-actions .btn.ghost{
+  color: var(--navy-deep);
+  border-color: rgba(16,32,68,.24);
+  background: transparent;
+}
+
+@media (max-width: 767.98px){
+  
+  
+  
+  
+  
+  
+  
+  
+  #hadiah .gifts{ grid-template-columns: minmax(0,1fr); gap: .85rem; }
+  #hadiah .gift{ padding: 1.15rem 1rem; border-radius: 18px; }
+
+  #acara.s-event-location .ev-pages{ display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
+  #acara.s-event-location .evc{
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
+    border-radius: 18px;
+  }
+  #acara.s-event-location .evp{
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+  #acara.s-event-location .evb{ padding: .9rem .85rem 1rem; }
+  #acara.s-event-location .ev-actions{
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: .5rem;
+    margin-top: .55rem;
+  }
+  #acara.s-event-location .ev-actions .btn{
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .55rem .35rem;
+    font-size: .7rem;
+    white-space: nowrap;
+  }
+  #acara.s-event-location #lokasi .loc-card{
+    grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);
+    min-height: 0;
+    height: auto;
+    align-items: stretch;
+  }
+  #acara.s-event-location #lokasi .loc-card .loc-photo{
+    min-height: 220px;
+    height: 100%;
+  }
+  #acara.s-event-location #lokasi .loc-card .venue-info{
+    justify-content: center !important;
+    padding: .9rem .72rem !important;
+    gap: .42rem !important;
+  }
+  #acara.s-event-location #lokasi .loc-card h3{ font-size: clamp(1rem,4.3vw,1.25rem); }
+  #acara.s-event-location #lokasi .loc-addr{ font-size: .7rem; line-height: 1.5; }
+  #acara.s-event-location #lokasi .loc-time{ font-size: .68rem; }
+  #acara.s-event-location #lokasi .venue-actions{ grid-template-columns: 1fr; gap: .4rem; }
+  #acara.s-event-location #lokasi .venue-actions .btn{ min-height: 42px; font-size: .67rem; white-space: normal; }
+}
+@media (max-width: 380px){
+  #acara.s-event-location #lokasi .loc-card{ grid-template-columns: minmax(0,1.12fr) minmax(0,1fr); }
+  #acara.s-event-location #lokasi .loc-card .loc-photo{ min-height: 230px; }
+  #acara.s-event-location #lokasi .loc-card .venue-info{ padding: .72rem .58rem !important; }
+  #acara.s-event-location #lokasi .venue-actions .btn{ font-size: .62rem; padding-inline: .25rem; }
+}
+
+/* Prefer static compositing on small screens to keep scroll/paint smooth. */
+@media (max-width: 767.98px), (prefers-reduced-motion: reduce){
+  #acara.s-event-location .evc, #acara.s-event-location .loc-card{ transform: none !important; }
+  #acara.s-event-location .evc:hover .evp img, #acara.s-event-location .loc-card:hover .loc-photo img{ transform: none !important; }
+}
+
+/* =====================================================================
+   FINAL POLISH V3 — MOBILE BOOK, BEACH / NAVY, PINK ACCENTS & FOOTER
+   Revisi ini hanya menyempurnakan presentasi; animasi buku dan struktur
+   data/HTML yang sudah ada tetap dipertahankan.
+   ===================================================================== */
+:root{
+  --beach: #f3eadb;
+  --beach-light: #fbf5e9;
+  --pink-soft: #f7b6ca;
+  --pink-pale: #fce3ec;
+  --pink-mid: #f18aae;
+  --pink-deep: #d9557f;
+  --navy-ink: #102044;
+  --navy-deep: #0b1734;
+}
+
+/* RSVP: seluruh bidang kembali navy; tombol konfirmasi dusty pink. */
+
+/* Hadiah: tiga kartu satu warna pink palette, dengan lift dan outer glow.
+   Warna isi kartu tetap beach/navy agar teks serta nomor mudah dibaca. */
+#hadiah.s-gift .sec-head .eyebrow{ color: var(--pink-soft); }
+#hadiah .gift, #hadiah .gift:nth-child(even){
+  color: var(--navy-ink);
+  background: linear-gradient(145deg, #fce3ec 0%, #f7b6ca 58%, #f3a9c0 100%);
+  border: 1px solid rgba(255,238,245,.94);
+  box-shadow: 0 13px 30px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.76);
+  transition: transform .32s ease, box-shadow .32s ease, border-color .32s ease;
+}
+#hadiah .gift:hover, #hadiah .gift:nth-child(even):hover{
+  transform: translateY(-4px);
+  border-color: #fff5f8;
+  box-shadow:
+    0 20px 38px rgba(0,0,0,.24),
+    0 0 0 3px rgba(247,182,202,.18),
+    0 0 26px rgba(247,182,202,.22),
+    inset 0 1px 0 rgba(255,255,255,.86);
+}
+#hadiah .gift-icon, #hadiah .gift:nth-child(even) .gift-icon{
+  color: var(--navy-deep);
+  background: var(--beach-light);
+  border: 1px solid rgba(16,32,68,.15);
+}
+#hadiah .gift :is(b,p,.no), #hadiah .gift:nth-child(even) :is(b,p,.no){ color: var(--navy-ink); }
+#hadiah .gift .btn, #hadiah .gift:nth-child(even) .btn{
+  color: var(--navy-deep);
+  background: var(--beach-light);
+  border: 1px solid rgba(16,32,68,.14);
+  box-shadow: none;
+}
+
+/* Wedding event: satu buku terbuka berisi dua halaman, bukan dua kartu
+   terpisah. Panel informasi rata tengah dan diberi ruang lebih panjang. */
+#acara.s-event-location .ev{
+  border-color: rgba(247,182,202,.54);
+  box-shadow: 0 26px 54px -30px rgba(0,0,0,.72), 0 0 28px rgba(247,182,202,.08);
+}
+#acara.s-event-location .ev-actions .ev-map-btn, #acara.s-event-location #lokasi .venue-actions .btn:not(.ghost){
+  color: var(--navy-deep);
+  background: linear-gradient(135deg, #fce3ec 0%, #f7b6ca 52%, #ed83a7 100%);
+  border: 1px solid rgba(255,239,245,.9);
+  box-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#acara.s-event-location .ev-actions .btn.ghost, #acara.s-event-location #lokasi .venue-actions .btn.ghost{
+  color: var(--beach-light);
+  border-color: rgba(247,182,202,.58);
+  background: rgba(12,24,52,.34);
+  box-shadow: none !important;
+}
+
+/* Venue description uses true beach beige, not paper white. */
+#acara.s-event-location #lokasi .loc-card .venue-info{
+  background: var(--beach) !important;
+  color: var(--navy-ink);
+}
+#acara.s-event-location #lokasi .loc-card h3, #acara.s-event-location #lokasi .loc-time{ color: var(--navy-deep); }
+#acara.s-event-location #lokasi .loc-addr{ color: #4b5870; }
+
+/* Footer / penutup: pink name, mobile-safe width, more breathing room. */
+#hadiah #penutup .nick, #hadiah #penutup .nick.reveal, #hadiah #penutup .credit span{
+  color: var(--pink-soft) !important;
+  -webkit-text-fill-color: var(--pink-soft);
+}
+#hadiah #penutup .credit{ color: rgba(251,245,233,.68); }
+#hadiah #penutup #topBtn, #hadiah #penutup .closing-actions .btn.ghost{
+  color: var(--navy-deep);
+  background: linear-gradient(135deg, #fce3ec, #f7b6ca 58%, #ef9ab6);
+  border: 1px solid rgba(255,239,245,.8);
+  box-shadow: 0 8px 20px rgba(217,85,127,.16);
+}
+#hadiah #penutup #topBtn:hover, #hadiah #penutup .closing-actions .btn.ghost:hover{
+  color: var(--navy-deep);
+  background: linear-gradient(135deg, #fff0f5, #f7b6ca);
+  border-color: #fff0f5;
+  box-shadow: 0 11px 24px rgba(217,85,127,.22);
+}
+
+@media (max-width: 767.98px){
+  /* Satu spread buku tetap horizontal di ponsel. Tiap sisi tetap halaman
+     kiri/kanan dari satu bingkai; tidak ditumpuk menjadi dua buku. */
+  #acara.s-event-location .ev{
+    width: 100%;
+    max-width: 100%;
+    padding: 5px;
+    border-radius: 15px;
+  }
+  #acara.s-event-location .ev-pages{
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 11px;
+  }
+  #acara.s-event-location .evc{
+    position: relative;
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+    height: 306px;
+    min-height: 306px !important;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 0 !important;
+    background: #0c1834;
+    box-shadow: none !important;
+  }
+  #acara.s-event-location .evc:first-child{
+    border-radius: 10px 0 0 10px !important;
+    box-shadow: inset -12px 0 18px -17px rgba(0,0,0,.9) !important;
+  }
+  #acara.s-event-location .evc:last-child{
+    border-radius: 0 10px 10px 0 !important;
+    box-shadow: inset 12px 0 18px -17px rgba(0,0,0,.9) !important;
+  }
+  #acara.s-event-location .evp, #acara.s-event-location .evc:has(.evp > img) .evp{
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 0;
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    border: 0 !important;
+    border-radius: inherit;
+  }
+  #acara.s-event-location .evp img{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--photo-pos, 50% 30%);
+    filter: none !important;
+  }
+  #acara.s-event-location .evc:has(.evp > img) .evp::after{
+    opacity: .4;
+    background: linear-gradient(180deg, rgba(8,18,40,.08) 0%, rgba(8,18,40,.14) 38%, rgba(8,18,40,.9) 100%);
+  }
+  #acara.s-event-location .evb{
+    position: absolute !important;
+    inset: auto 0 0 !important;
+    z-index: 2;
+    display: grid !important;
+    justify-items: center;
+    align-content: center;
+    gap: .28rem;
+    width: 100%;
+    min-height: 174px;
+    padding: .72rem .48rem .78rem !important;
+    background: linear-gradient(180deg, rgba(9,22,49,.28), rgba(9,22,49,.94));
+    text-align: center;
+  }
+  #acara.s-event-location .ev-eyebrow{
+    gap: .25rem;
+    font-size: .57rem;
+    line-height: 1.35;
+    letter-spacing: .06em;
+    white-space: nowrap;
+  }
+  #acara.s-event-location .evb h3{
+    margin: .12rem 0;
+    font-size: clamp(.86rem, 3.5vw, 1.02rem);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  #acara.s-event-location .ev-date{
+    margin: 0;
+    font-size: .59rem;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  #acara.s-event-location .ev-actions{
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: .32rem;
+    width: 100%;
+    margin-top: .35rem;
+  }
+  #acara.s-event-location .ev-actions .btn{
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: .38rem .25rem;
+    font-size: .59rem;
+    line-height: 1.2;
+    white-space: normal;
+    gap: .25rem;
+  }
+  #acara.s-event-location .ev-actions .ev-map-btn{
+    color: var(--navy-deep);
+    background: linear-gradient(135deg, #fce3ec, #f7b6ca 58%, #ed83a7);
+  }
+  #acara.s-event-location .ev-actions .btn.ghost{
+    color: var(--beach-light);
+    background: rgba(8,18,40,.42);
+  }
+
+  /* Reveal/animasi lama: kedua halaman berputar dari punggung buku.
+     Tidak dimatikan oleh aturan transform:none dari pass sebelumnya. */
+  
+  
+  
+
+  /* Mempelai photo frame: sedikit lebih tinggi, isi tetap di tengah,
+     animasi foto lama tidak disentuh. */
+  
+  
+  
+
+  /* Venue card actions use pink map buttons; description remains beach. */
+  #acara.s-event-location #lokasi .loc-card .venue-info{
+    background: var(--beach) !important;
+    padding: .82rem .66rem !important;
+  }
+  #acara.s-event-location #lokasi .venue-actions .btn:not(.ghost){
+    color: var(--navy-deep);
+    background: linear-gradient(135deg, #fce3ec, #f7b6ca 58%, #ed83a7);
+    border-color: rgba(255,239,245,.9);
+    box-shadow: none !important;
+  }
+
+  /* Footer: long enough below the last line and flowers visible on mobile. */
+  #hadiah.s-gift{ padding-bottom: calc(5.8rem + env(safe-area-inset-bottom, 0px)); }
+  #hadiah #penutup{
+    margin-top: 1.65rem;
+    padding: 1.55rem .35rem 2.25rem;
+    overflow: visible;
+  }
+  #hadiah #penutup .closing-text{
+    max-width: 34rem;
+    padding-inline: .25rem;
+    font-size: .82rem;
+    line-height: 1.72;
+    overflow-wrap: break-word;
+  }
+  #hadiah #penutup .nick{
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 1.05rem auto .35rem;
+    padding-inline: .15rem;
+    font-size: clamp(1.38rem, 7vw, 2.05rem);
+    line-height: 1.2;
+    letter-spacing: -.025em;
+    white-space: normal;
+    overflow: visible;
+    text-wrap: balance;
+  }
+  #hadiah #penutup .nick-wipe{
+    max-width: 100%;
+    overflow-wrap: normal;
+  }
+  #hadiah #penutup .closing-actions{ margin-top: 1rem; }
+  #hadiah #penutup #topBtn{
+    min-height: 44px;
+    padding: .7rem 1.25rem;
+    background: linear-gradient(135deg, #fce3ec, #f7b6ca 58%, #ef9ab6);
+    color: var(--navy-deep);
+  }
+  #hadiah #penutup .credit{
+    max-width: 100%;
+    margin: 1.25rem auto 0;
+    padding-inline: .25rem;
+    font-size: .65rem;
+    line-height: 1.9;
+    letter-spacing: .15em;
+    overflow-wrap: anywhere;
+  }
+  .s-closing > .floral.flower{
+    display: block !important;
+    --fw: clamp(58px, 17vw, 78px);
+    bottom: 1.35rem;
+    opacity: .86;
+    z-index: 0;
+  }
+  .s-closing > .floral.flower.bl{ left: -.15rem; }
+  .s-closing > .floral.flower.br{ right: -.15rem; }
+  #hadiah #penutup > :not(.floral){ position: relative; z-index: 1; }
+}
+
+@media (max-width: 380px){
+  #acara.s-event-location .evc{ height: 316px; min-height: 316px !important; }
+  #acara.s-event-location .evb{ min-height: 174px; padding-inline: .38rem !important; }
+  #acara.s-event-location .evb h3{ font-size: .84rem; }
+  #acara.s-event-location .ev-date{ font-size: .55rem; }
+  #acara.s-event-location .ev-actions .btn{ font-size: .55rem; }
+  #hadiah #penutup .nick{ font-size: clamp(1.32rem, 6.8vw, 1.7rem); }
+}
+
+/* =====================================================================
+   V4 — RSVP BEACH, RSVP/WISHES NAVY CARD, CENTERED EVENT SPREAD
+   Fluid sizing is used across narrow phones, tablets and desktop widths.
+   ===================================================================== */
+
+/* RSVP canvas returns to beach; the RSVP panel itself stays navy. */
+
+/* The confirmation panel and each Wishes card share the same navy surface. */
+
+/* Top button: transparent at rest, delicate pink outline only on hover/focus. */
+#hadiah #penutup #topBtn, #hadiah #penutup .closing-actions .btn.ghost{
+  color: var(--beach-light);
+  background: transparent !important;
+  border: 1px solid rgba(247,182,202,0);
+  box-shadow: none !important;
+  transition: color .24s ease, border-color .24s ease, background-color .24s ease;
+}
+#hadiah #penutup #topBtn:hover, #hadiah #penutup .closing-actions .btn.ghost:hover, #hadiah #penutup #topBtn:focus-visible, #hadiah #penutup .closing-actions .btn.ghost:focus-visible{
+  color: var(--pink-pale);
+  background: rgba(247,182,202,.055) !important;
+  border-color: var(--pink-soft);
+  box-shadow: 0 0 0 1px rgba(247,182,202,.12) !important;
+}
+
+/* On desktop/tablet, each page's description column is centered within its
+   own half of the open book; the two halves never share a common text block. */
+#acara.s-event-location .evc{
+  min-width: 0;
+  align-items: stretch;
+}
+#acara.s-event-location .evb{
+  display: grid !important;
+  align-content: center !important;
+  justify-items: center !important;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: clamp(.85rem, 2vw, 1.45rem) clamp(.65rem, 1.7vw, 1.3rem) !important;
+  gap: clamp(.28rem, .8vh, .58rem) !important;
+  text-align: center !important;
+}
+#acara.s-event-location .evb > *{ max-width: 100%; }
+#acara.s-event-location .ev-eyebrow{
+  justify-content: center;
+  flex-wrap: wrap;
+  text-align: center;
+  line-height: 1.45;
+  letter-spacing: clamp(.025em, .12vw, .12em);
+}
+#acara.s-event-location .evb h3{
+  width: 100%;
+  margin: .08rem 0 !important;
+  text-align: center;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+#acara.s-event-location .ev-date{
+  width: 100%;
+  margin: 0 !important;
+  text-align: center;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+#acara.s-event-location .ev-actions{
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  justify-items: stretch;
+  width: min(100%, 16rem);
+  min-width: 0;
+  gap: .42rem;
+  margin: .25rem auto 0 !important;
+}
+#acara.s-event-location .ev-actions .btn{
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: clamp(36px, 4.4vh, 44px);
+  padding: .48rem .52rem;
+  font-size: clamp(.65rem, .72vw, .78rem);
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
+}
+
+/* Mobile: center the content over each full-page photo, not at the bottom.
+   Each half keeps independent centering, fluid type and touch-safe controls. */
+@media (max-width: 767.98px){
+  
+  
+  
+  
+  
+  
+
+  #acara.s-event-location .ev{
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  #acara.s-event-location .ev-pages{
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch;
+    gap: 0 !important;
+    width: 100%;
+  }
+  #acara.s-event-location .evc{
+    position: relative;
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+    min-height: clamp(292px, 76vw, 358px) !important;
+    height: clamp(292px, 76vw, 358px) !important;
+    overflow: hidden;
+  }
+  #acara.s-event-location .evp, #acara.s-event-location .evc:has(.evp > img) .evp{
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+  }
+  #acara.s-event-location .evp img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--photo-pos, 50% 30%);
+  }
+  #acara.s-event-location .evb{
+    position: absolute !important;
+    inset: 0 !important;
+    display: grid !important;
+    align-content: center !important;
+    justify-items: center !important;
+    width: 100%;
+    height: 100%;
+    min-height: 0 !important;
+    box-sizing: border-box;
+    padding: clamp(.55rem, 2.3vw, .9rem) clamp(.42rem, 1.8vw, .72rem) !important;
+    gap: clamp(.32rem, 1.4vw, .52rem) !important;
+    background: linear-gradient(180deg, rgba(8,18,40,.52), rgba(8,18,40,.76));
+    text-align: center !important;
+  }
+  #acara.s-event-location .ev-eyebrow{
+    justify-content: center;
+    gap: .24rem;
+    font-size: clamp(.52rem, 2.45vw, .66rem);
+    line-height: 1.4;
+    letter-spacing: .035em;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  #acara.s-event-location .ev-eyebrow .ic{
+    width: .88rem;
+    height: .88rem;
+    flex: 0 0 auto;
+  }
+  #acara.s-event-location .evb h3{
+    width: 100%;
+    margin: .02rem 0 !important;
+    font-size: clamp(.88rem, 3.9vw, 1.12rem);
+    line-height: 1.18;
+    text-align: center;
+    text-wrap: balance;
+  }
+  #acara.s-event-location .ev-date{
+    width: 100%;
+    font-size: clamp(.58rem, 2.65vw, .7rem);
+    line-height: 1.36;
+    text-align: center;
+  }
+  #acara.s-event-location .ev-actions{
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    justify-items: stretch;
+    width: 100%;
+    max-width: 11rem;
+    gap: clamp(.28rem, 1.15vw, .42rem);
+    margin: clamp(.18rem, 1vw, .36rem) auto 0 !important;
+  }
+  #acara.s-event-location .ev-actions .btn{
+    width: 100%;
+    min-width: 0;
+    min-height: clamp(34px, 9vw, 40px);
+    padding: .36rem .28rem;
+    font-size: clamp(.55rem, 2.5vw, .68rem);
+    line-height: 1.16;
+    gap: .22rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #acara.s-event-location .ev-actions .btn .ic{
+    width: .82rem;
+    height: .82rem;
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 380px){
+  #acara.s-event-location .evc{
+    min-height: clamp(300px, 88vw, 334px) !important;
+    height: clamp(300px, 88vw, 334px) !important;
+  }
+  #acara.s-event-location .evb{
+    padding-inline: .34rem !important;
+    gap: .3rem !important;
+  }
+  #acara.s-event-location .ev-eyebrow{ font-size: clamp(.49rem, 2.55vw, .58rem); }
+  #acara.s-event-location .evb h3{ font-size: clamp(.82rem, 3.8vw, .92rem); }
+  #acara.s-event-location .ev-date{ font-size: clamp(.54rem, 2.45vw, .62rem); }
+  #acara.s-event-location .ev-actions{ max-width: 100%; }
+  #acara.s-event-location .ev-actions .btn{ font-size: clamp(.51rem, 2.3vw, .58rem); }
+}
+
+@media (min-width: 768px){
+  #acara.s-event-location .evb{
+    height: 100%;
+    min-height: clamp(230px, 27vw, 360px);
+  }
+  #acara.s-event-location .ev-actions{
+    max-width: min(100%, 15rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce){
+  #hadiah #penutup #topBtn, #hadiah #penutup .closing-actions .btn.ghost{ transition: none; }
+}
+
+/* =====================================================================
+   V5 — FINAL DETAIL PASS
+   Responsive overlay alignment, soft-pink RSVP canvas and unified copy UI.
+   ===================================================================== */
+
+/* RSVP canvas follows the same pale-pink/beach paper surface as The Journey.
+   Navy remains on the confirmation and wishes cards for clear contrast. */
+
+/* RSVP submit button has balanced proportions instead of a wide, heavy pill. */
+
+/* Each event's description sits in the visual centre of its own book page,
+   over the photograph. This keeps the left and right sides independently
+   centred on desktop, tablet and narrow mobile screens. */
+#acara.s-event-location .evc{
+  position: relative;
+  display: block;
+  min-height: clamp(300px, 34vw, 410px);
+  isolation: isolate;
+}
+#acara.s-event-location .evp, #acara.s-event-location .evc:has(.evp > img) .evp{
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  border: 0 !important;
+}
+#acara.s-event-location .evb{
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2;
+  display: grid !important;
+  grid-auto-rows: max-content;
+  align-content: center !important;
+  justify-content: center !important;
+  justify-items: center !important;
+  width: 100%;
+  height: 100%;
+  min-height: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  padding: clamp(.85rem, 2.8vw, 1.55rem) clamp(.5rem, 2vw, 1rem) !important;
+  gap: clamp(.3rem, .8vw, .58rem) !important;
+  text-align: center !important;
+  background: linear-gradient(180deg, rgba(8,18,40,.16), rgba(8,18,40,.30));
+  text-shadow: 0 1px 2px rgba(4,10,24,.88), 0 2px 12px rgba(4,10,24,.55);
+}
+#acara.s-event-location .evb > *{
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+#acara.s-event-location .ev-eyebrow{
+  justify-content: center;
+  line-height: 1.4;
+  white-space: normal;
+  text-wrap: balance;
+}
+#acara.s-event-location .evb h3{
+  margin: .08rem 0 !important;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+#acara.s-event-location .ev-date{
+  margin: 0 !important;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+#acara.s-event-location .ev-actions{
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  width: min(100%, 15rem);
+  margin: clamp(.2rem, .9vw, .45rem) auto 0 !important;
+  gap: clamp(.3rem, .8vw, .45rem);
+}
+#acara.s-event-location .ev-actions .btn{
+  width: 100%;
+  min-width: 0;
+  min-height: clamp(35px, 4.2vh, 43px);
+  padding: .42rem .5rem;
+  font-size: clamp(.62rem, .72vw, .76rem);
+  line-height: 1.2;
+}
+
+/* The map link has a modest 4% corner radius; copy-address uses a clean white
+   surface with navy text so it no longer looks disabled/greyed out. */
+#acara.s-event-location .ev-actions .ev-map-btn, #acara.s-event-location #lokasi .venue-actions .btn:not(.ghost){
+  border-radius: 4% !important;
+}
+#acara.s-event-location #lokasi .venue-actions .btn.ghost{
+  color: var(--navy-deep) !important;
+  background: #fff !important;
+  border: 1px solid rgba(16,32,68,.16) !important;
+  opacity: 1 !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+#acara.s-event-location #lokasi .venue-actions .btn.ghost:hover{
+  background: #fffaf5 !important;
+  border-color: rgba(16,32,68,.28) !important;
+}
+
+/* All account-copy buttons use the same label and contrast on every gift card. */
+#hadiah .gift .btn[data-c], #hadiah .gift:nth-child(even) .btn[data-c]{
+  color: var(--navy-deep) !important;
+  background: #fffaf1 !important;
+  border: 1px solid rgba(16,32,68,.18) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+#hadiah .gift .btn[data-c]:hover, #hadiah .gift:nth-child(even) .btn[data-c]:hover{
+  color: var(--navy-deep) !important;
+  background: #fff !important;
+  border-color: rgba(16,32,68,.3) !important;
+}
+
+@media (max-width: 767.98px){
+  #acara.s-event-location .evc{
+    min-height: clamp(300px, 82vw, 372px) !important;
+    height: clamp(300px, 82vw, 372px) !important;
+  }
+  #acara.s-event-location .evb{
+    padding: clamp(.5rem, 2.2vw, .82rem) clamp(.28rem, 1.25vw, .55rem) !important;
+    gap: clamp(.28rem, 1.2vw, .42rem) !important;
+  }
+  #acara.s-event-location .evb h3{
+    font-size: clamp(.82rem, 3.7vw, 1.08rem);
+  }
+  #acara.s-event-location .ev-date{
+    font-size: clamp(.53rem, 2.45vw, .68rem);
+  }
+  #acara.s-event-location .ev-actions{
+    width: min(100%, 10.5rem);
+  }
+  #acara.s-event-location .ev-actions .btn{
+    min-height: clamp(32px, 8.6vw, 38px);
+    padding: .32rem .22rem;
+    font-size: clamp(.5rem, 2.35vw, .64rem);
+  }
+  
+}
+
+@media (max-width: 360px){
+  #acara.s-event-location .evc{
+    min-height: 306px !important;
+    height: 306px !important;
+  }
+  #acara.s-event-location .evb{
+    padding-inline: .22rem !important;
+  }
+  #acara.s-event-location .ev-actions{ width: 100%; }
+  #acara.s-event-location .ev-actions .btn{ font-size: .49rem; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  #acara.s-event-location .ev-actions .btn, #acara.s-event-location #lokasi .venue-actions .btn, #hadiah .gift .btn[data-c]{ transition: none !important; }
+}
+
+/* =====================================================================
+   REVISI V6 - padding deskripsi acara & tombol lokasi
+   Lingkup: hanya deskripsi halaman buku Akad/Tasyakuran (#acara .evb),
+   tombol Google Maps / Simpan Jadwal, dan dua tombol pada kartu lokasi
+   KUA / Roemah Kraton. Tidak ada animasi, blur, atau shadow baru.
+   ===================================================================== */
+
+/* 1. Padding deskripsi halaman buku Akad & Tasyakuran -------------------- */
+#acara.s-event-location .evc > .evb {
+  grid-template-columns: minmax(0, 1fr) !important;
+  justify-content: stretch !important;
+  padding-block: clamp(1rem, 3.2vw, 1.75rem) !important;
+  padding-inline: clamp(0.85rem, 4vw, 1.5rem) !important;
+  gap: clamp(0.4rem, 1.2vw, 0.65rem) !important;
+  align-content: center !important;
+  justify-items: center !important;
+  text-align: center !important;
+  box-sizing: border-box;
+}
+
+@media (min-width: 768px) {
+  #acara.s-event-location .evc > .evb {
+    padding-inline: clamp(1.25rem, 3vw, 2rem) !important;
+  }
+}
+
+/* Kedua tombol selalu satu kolom, sama lebar, dan tetap di tengah. */
+#acara.s-event-location .evb > .ev-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  justify-items: stretch;
+  width: min(100%, 13rem) !important;
+  max-width: 100% !important;
+  min-width: 0;
+  margin: clamp(0.15rem, 0.8vw, 0.35rem) auto 0 !important;
+  gap: clamp(0.35rem, 1vw, 0.5rem);
+}
+
+@media (min-width: 768px) {
+  #acara.s-event-location .evb > .ev-actions {
+    width: min(100%, 15rem) !important;
+  }
+}
+
+/* 2. Tipografi dan ikon tombol Google Maps / Simpan Jadwal ---------------- */
+#acara.s-event-location .ev-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.52rem 0.9em;
+  font-size: clamp(0.66rem, 0.6rem + 0.45vw, 0.78rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
+}
+
+#acara.s-event-location .ev-actions .btn .ic {
+  width: 1.05em;
+  height: 1.05em;
+  flex: 0 0 auto;
+  display: block;
+}
+
+@media (min-width: 768px) {
+  #acara.s-event-location .ev-actions .btn {
+    min-height: 44px;
+  }
+}
+
+/* 3. Tombol Google Maps / Salin alamat pada kartu KUA & Roemah Kraton ---- */
+#acara.s-event-location #lokasi .loc-card .venue-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: clamp(0.45rem, 1.6vw, 0.65rem);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#acara.s-event-location #lokasi .loc-card .venue-actions .btn {
+  min-width: 0;
+  width: 100%;
+  flex: none;
+  white-space: nowrap;
+  font-size: clamp(0.72rem, 0.66rem + 0.5vw, 0.86rem);
+  line-height: 1.1;
+  padding-inline: clamp(0.75rem, 3vw, 1.1rem);
+  padding-block: 0.62rem;
+  min-height: 42px;
+  gap: 0.45em;
+}
+
+#acara.s-event-location #lokasi .loc-card .venue-actions .btn .ic {
+  width: 1.05em;
+  height: 1.05em;
+  flex: 0 0 auto;
+  display: block;
+}
+
+/* Ruang dalam panel deskripsi agar tombol tidak menyentuh tepi kartu. */
+#acara.s-event-location #lokasi .loc-card .venue-info {
+  min-width: 0;
+  padding-inline: clamp(1rem, 4vw, 1.5rem) !important;
+}
+
+/* Tablet: kolom info dua kartu berdampingan hanya ~140px sehingga label
+   tombol tidak muat. Satu kartu per baris memberi ruang yang cukup tanpa
+   mengecilkan teks atau memotong label. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  #acara.s-event-location #lokasi .venue-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 720px;
+  }
+}
+
+/* 1025-1100px: dua kartu kembali berdampingan, tetapi kolom info masih
+   sempit. Turunkan font tombol ke batas nyaman .72rem agar label utuh. */
+@media (min-width: 1025px) and (max-width: 1100px) {
+  #acara.s-event-location #lokasi .loc-card .venue-actions .btn {
+    font-size: 0.72rem;
+  }
+}
+
+/* Layar sangat sempit: turunkan sedikit skala teks agar tidak terpotong. */
+@media (max-width: 359.98px) {
+  #acara.s-event-location .evb > .ev-actions {
+    width: 100% !important;
+  }
+
+  #acara.s-event-location .ev-actions .btn {
+    font-size: 0.66rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: 0.55rem;
+  }
+
+  #acara.s-event-location #lokasi .loc-card .venue-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #acara.s-event-location #lokasi .loc-card .venue-actions .btn {
+    font-size: 0.66rem;
+    white-space: normal;
+    padding-inline: 0.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #acara.s-event-location .ev-actions .btn,
+  #acara.s-event-location #lokasi .loc-card .venue-actions .btn {
+    transition: none !important;
+  }
+}

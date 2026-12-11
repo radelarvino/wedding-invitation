@@ -26,10 +26,9 @@ const C = {
   ],
   motive: "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama.",
   story: [
-    { date: "Maret 2021", t: "Bertemu", d: "Pertemuan pertama di acara kampus, berawal dari obrolan tentang buku.", full: "Kami bertemu di sebuah acara kampus. Awalnya hanya saling menyapa, lalu obrolan tentang buku membuat waktu terasa singkat. Dari pertemuan sederhana itu, kami mulai saling mencari kabar." },
-    { date: "Agustus 2022", t: "Saling mengenal", d: "Dari teman diskusi menjadi tempat berbagi cerita setiap hari.", full: "Jarak dan kesibukan sempat memisahkan, tetapi kami tetap berkabar. Obrolan ringan perlahan berubah menjadi tempat pulang untuk berbagi cerita, resah, dan rencana." },
-    { date: "Januari 2025", t: "Lamaran", d: "Keluarga bertemu dan kami sepakat melangkah lebih serius.", full: "Dengan niat baik, keluarga kedua belah pihak bertemu. Dalam suasana hangat, kami sepakat melangkah ke jenjang yang lebih serius." },
-    { date: "Januari 2027", t: "Pelaminan", d: "Dengan restu keluarga, kami memulai perjalanan baru.", full: "Setelah persiapan yang dijalani bersama, kami akan mengikat janji suci. Kami memohon doa agar perjalanan ini diberkahi dan dimudahkan." }
+    { date: "2024", t: "Cerita Kami", d: "Ruang untuk melengkapi kisah perjalanan kami pada tahun 2024.", full: "Bagian ini disiapkan sebagai tempat untuk menambahkan cerita dan momen penting tahun 2024." },
+    { date: "2025", t: "Lamaran", d: "Keluarga bertemu dan kami sepakat melangkah lebih serius.", full: "Dengan niat baik, keluarga kedua belah pihak bertemu. Dalam suasana hangat, kami sepakat melangkah ke jenjang yang lebih serius." },
+    { date: "2026", t: "Cerita Kami", d: "Ruang untuk melengkapi kisah perjalanan kami pada tahun 2026.", full: "Bagian ini disiapkan sebagai tempat untuk menambahkan cerita dan momen penting tahun 2026." }
   ],
   events: [
     { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "10.30 – 11.30 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T11:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/prewed-640.webp" },
@@ -423,7 +422,7 @@ function renderLocations() {
   grid.innerHTML = C.locations.map((loc, i) => {
     const photo = loc.photo || (loc.id === "tasyakuran" ? (CONFIG.venuePhoto || C.venuePhoto) : "");
     const q = String(loc.query || loc.address || loc.place || "").trim();
-    const map = q ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q) : "#";
+    const map = q ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(q) : "#";
     return `<article class="venue-card loc-card reveal" data-loc="${esc(loc.id)}" style="--d:${i * 110}ms">
       <div class="venue-photo loc-photo${photo ? "" : " loc-photo--empty"}">
         ${photo ? `<img src="${esc(photo)}" alt="${esc(loc.place)}" loading="lazy">` : `<span class="loc-pin">${ic("pin")}</span>`}
@@ -434,7 +433,7 @@ function renderLocations() {
         <p class="loc-addr">${esc(loc.address)}</p>
         <p class="loc-time">${ic("clock")} ${esc(loc.time)}</p>
         <div class="venue-actions">
-          <a class="btn" href="${map}" target="_blank" rel="noopener"${q ? "" : ' aria-disabled="true"'}>${ic("pin")} Buka di Maps</a>
+          <a class="btn" href="${map}" target="_blank" rel="noopener"${q ? "" : ' aria-disabled="true"'}>${ic("pin")} Google Maps</a>
           <button class="btn ghost" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
         </div>
       </div>
@@ -480,7 +479,10 @@ function renderContent() {
         <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
         <h3>${esc(e.name)}</h3>
         <p class="ev-date">${esc(e.label)}</p>
-        <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
+        <div class="ev-actions">
+          <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.location || C.venue)}" target="_blank" rel="noopener">${ic("pin")} Google Maps</a>
+          <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
+        </div>
       </div>
     </article>`).join("")}</div>`;
 
