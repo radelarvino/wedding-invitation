@@ -2324,9 +2324,157 @@ $$("main section").forEach(s => sectionObserver.observe(s));
 const mempelaiBand = document.querySelector("#mempelai > .sakura-branches");
 if (mempelaiBand && "IntersectionObserver" in window) {
   mempelaiBand.classList.add("is-paused");
+  const sakuraWave = createSakuraWave(mempelaiBand);
   new IntersectionObserver(entries => {
-    mempelaiBand.classList.toggle("is-paused", !entries[0].isIntersecting);
+    const visible = entries[0].isIntersecting;
+    mempelaiBand.classList.toggle("is-paused", !visible);
+    if (sakuraWave) sakuraWave.setActive(visible);
   }, { rootMargin: "120px 0px", threshold: 0 }).observe(mempelaiBand);
+}
+
+/* Ranting sakura footer Mempelai yang bergerak seperti tertiup angin.
+   Sebelumnya seluruh ranting digeser sebagai satu bidang kaku, sehingga semua
+   bunga bergerak serentak. Di sini ranting digambar per kolom sempit di
+   <canvas>: tiap kolom punya fase sendiri, jadi hembusan merambat dari kiri
+   ke kanan seperti gelombang. Tiga gerak digabung:
+   1) riak vertikal tangkai (dua gelombang berjalan dengan panjang berbeda),
+   2) ayunan bunga dan daun terhadap garis tangkai (skala vertikal),
+   3) pergeseran mendatar halus (daun terdorong angin).
+   Kekuatan angin naik-turun pelan (embusan), tidak seragam. Gambar dasar
+   (ubin + glow) dirender sekali saja; tiap frame hanya menyalin potongan
+   kolom, jadi ringan. Hanya berjalan saat terlihat. Jika gagal dimuat,
+   animasi CSS lama tetap dipakai sebagai cadangan. */
+function createSakuraWave(band) {
+  const SRC = "assets/sakura-branch-h.svg?v=16";
+  const TILE_W = 900, TILE_H = 240;  // ukuran viewBox SVG
+  const STEM = 0.55;                 // posisi garis tangkai (fraksi tinggi)
+  const COL = 8;                     // lebar kolom (px CSS); gelombang landai, jadi tidak perlu lebih rapat
+  const MARGIN = 16;                 // sisa sumber kiri/kanan untuk geser mendatar
+  const BLEED = 18;                  // kelebihan kiri/kanan, sama seperti versi CSS
+  const canvas = document.createElement("canvas");
+  canvas.className = "sakura-wave";
+  canvas.setAttribute("aria-hidden", "true");
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !window.fetch) return null;
+
+  let img = null, base = null, dpr = 1;
+  let ready = false, active = false, raf = 0, resizeTimer = 0;
+
+  const loadImage = () => fetch(SRC)
+    .then(r => { if (!r.ok) throw new Error("svg"); return r.text(); })
+    .then(txt => {
+      // SVG hanya punya viewBox; beri width/height agar bisa digambar di canvas.
+      const svg = txt.replace("<svg", `<svg width="${TILE_W}" height="${TILE_H}"`);
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      return new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = url;
+      });
+    });
+
+  function build() {
+    const w = band.clientWidth + BLEED * 2;
+    const h = band.clientHeight;
+    if (!img || w <= BLEED * 2 || h <= 0) return false;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+
+    const m = Math.round(MARGIN * dpr);
+    const sw = canvas.width + m * 2;
+    const th = canvas.height;
+    const tw = Math.round(th * TILE_W / TILE_H);
+
+    const tiles = document.createElement("canvas");
+    tiles.width = sw;
+    tiles.height = th;
+    const tc = tiles.getContext("2d");
+    tc.imageSmoothingQuality = "high";
+    let x = Math.round((sw - tw) / 2);
+    x -= Math.ceil(x / tw) * tw;
+    for (; x < sw; x += tw) tc.drawImage(img, x, 0, tw, th);
+
+    // Glow dilukis sekali di sini, bukan lewat filter CSS tiap frame.
+    base = document.createElement("canvas");
+    base.width = sw;
+    base.height = th;
+    const bc = base.getContext("2d");
+    bc.shadowColor = "rgba(234, 131, 167, 0.16)";
+    bc.shadowBlur = 20 * dpr;
+    bc.drawImage(tiles, 0, 0);
+    return true;
+  }
+
+  function draw(t, still) {
+    if (!base) return;
+    const W = canvas.width, H = canvas.height;
+    const m = Math.round(MARGIN * dpr);
+    const col = Math.max(2, Math.round(COL * dpr));
+    const cssH = H / dpr;
+    ctx.clearRect(0, 0, W, H);
+
+    // Embusan: kekuatan angin berubah pelan dan tidak berulang rapi.
+    const gust = still ? 0 : 0.5 + 0.5 * Math.sin(t * 0.21) * (0.65 + 0.35 * Math.sin(t * 0.57 + 1.3));
+    const amp = still ? 0 : 0.38 + 0.62 * gust;
+    const stem = STEM * H;
+
+    for (let x = 0; x < W; x += col) {
+      const xc = x / dpr;
+      // 1) riak tangkai: dua gelombang berjalan ke kanan
+      const ripple = Math.sin(xc * 0.0105 - t * 0.9) + 0.5 * Math.sin(xc * 0.023 - t * 1.7 + 1.1);
+      const dy = cssH * 0.026 * amp * ripple * dpr;
+      // 2) ayunan bunga & daun terhadap garis tangkai
+      const f = 1 + 0.042 * amp * Math.sin(xc * 0.008 - t * 1.1 + 0.6);
+      // 3) dorongan mendatar halus
+      const dx = cssH * 0.05 * amp * Math.sin(xc * 0.006 - t * 0.8 + 0.4) * dpr;
+
+      let sx = x + m + dx;
+      sx = Math.max(0, Math.min(base.width - col, sx));
+      ctx.drawImage(base, sx, 0, col, H, x, stem - stem * f + dy, col, H * f);
+    }
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (!active) return;
+    draw(now / 1000, false);
+    raf = requestAnimationFrame(frame);
+  }
+
+  function sync() {
+    if (!ready) return;
+    if (reduceMotion) { draw(0, true); return; }
+    if (active && !raf) raf = requestAnimationFrame(frame);
+  }
+
+  loadImage().then(im => {
+    img = im;
+    if (!build()) return;
+    band.appendChild(canvas);
+    band.classList.add("has-wave");
+    ready = true;
+    draw(0, true);
+    sync();
+  }).catch(() => { /* cadangan: animasi CSS lama */ });
+
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (ready && build()) draw(performance.now() / 1000, reduceMotion);
+      }, 120);
+    }).observe(band);
+  }
+
+  return {
+    setActive(v) {
+      active = v;
+      if (v) sync();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
+  };
 }
 
 

@@ -18136,3 +18136,24 @@ body.guard-on #petals {
     padding-inline: clamp(0.35rem, 1vw, 0.65rem);
   }
 }
+
+/* =====================================================================
+   REVISI V10 - ranting sakura footer Mempelai: gerak angin merambat
+   (digambar per kolom di canvas, lihat createSakuraWave di script.js)
+   ===================================================================== */
+#mempelai > .sakura-branches .sakura-wave {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -18px;
+  width: calc(100% + 36px);
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Setelah canvas aktif, lapisan CSS lama (yang kaku) dimatikan. */
+#mempelai > .sakura-branches.has-wave::before {
+  display: none;
+  animation: none;
+}
