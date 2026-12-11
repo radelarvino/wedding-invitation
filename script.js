@@ -168,12 +168,14 @@ async function copyText(text) {
 
 
 /* ====== 3. GUEST RESOLUTION & PRIVATE GATE ====== */
-/* Mode pratinjau lokal melewati gate private. Di produksi gate selalu aktif.
-   Tambahkan ?guard=1 di localhost untuk menguji halaman peringatan. */
+/* Gate private dilepas sementara agar undangan dapat diakses publik.
+   Kembalikan menjadi `!LOCAL_DEV || FORCE_GUARD` bila ingin mengaktifkan
+   kunci perangkat lagi. ?guard=1 tetap bisa dipakai untuk menguji halaman
+   peringatan. */
 const LOCAL_DEV = location.protocol === "file:" ||
   ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
 const FORCE_GUARD = P.get("guard") === "1";
-const privateGate = !LOCAL_DEV || FORCE_GUARD;
+const privateGate = FORCE_GUARD;
 
 let guardTimer = 0;
 
