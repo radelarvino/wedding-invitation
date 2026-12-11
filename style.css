@@ -18099,3 +18099,40 @@ body.guard-on #petals {
     animation: none !important;
   }
 }
+
+/* =====================================================================
+   REVISI V9 - tombol acara berdampingan di tablet/desktop dan label
+   Maps memakai latar transparan agar panel deskripsi lebih ringan
+   ===================================================================== */
+
+/* 1. Tombol "Maps" transparan: hanya garis tepi pink + teks terang,
+   tanpa isian gradien pink yang membuat panel terasa berat. */
+#acara.s-event-location .ev-actions .ev-map-btn {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--pink-pale) !important;
+  border: 1px solid rgba(247, 182, 202, 0.66) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+#acara.s-event-location .ev-actions .ev-map-btn:hover,
+#acara.s-event-location .ev-actions .ev-map-btn:focus-visible {
+  background: rgba(247, 182, 202, 0.12) !important;
+  border-color: rgba(247, 182, 202, 0.92) !important;
+  color: #fff8ee !important;
+}
+
+/* 2. Tablet & desktop: Maps + Simpan Jadwal sejajar dalam satu baris.
+   Panel deskripsi jadi lebih pendek sehingga foto tetap dominan. */
+@media (min-width: 768px) {
+  #acara.s-event-location .evb > .ev-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: min(100%, 22rem) !important;
+  }
+
+  #acara.s-event-location .ev-actions .btn {
+    padding-inline: clamp(0.35rem, 1vw, 0.65rem);
+  }
+}

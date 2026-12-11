@@ -413,3 +413,34 @@ selector yang sama/spesifisitas lebih tinggi.
 - Konsol: tidak ada error (hanya peringatan preload `prewed-860.webp` pada
   harness 390px, sudah ada sebelumnya dan bukan dari perubahan ini).
 - Cache: `style.css?v=80`; `script.js` tetap `v=54` (tidak ada perubahan JS).
+
+## 12. Revisi V9 — tombol acara berdampingan di tablet/desktop & Maps transparan
+
+### Perubahan
+1. **Maps + Simpan Jadwal berdampingan pada tablet & desktop.**
+   Mulai `min-width: 768px`, `.evb > .ev-actions` memakai
+   `grid-template-columns: repeat(2, minmax(0, 1fr))` dengan lebar maksimum
+   22rem. Di ponsel (<768px) tetap ditumpuk karena dua kolom akan memotong
+   label "Simpan Jadwal".
+2. **Tombol Maps transparan.** Latar gradien pink dihapus
+   (`background: transparent`, `background-image: none`), diganti garis tepi
+   pink tipis dengan teks/ikon `--pink-pale`. Hover/focus memberi isian pink
+   12% agar tetap terasa interaktif. Teks tetap terbaca (bukan dibuat
+   invisible), hanya latarnya yang transparan.
+
+### Dampak pada tinggi panel
+| Lebar | Panel sebelum | Panel sesudah | Area foto |
+|-------|---------------|---------------|-----------|
+| 768   | 210px         | 159px         | 90 → 141px |
+| 1024  | 212px         | 162px         | 136 → 186px |
+| 1280  | 218px         | 167px         | 192 → 243px |
+| 1920  | 219px         | 168px         | 242px |
+
+### Hasil QA
+- 320/390/600: tetap satu kolom; 768/820/1024/1280/1440/1920: dua kolom.
+- Lebar tombol 768: 144px, 1024+: 173px; isi label 36–67px sehingga
+  `fits: true`, `scrollWidth == clientWidth` pada semua tombol.
+- `Maps` terhitung `background-image: none`, `background-color: transparent`,
+  teks `rgb(252,227,236)`, border pink.
+- Tanpa scroll horizontal di semua lebar; konsol tanpa error.
+- Cache: `style.css?v=81`; `script.js` tetap `v=54`.
