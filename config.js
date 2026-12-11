@@ -7,7 +7,7 @@
       berjalan dalam mode demo (tidak menyimpan data).
    ===================================================================== */
 window.WEDDING_CONFIG = {
-  SCRIPT_URL: "https://script.google.com/macros/s/AKfycby9CtkDD1whUHg2zRWfBZiUahjtdKxR019-lh8E16YDcwSFxQX144t_5uCQSGijQLLszA/exec",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzHk2gc2gLgqf4w5I9oyAmxfv9l_eMWzqq9-ALAFCNNrP4qSo82uJAj9CxIQnWpsBTBPA/exec",
   // Opsional: alamat halaman undangan yang sudah online (dipakai tombol bagikan)
   SITE_URL: "https://radelarvino.github.io/wedding-invitation/",
   // Foto asli tampak depan Roemah Kraton (menggantikan ilustrasi SVG)
