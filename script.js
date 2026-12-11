@@ -480,7 +480,7 @@ function renderContent() {
         <h3>${esc(e.name)}</h3>
         <p class="ev-date">${esc(e.label)}</p>
         <div class="ev-actions">
-          <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.location || C.venue)}" target="_blank" rel="noopener">${ic("pin")} Google Maps</a>
+          <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.location || C.venue)}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(e.name)} di Google Maps">${ic("pin")} Maps</a>
           <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
         </div>
       </div>

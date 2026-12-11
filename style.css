@@ -16949,7 +16949,7 @@ body.guard-on #petals {
 
 /* Prefer static compositing on small screens to keep scroll/paint smooth. */
 @media (max-width: 767.98px), (prefers-reduced-motion: reduce){
-  #acara.s-event-location .evc, #acara.s-event-location .loc-card{ transform: none !important; }
+  #acara.s-event-location .loc-card{ transform: none !important; }
   #acara.s-event-location .evc:hover .evp img, #acara.s-event-location .loc-card:hover .loc-photo img{ transform: none !important; }
 }
 
@@ -17819,4 +17819,235 @@ body.guard-on #petals {
   #acara.s-event-location #lokasi .loc-card .venue-actions .btn {
     transition: none !important;
   }
+}
+
+/* =====================================================================
+   REVISI V7 - RSVP pink muda, deskripsi buku di bawah, tombol Maps,
+   animasi buka buku di semua lebar, tombol musik tanpa bayangan
+   ===================================================================== */
+
+/* 1. RSVP: kanvas pink muda, teks navy, kartu konfirmasi/ucapan navy. */
+#rsvp.s-rsvp {
+  color: var(--navy-ink);
+  background:
+    radial-gradient(55% 45% at 88% 10%, rgba(247, 182, 202, 0.22), transparent 68%),
+    linear-gradient(155deg, #fff8f6 0%, #fdeef3 52%, #f9e3ea 100%);
+  padding-block: clamp(2.8rem, 6vw, 5.25rem);
+}
+
+#rsvp.s-rsvp .sec-head h2,
+#rsvp.s-rsvp .wishes-head .sub {
+  color: var(--navy-deep);
+}
+
+#rsvp.s-rsvp .sec-head .lead {
+  color: #56627a;
+}
+
+#rsvp.s-rsvp .sec-head .eyebrow,
+#rsvp.s-rsvp .wishes-head .eyebrow {
+  color: #a64f70;
+}
+
+#rsvp.s-rsvp .rsvp-card,
+#rsvp.s-rsvp .wish {
+  color: var(--beach-light);
+  background:
+    linear-gradient(145deg, rgba(34, 55, 96, 0.98) 0%, rgba(18, 35, 72, 0.99) 54%, rgba(11, 23, 52, 0.99) 100%);
+  border: 1px solid rgba(247, 182, 202, 0.48);
+  box-shadow:
+    0 18px 42px rgba(16, 32, 68, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#rsvp.s-rsvp .rsvp-card::after {
+  border-color: rgba(247, 182, 202, 0.18);
+}
+
+#rsvp.s-rsvp .rsvp-hint,
+#rsvp.s-rsvp .rsvp-form-title,
+#rsvp.s-rsvp .field label {
+  color: rgba(251, 245, 233, 0.82);
+}
+
+#rsvp.s-rsvp .sum p,
+#rsvp.s-rsvp .wish p,
+#rsvp.s-rsvp .wish b {
+  color: var(--beach-light);
+}
+
+#rsvp.s-rsvp .wish {
+  text-align: left;
+}
+
+#rsvp.s-rsvp .wish .avatar {
+  color: var(--navy-deep);
+  background: var(--beach-light);
+  border: 1px solid rgba(247, 182, 202, 0.52);
+}
+
+#rsvp.s-rsvp .wish-badge {
+  color: var(--pink-pale);
+  background: rgba(247, 182, 202, 0.1);
+  border-color: rgba(247, 182, 202, 0.36);
+}
+
+#rsvp.s-rsvp .rsvp-card .btn:not(.ghost),
+#rsvp.s-rsvp #sbtn,
+#rsvp.s-rsvp #rsvpOpen {
+  color: var(--navy-deep);
+  background: linear-gradient(135deg, #fce3ec 0%, #f7b6ca 54%, #ed83a7 100%);
+  border: 1px solid rgba(255, 239, 245, 0.86);
+  box-shadow: 0 7px 18px rgba(217, 85, 127, 0.14);
+}
+
+#rsvp.s-rsvp .rsvp-card .btn:not(.ghost):hover,
+#rsvp.s-rsvp #sbtn:hover,
+#rsvp.s-rsvp #rsvpOpen:hover {
+  background: linear-gradient(135deg, #fff0f5 0%, #f9c7d8 56%, #f18aae 100%);
+}
+
+#rsvp.s-rsvp .rsvp-card .btn.ghost,
+#rsvp.s-rsvp .rsvp-collapse {
+  color: var(--pink-pale);
+  background: transparent;
+  border-color: rgba(247, 182, 202, 0.48);
+  box-shadow: none;
+}
+
+#rsvp.s-rsvp :is(input, select, textarea) {
+  color: var(--navy-ink);
+  background: #fffaf1;
+  border: 1px solid rgba(247, 182, 202, 0.48);
+}
+
+#rsvp.s-rsvp :is(input, select, textarea)::placeholder {
+  color: #788198;
+}
+
+#rsvp.s-rsvp :is(input, select, textarea):focus-visible {
+  outline: 2px solid #ef9ab6;
+  outline-offset: 2px;
+}
+
+#rsvp.s-rsvp #sbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  width: auto;
+  min-width: clamp(10.5rem, 42vw, 12rem);
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0.2rem auto 0;
+  padding: 0.58rem 1.15rem;
+  line-height: 1.2;
+  border-radius: 999px;
+}
+
+@media (max-width: 767.98px) {
+  #rsvp.s-rsvp {
+    padding: clamp(2.4rem, 8vw, 3.4rem) clamp(0.85rem, 3.5vw, 1.2rem)
+      calc(3.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  #rsvp.s-rsvp .rsvp-card {
+    width: 100%;
+    padding: clamp(0.95rem, 3.8vw, 1.25rem);
+    border-radius: clamp(16px, 4vw, 21px);
+  }
+
+  #rsvp.s-rsvp .wish {
+    width: 100%;
+    padding: clamp(0.9rem, 3.5vw, 1.2rem);
+    border-radius: clamp(15px, 3.8vw, 20px);
+  }
+
+  #rsvp.s-rsvp .wishes {
+    width: 100%;
+  }
+
+  #rsvp.s-rsvp .s-wish {
+    --w: min(100%, 100%);
+  }
+
+  #rsvp.s-rsvp #sbtn {
+    min-width: clamp(10rem, 52vw, 11.5rem);
+    min-height: 44px;
+    padding: 0.58rem 1rem;
+  }
+}
+
+/* 2. Deskripsi Akad/Tasyakuran kembali ke panel bawah foto. */
+#acara.s-event-location .evc {
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#acara.s-event-location .evc > .evb {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin-top: auto !important;
+  padding: clamp(0.8rem, 2.4vw, 1.1rem) clamp(0.85rem, 2.8vw, 1.35rem) !important;
+  gap: clamp(0.2rem, 0.7vw, 0.38rem) !important;
+  background: rgba(12, 24, 52, var(--ev-tint, 0.45)) !important;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* Label "Maps" lebih pendek, jadi tumpukan tombol ikut dirampingkan. */
+#acara.s-event-location .evb > .ev-actions {
+  width: min(100%, 9.75rem) !important;
+  max-width: 100% !important;
+  margin: clamp(0.3rem, 1vw, 0.5rem) auto 0 !important;
+  gap: clamp(0.3rem, 0.9vw, 0.42rem);
+}
+
+#acara.s-event-location .ev-actions .btn {
+  min-height: 44px;
+  padding-inline: clamp(0.55rem, 2.2vw, 0.8rem);
+  font-size: clamp(0.66rem, 0.6rem + 0.34vw, 0.78rem);
+}
+
+@media (max-width: 359.98px) {
+  #acara.s-event-location .evb > .ev-actions {
+    width: 100% !important;
+  }
+
+  #acara.s-event-location .ev-actions .btn {
+    font-size: 0.64rem;
+    padding-inline: 0.5rem;
+  }
+}
+
+/* 3. Animasi buka buku tetap aktif di semua lebar, kecuali reduced motion. */
+#acara.s-event-location .evc.reveal {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #acara.s-event-location .evc {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* 4. Tombol musik: hilangkan semua bayangan, termasuk pada ikon. */
+#audioBtn,
+#audioBtn:hover,
+#audioBtn:focus-visible,
+#audioBtn .ic {
+  box-shadow: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
 }

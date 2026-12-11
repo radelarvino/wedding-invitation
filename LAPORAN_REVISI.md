@@ -322,3 +322,58 @@ nav memakai satu tautan "Event & Lokasi".
   V5, tetapi mencegah label tombol terpotong.
 - `config.js` (URL Apps Script) sudah berubah sejak 10 Des sebelum sesi ini dan
   tidak ikut di-commit; perubahan itu milik pengguna.
+
+## 10. Revisi V7 — RSVP pink muda, Maps, deskripsi buku, musik tanpa bayangan
+
+Blok baru di akhir `style.css` (`/* REVISI V7 ... */`) dan satu perubahan label di
+`script.js`. Tidak ada aturan lama yang dihapus; blok V7 hanya menimpa dengan
+selector yang sama/spesifisitas lebih tinggi.
+
+### Perubahan
+1. **RSVP pink muda.** `#rsvp.s-rsvp` memakai kanvas
+   `linear-gradient(155deg,#fff8f6,#fdeef3,#f9e3ea)` + glow pink tipis. Teks
+   judul navy (`--navy-deep`), lead `#56627a` (kontras 5,5:1), eyebrow `#a64f70`
+   (4,7:1). Kartu konfirmasi dan kartu ucapan tetap navy agar isian dan doa tetap
+   kontras; input putih gading dengan border pink.
+2. **Tombol acara "Maps".** Label `Google Maps` → `Maps` khusus
+   `.ev-map-btn` di `#acara`; tombol venue tetap "Google Maps". Ditambah
+   `aria-label="Buka lokasi <nama acara> di Google Maps"`. Tumpukan
+   `.ev-actions` dirampingkan ke `min(100%, 9.75rem)`, tinggi tombol 44px,
+   font fluid, dan padding-inline lebih kecil supaya label utuh.
+3. **Deskripsi kembali ke panel bawah foto.** `.evb` dikembalikan sebagai panel
+   `position: relative` dengan `background: rgba(12,24,52,var(--ev-tint,.45))`
+   di dasar kartu, `margin-top: auto`, teks center; foto tetap full-bleed
+   (`.evp` absolute). Ini susunan sebelum sinkronisasi V5. Animasi
+   `childRise` berjenjang 0,12/0,20/0,28/0,36 dtk kembali berjalan untuk
+   eyebrow → judul → tanggal → tombol.
+4. **Animasi buka buku di semua lebar.** Aturan `transform: none !important`
+   untuk `.evc` di `@media (max-width:767.98px)` dihapus (hanya `.loc-card`
+   yang tersisa); `.evc.reveal` diberi `will-change: transform`. `book-in`
+   tetap dipasang `initEventBook` dan rotasi 58° → 0° berlaku dari 320 sampai
+   1920.
+5. **Tombol musik tanpa bayangan.** `#audioBtn` (termasuk `:hover`,
+   `:focus-visible`, dan `.ic`) dipaksa `box-shadow:none` dan `filter:none`;
+   sisa `drop-shadow` di ikon hilang.
+
+### Hasil QA
+- 320/360/390/414/430/480/768/1024/1280/1440/1920: `scrollWidth == clientWidth`,
+  tidak ada elemen yang melewati tepi kiri/kanan.
+- Tombol acara di semua lebar: `Maps` + `Simpan Jadwal`, 44px, `over: 0`; pada
+  320 lebar tombol 103px, font 10,24px; 390 = 138px/10,9px; 768+ = 156px/12,2px.
+- Panel `.evb` menempel dasar kartu (`bottom gap 0`, `scrollHeight == clientHeight`);
+  `childRise` aktif di keempat anak panel.
+- Buka buku: `book-in` muncul alami setelah kartu terlihat di 320, 768, 1280,
+  dan 1920; transform berakhir `matrix3d(1,0,0,...)` (terbuka penuh).
+- RSVP: computed background pink muda, judul navy `rgb(11,23,52)`, lead
+  `rgb(86,98,122)`, kartu navy `rgb(251,245,233)`; tanpa overflow.
+- `#audioBtn`: `box-shadow:none`, `filter:none`.
+- Konsol bersih setelah reload.
+- Gate: tanpa `?k=` undangan terbuka; `?guard=1` tetap "Undangan Private".
+- Cache: `style.css?v=79`, `script.js?v=54`.
+
+### Catatan
+- `config.js` (URL Apps Script) tetap tidak di-commit; perubahan itu milik
+  pengguna dan tidak memengaruhi tampilan.
+- Di 768px foto di atas panel tampak paling ringkas karena dua tombol bertumpuk;
+  tinggi kartu mengikuti clamp yang sudah ada (300px). Tidak diubah agar layout
+  desktop/tablet yang sudah disetujui tetap sama.
