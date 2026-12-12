@@ -18350,3 +18350,14 @@ body.guard-on #petals {
   color: #8f3558;
   font-weight: 500;
 }
+
+/* =====================================================================
+   REVISI V13 - foto mempelai (portrait 2:3) di borderbox 4:5
+   Ukuran borderbox tidak boleh ikut berubah mengikuti rasio file foto:
+   contain: size mengunci tinggi kotak dari aspect-ratio 4:5, sedangkan foto
+   mengisi kotak dengan object-fit: cover. Titik fokus potong (agar rambut
+   dan wajah tidak terpotong) diatur lewat photoPos di config tiap mempelai.
+   ===================================================================== */
+#pair .person .ph {
+  contain: size;
+}

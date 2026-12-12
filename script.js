@@ -14,14 +14,16 @@ const C = {
       nick: "Denayu",
       role: "Mempelai Wanita",
       parents: "Putri Pertama dari Bapak R.Ikhsan Nurfaisal & Ibu Firda Meutia",
-      photo: "assets/dummy-prewed-portrait.webp"
+      photo: "assets/mempelai-denayu.webp",
+      photoPos: "50% 14%"       // posisi potong di borderbox 4:5 (atas-bawah); naikkan % untuk menggeser fokus ke bawah
     },
     {
       full: "Ramiz Qudamah",
       nick: "Ramiz",
       role: "Mempelai Pria",
       parents: "Putra Pertama dari Bapak Alm.Andi Munadi & Ibu Huswatun Hasanah",
-      photo: "assets/prewed-640.webp"
+      photo: "assets/mempelai-ramiz.webp",
+      photoPos: "50% 14%"
     }
   ],
   motive: "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama.",
@@ -404,7 +406,7 @@ function personHTML(p, i) {
   const initials = p.nick.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   return `<article class="person reveal tilt" style="--d:${i * 110}ms">
     <div class="ph">
-      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.full)}" loading="lazy">` : `<div class="ph-fallback"><span>${esc(initials)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flower"/></svg></div>`}
+      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.full)}" width="720" height="1095" loading="lazy" decoding="async" style="object-position:${esc(p.photoPos || "50% 14%")}">` : `<div class="ph-fallback"><span>${esc(initials)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flower"/></svg></div>`}
       <i class="ph-corner tl"></i><i class="ph-corner br"></i>
     </div>
     <p class="role">${esc(p.role || "Mempelai")}</p>
