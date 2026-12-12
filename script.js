@@ -33,8 +33,8 @@ const C = {
   ],
   /* only:"priority" = hanya tampil untuk tamu prioritas */
   events: [
-    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "09.00 – 10.00 WIB", start: "2027-01-11T09:00:00+07:00", end: "2027-01-11T10:00:00+07:00", photo: "assets/event-denayu.webp", photoPos: "50% 18%" },
-    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "10.30 – 12.00 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T12:00:00+07:00", photo: "assets/event-ramiz.webp", photoPos: "50% 18%" }
+    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "09.00 – 10.00 WIB", start: "2027-01-11T09:00:00+07:00", end: "2027-01-11T10:00:00+07:00", photo: "assets/event-denayu-2.webp", photoPos: "50% 24%" },
+    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "10.30 – 12.00 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T12:00:00+07:00", photo: "assets/event-ramiz-2.webp", photoPos: "50% 24%" }
   ],
   venueName: "Roemah Kraton",
   venueShort: "Roemah Kraton, Tebet, Jakarta Selatan",

@@ -15400,8 +15400,8 @@ body.env-entered #cover .cover-content {
   pointer-events: none;
   background: linear-gradient(180deg,
     rgba(12, 24, 52, 0) 0%,
-    rgba(12, 24, 52, 0) 36%,
-    rgba(12, 24, 52, 0.55) 58%,
+    rgba(12, 24, 52, 0) 46%,
+    rgba(12, 24, 52, 0.52) 68%,
     rgba(12, 24, 52, 0.88) 100%);
 }
 
