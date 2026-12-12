@@ -44,7 +44,7 @@ const C = {
     {
       id: "akad",
       event: "Akad Nikah",
-      place: "KUA",
+      place: "KUA Tebet",
       address: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
       query: "",
       photo: "",
@@ -414,31 +414,22 @@ function personHTML(p, i) {
 }
 
 /**
- * Merender dua kartu lokasi (Akad Nikah dan Tasyakuran).
+ * Isi panel venue pada kartu acara (menggantikan foto): nama tempat, alamat,
+ * dan tombol salin alamat. Tempat dicocokkan dengan nama acara di C.locations.
  */
-function renderLocations() {
-  const grid = $("#venueGrid");
-  if (!grid) return;
-  grid.innerHTML = C.locations.map((loc, i) => {
-    const photo = loc.photo || (loc.id === "tasyakuran" ? (CONFIG.venuePhoto || C.venuePhoto) : "");
-    const q = String(loc.query || loc.address || loc.place || "").trim();
-    const map = q ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(q) : "#";
-    return `<article class="venue-card loc-card reveal" data-loc="${esc(loc.id)}" style="--d:${i * 110}ms">
-      <div class="venue-photo loc-photo${photo ? "" : " loc-photo--empty"}">
-        ${photo ? `<img src="${esc(photo)}" alt="${esc(loc.place)}" loading="lazy">` : `<span class="loc-pin">${ic("pin")}</span>`}
-      </div>
-      <div class="venue-info">
-        <span class="venue-event">${esc(loc.event)}</span>
-        <h3>${esc(loc.place)}</h3>
-        <p class="loc-addr">${esc(loc.address)}</p>
-        <p class="loc-time">${ic("clock")} ${esc(loc.time)}</p>
-        <div class="venue-actions">
-          <a class="btn" href="${map}" target="_blank" rel="noopener"${q ? "" : ' aria-disabled="true"'}>${ic("pin")} Google Maps</a>
-          <button class="btn ghost" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
-        </div>
-      </div>
-    </article>`;
-  }).join("");
+function venueHTML(e) {
+  const i = C.locations.findIndex(l => l.event === e.name);
+  const loc = C.locations[i];
+  if (!loc) {
+    return `<div class="evp-venue"><span class="evp-pin" aria-hidden="true">${ic("pin")}</span><h4 class="evp-place">${esc(e.name)}</h4></div>`;
+  }
+  return `<div class="evp-venue">
+    <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
+    <span class="evp-kicker">Lokasi</span>
+    <h4 class="evp-place">${esc(loc.place)}</h4>
+    <p class="evp-addr">${esc(loc.address)}</p>
+    <button class="btn ghost evp-copy" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
+  </div>`;
 }
 
 /**
@@ -473,7 +464,7 @@ function renderContent() {
        tiap kartu yang berputar sendiri-sendiri. */
     evEl.innerHTML = `<div class="ev-pages">${evs.map((e, i) => `<article class="evc card reveal" style="--d:${i * 120}ms">
       <div class="evp" style="--ei:${i}">
-        ${e.photo ? `<img src="${esc(e.photo)}" alt="${esc(e.name)}" loading="lazy" decoding="async" width="1200" height="1600" style="--photo-pos:${esc(e.photoPos || '50% 30%')}">` : `<div class="evp-fallback"><span class="evp-mono">${esc(a.nick.charAt(0))}<i>&amp;</i>${esc(b.nick.charAt(0))}</span><span class="evp-name">${esc(e.name)}</span></div>`}
+        ${venueHTML(e)}
       </div>
       <div class="evb">
         <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
@@ -491,8 +482,6 @@ function renderContent() {
   }
 
   startCountdown(new Date(first.start));
-
-  renderLocations();
 
   const tlEl = $("#tl");
   if (tlEl) {
@@ -754,13 +743,29 @@ function initStage(stage) {
        geser, scroll, keyboard) memulai ulang hitungan, jadi slide tidak "melompat"
        sedetik setelah pengunjung menggesernya sendiri. */
     let autoTimer = 0;
+    /* Waktu geser menyesuaikan panjang isi slide (stage dengan data-adaptive,
+       yaitu Wishes): ucapan pendek cukup ~6 detik, ucapan panjang sampai ~11,5
+       detik agar sempat dibaca. Stage lain memakai data-auto apa adanya. */
+    const delayFor = () => {
+      if (!("adaptive" in stage.dataset)) return ms;
+      const el = items()[current()];
+      const len = el ? (el.textContent || "").replace(/\s+/g, " ").trim().length : 0;
+      return Math.max(5500, Math.min(11500, 4000 + len * 45));
+    };
     const arm = () => {
       clearTimeout(autoTimer);
-      autoTimer = setTimeout(tick, ms);
+      autoTimer = setTimeout(tick, delayFor());
     };
     const tick = () => {
-      if (!(paused || !visible || document.hidden || touching || car.matches(":hover, :focus-within"))) car.go(1);
-      arm();
+      const canMove = !(paused || !visible || document.hidden || touching || car.matches(":hover, :focus-within"));
+      if (canMove) {
+        car.go(1);
+        // tunggu geseran selesai, lalu hitung waktu berdasarkan slide yang baru tampil
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(arm, 900);
+      } else {
+        arm();
+      }
     };
     ["pointerdown", "wheel", "keydown", "touchstart"].forEach(ev => stage.addEventListener(ev, arm, { passive: true }));
     arm();

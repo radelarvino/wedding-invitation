@@ -11,7 +11,7 @@ Tidak ada proses build. Semua file statis dan bisa langsung diunggah ke GitHub P
 - Tamu umum bernama bisa memakai tautan `?to=Nama`.
 - RSVP (hadir / berhalangan, jumlah orang, ucapan) yang tersimpan ke Spreadsheet.
 - Hitung mundur, cerita, jadwal acara (kartu mengikuti gerak pointer), lokasi dengan tombol buka di Maps, hadiah, daftar hadiah, galeri, dan musik.
-- Ucapan (Wishes) dan galeri (Our Moment) bergeser otomatis tiap 10 detik; keduanya punya tombol jeda, dan Wishes juga berhenti saat pointer di atasnya.
+- Ucapan (Wishes) dan galeri (Our Moment) bergeser otomatis dan punya tombol jeda serta panah. Wishes menyesuaikan waktu geser dengan panjang ucapan (sekitar 6–12 detik), menampilkan nama pengirim, dan berhenti saat pointer di atasnya. Semua tamu melihat ucapan yang sama (diambil dari Spreadsheet).
 - Tombol simpan acara ke kalender, salin rekening/alamat, bagikan undangan.
 - Dashboard panitia (`admin.html`) dengan login **administrator** dan **moderator**. Admin dapat melihat tamu, check-in, menambah tamu, menyalin link, mengirim WhatsApp, serta membuat/mengatur akun moderator.
 - Moderator dapat melihat data tamu, memantau ucapan, dan mencatat kehadiran, tetapi tidak dapat menambah tamu atau mengelola akun.
@@ -297,7 +297,7 @@ Bila foto kosong, undangan memakai monogram dan latar dekoratif, bukan gambar ru
 ## Catatan teknis
 
 - Font diambil dari Google Fonts dan membutuhkan koneksi internet.
-- Kecepatan geser otomatis: `data-auto="10000"` pada `.s-wish` di `index.html` (Wishes) dan `AUTO_MS` di `initGallery()` pada `script.js` (Our Moment), dalam milidetik.
+- Kecepatan geser otomatis: Wishes memakai waktu adaptif (atribut `data-adaptive` pada `.s-wish`; batas 5,5–11,5 detik di fungsi `delayFor` dalam `initStage()` di `script.js`, `data-auto` hanya jadi cadangan bila atribut itu dihapus), sedangkan Our Moment memakai `AUTO_MS` di `initGallery()` pada `script.js` (Our Moment), dalam milidetik.
 - Verifikasi `?k=` memanggil Apps Script. Bila jaringan gagal, halaman tetap tampil sebagai tamu umum, bukan menampilkan nama yang salah.
 - Kode tamu ada di URL. Siapa pun yang memiliki link dapat membuka undangan tersebut, jadi perlakukan link seperti undangan pribadi.
 - Login dashboard memakai token sesi 6 jam yang disimpan di `sessionStorage`; token tidak pernah ditulis ke `config.js` atau URL undangan.

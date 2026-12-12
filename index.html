@@ -33,7 +33,7 @@
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/amiri-400-ar.woff2" crossorigin>
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=85">
+<link rel="stylesheet" href="style.css?v=87">
 <link rel="stylesheet" href="curtain.css?v=77">
 </head>
 <body class="locked guard-pending">
@@ -290,17 +290,6 @@
     <div class="dt reveal" id="evDate"></div>
     <div class="ev" id="ev"></div>
   </div>
-
-  <div id="lokasi" class="s-venue venue-subsection">
-    <div class="wrap">
-      <header class="sec-head reveal">
-        <div class="eyebrow">Venue</div>
-        <h2>Lokasi Acara</h2>
-        <p class="lead">Pilih lokasi akad nikah atau tasyakuran untuk membuka petunjuk arah melalui Google Maps.</p>
-      </header>
-      <div class="venue-grid" id="venueGrid"></div>
-    </div>
-  </div>
 </section>
 
 <!-- SECTION RSVP & WISHES (GABUNG DALAM 1 HALAMAN) -->
@@ -347,8 +336,9 @@
       <div class="wishes-head reveal">
         <div class="eyebrow">Wishes</div>
         <h3 class="sub">Ucapan &amp; Doa Restu</h3>
+        <div class="count wish-count" aria-hidden="true"></div>
       </div>
-      <div class="stage s-wish reveal" data-auto="10000">
+      <div class="stage s-wish reveal" data-auto="10000" data-adaptive>
         <div class="car" id="wishes" aria-live="polite"></div>
         <button class="nav prev" data-d="-1" aria-label="Ucapan sebelumnya"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
         <button class="nav next" data-d="1" aria-label="Ucapan berikutnya"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
@@ -386,7 +376,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=1"></script>
-<script src="script.js?v=56"></script>
+<script src="script.js?v=57"></script>
 <script src="curtain.js?v=68"></script>
 </body>
 </html>

@@ -18231,3 +18231,122 @@ body.guard-on #petals {
   background: rgba(234, 131, 167, 0.16);
   border-color: var(--pink-deep);
 }
+
+/* =====================================================================
+   REVISI V12 - Wedding Event: panel foto diganti panel venue
+   Konsep buku (dua halaman, buka dari punggung), animasi, bingkai, dan
+   panel jam/nama/tombol di bawah TIDAK diubah. Yang berubah hanya isi panel
+   .evp: dulu foto, sekarang nama tempat + alamat + tombol salin alamat.
+   Panel .evp kini ikut alur flex (di atas .evb) agar isinya tidak pernah
+   tertimpa panel bawah, berapa pun tinggi teksnya.
+   ===================================================================== */
+#acara.s-event-location #ev .evc > .evp {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 0;
+  flex: 1 1 auto;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  box-sizing: border-box;
+  padding: clamp(1.1rem, 2.6vw, 1.7rem) clamp(0.75rem, 2.6vw, 1.6rem) clamp(0.5rem, 1.4vw, 0.8rem);
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 85% at 50% 0%, rgba(247, 182, 202, 0.17), transparent 62%),
+    linear-gradient(180deg, #11204a 0%, #0c1834 100%);
+}
+
+#acara.s-event-location #ev .evc > .evp::before,
+#acara.s-event-location #ev .evc > .evp::after {
+  content: none !important;
+  display: none !important;
+}
+
+#acara.s-event-location .evp-venue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.28rem, 0.9vw, 0.42rem);
+  width: 100%;
+  max-width: 24rem;
+  text-align: center;
+}
+
+#acara.s-event-location .evp-pin {
+  display: grid;
+  place-items: center;
+  width: clamp(1.9rem, 5vw, 2.35rem);
+  height: clamp(1.9rem, 5vw, 2.35rem);
+  border: 1px solid rgba(247, 182, 202, 0.55);
+  border-radius: 50%;
+  background: rgba(247, 182, 202, 0.1);
+  color: #f7b6ca;
+}
+
+#acara.s-event-location .evp-pin .ic {
+  width: 52%;
+  height: 52%;
+}
+
+#acara.s-event-location .evp-kicker {
+  font: 500 clamp(0.54rem, 1.5vw, 0.62rem)/1.2 var(--font-ui);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #f2a7c0;
+}
+
+#acara.s-event-location .evp-place {
+  margin: 0;
+  font: 600 clamp(1.12rem, 3.3vw, 1.55rem)/1.15 var(--font-display);
+  color: #fbf5e9;
+  overflow-wrap: anywhere;
+}
+
+#acara.s-event-location .evp-addr {
+  margin: 0 0 0.2rem;
+  font: 400 clamp(0.62rem, 1.8vw, 0.8rem)/1.5 var(--font-ui);
+  color: rgba(251, 245, 233, 0.8);
+  overflow-wrap: anywhere;
+}
+
+#acara.s-event-location .evp-copy {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0.42rem 0.95rem !important;
+  border-radius: 999px !important;
+  font-size: clamp(0.62rem, 1.8vw, 0.74rem) !important;
+  line-height: 1.2 !important;
+  gap: 0.35rem;
+}
+
+#acara.s-event-location .evp-copy .ic {
+  width: 0.85em;
+  height: 0.85em;
+}
+
+/* Tinggi kartu: cukup ruang untuk panel venue di atas panel jam/tombol. */
+@media (min-width: 768px) {
+  #acara.s-event-location #ev .evc {
+    min-height: clamp(400px, 38vw, 430px) !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  #acara.s-event-location #ev .evc {
+    height: auto !important;
+    min-height: clamp(404px, 102vw, 460px) !important;
+  }
+}
+
+/* Penghitung Wishes (mis. "2 / 12") di bawah judul. */
+.wishes-head .wish-count {
+  margin-top: 0.4rem;
+  color: #8f3558;
+  font-weight: 500;
+}
