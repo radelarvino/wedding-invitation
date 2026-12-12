@@ -10,7 +10,7 @@ const C = {
   cover: ["assets/prewed.webp"],    // foto prewedding pada layar sampul
   couple: [
     {
-      full: "Denayu Tiara",
+      full: "Denayu Tiara Annisa Faisal",
       nick: "Denayu",
       role: "Mempelai Wanita",
       parents: "Putri Pertama dari Bapak R.Ikhsan Nurfaisal & Ibu Firda Meutia",
