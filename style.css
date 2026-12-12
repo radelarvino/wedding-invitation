@@ -15385,3 +15385,28 @@ body.env-entered #cover .cover-content {
     display: none;
   }
 }
+
+/* =====================================================================
+   Foto mempelai di kartu Wedding Event (branch tirai-love)
+   Foto bernuansa terang (pink pastel + busana putih), sedangkan teks kartu
+   berwarna putih. Gradasi navy di bagian bawah foto menjaga teks tetap
+   terbaca, dan kartu sedikit lebih tinggi di layar lebar supaya teks tidak
+   menimpa wajah. Konsep buku, bingkai, dan animasi tidak diubah.
+   ===================================================================== */
+#acara .evc:has(.evp > img) .evp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(12, 24, 52, 0) 0%,
+    rgba(12, 24, 52, 0) 36%,
+    rgba(12, 24, 52, 0.55) 58%,
+    rgba(12, 24, 52, 0.88) 100%);
+}
+
+@media (min-width: 768px) {
+  #acara .ev .evc {
+    min-height: clamp(380px, 31vw, 410px);
+  }
+}
