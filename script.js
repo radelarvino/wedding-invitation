@@ -1075,16 +1075,22 @@ function initJourneyLine() {
     queue();
   }, { rootMargin: "160px 0px" }).observe(JL.el);
 
-  /* Animasi masuk: rel dan titik tumbuh ke bawah. Dipasang sekali saja;
-     kelas dilepas saat bagian keluar layar supaya bisa diputar ulang. */
+  /* Animasi masuk: rel dan titik tumbuh ke bawah, hanya satu kali saat
+     bagian pertama kali terlihat. Kelas tidak dilepas lagi, jadi saat
+     pengunjung menggulir naik garis tidak mengulang dari awal; ia hanya
+     mengikuti posisi scroll (menyusut/tumbuh sesuai arah gulir). */
   if (!JL.entranceWatched) {
     JL.entranceWatched = true;
     if (reduceMotion) {
       JL.el.classList.add("jr-in");
     } else {
-      new IntersectionObserver(es => {
-        es.forEach(en => JL.el.classList.toggle("jr-in", en.isIntersecting));
-      }, { threshold: 0.22 }).observe(JL.el);
+      const entrance = new IntersectionObserver(es => {
+        if (es.some(en => en.isIntersecting)) {
+          JL.el.classList.add("jr-in");
+          entrance.disconnect();
+        }
+      }, { threshold: 0.22 });
+      entrance.observe(JL.el);
     }
   }
 
