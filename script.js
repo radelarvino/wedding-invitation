@@ -389,11 +389,19 @@ function splitText(el) {
   el.dataset.split = "1";
   el.setAttribute("aria-label", text);
   el.classList.add("split");
-  el.innerHTML = [...text].map((ch, i) =>
-    ch === " "
-      ? `<span class="ch" aria-hidden="true" style="--k:${i}">&nbsp;</span><wbr>`
-      : `<span class="ch" aria-hidden="true" style="--k:${i}">${esc(ch)}</span>`
-  ).join("");
+  // Setiap kata dibungkus agar tidak putus di tengah kata. Nama mempelai yang
+  // lebih dari dua kata selalu dipecah 2 baris: dua kata pertama, lalu sisanya.
+  const words = text.trim().split(/\s+/);
+  const breakAfter = el.closest(".person") && words.length > 2 ? 2 : -1;
+  let k = 0;
+  el.innerHTML = words.map((w, wi) => {
+    const chars = [...w].map(ch =>
+      `<span class="ch" aria-hidden="true" style="--k:${k++}">${esc(ch)}</span>`
+    ).join("");
+    const sep = wi === words.length - 1 ? "" : (wi + 1 === breakAfter ? "<br>" : " ");
+    k++;
+    return `<span class="wd">${chars}</span>${sep}`;
+  }).join("");
 }
 
 /**

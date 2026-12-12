@@ -3509,6 +3509,11 @@ main {
 /* =====================================================================
    21. ANIMASI NAMA (huruf muncul satu per satu saat terlihat)
    ===================================================================== */
+.split .wd {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 .split .ch {
   display: inline-block;
   opacity: 0;
