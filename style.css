@@ -15575,6 +15575,14 @@ body.env-entered #cover .cover-content {
   color: #fbf5e9;
 }
 
+/* Consistent font size for event date components (weekday, day, month, year) */
+#acara .evDate span,
+#acara .evDate b {
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.2;
+  color: #fbf5e9;
+}
+
 /* =====================================================================
    51. MOBILE READABILITY & TOUCH TARGETS
    Label kecil dinaikkan ke ambang baca nyaman tanpa mengubah hierarki:

@@ -34,25 +34,16 @@ const C = {
     { date: "2026", t: "Cerita Kami", d: "Ruang untuk melengkapi kisah perjalanan kami pada tahun 2026.", full: "Bagian ini disiapkan sebagai tempat untuk menambahkan cerita dan momen penting tahun 2026." }
   ],
   events: [
-    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "10.30 – 11.30 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T11:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/prewed-640.webp" },
-    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "12.00 – 14.30 WIB", start: "2027-01-11T12:00:00+07:00", end: "2027-01-11T14:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/dummy-prewed-wide.webp" }
+    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "12.00 – 14.30 WIB", start: "2027-01-11T12:00:00+07:00", end: "2027-01-11T14:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/dummy-prewed-wide.webp" },
+    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "10.30 – 11.30 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T11:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/prewed-640.webp" }
   ],
   venueName: "Roemah Kraton",
   venueShort: "Roemah Kraton, Tebet, Jakarta Selatan",
   venue: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
   venuePhoto: "",                    // opsional: foto asli gedung, mis. "assets/roemah-kraton.jpg"
   mapQuery: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, Jakarta Selatan",
-  /* Dua lokasi acara: Akad Nikah dan Tasyakuran. */
+  /* Dua lokasi acara: Tasyakuran dan Akad Nikah. */
   locations: [
-    {
-      id: "akad",
-      event: "Akad Nikah",
-      place: "KUA Tebet",
-      address: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
-      query: "",
-      photo: "",
-      time: "10.30 – 11.30 WIB"
-    },
     {
       id: "tasyakuran",
       event: "Tasyakuran",
@@ -61,6 +52,15 @@ const C = {
       query: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, Jakarta Selatan",
       photo: "",
       time: "12.00 – 14.30 WIB"
+    },
+    {
+      id: "akad",
+      event: "Akad Nikah",
+      place: "KUA Tebet",
+      address: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+      query: "",
+      photo: "",
+      time: "10.30 – 11.30 WIB"
     }
   ],
   generalMax: 1,                    // kapasitas tamu untuk tautan umum
