@@ -14,16 +14,18 @@ const C = {
       full: "Denayu Tiara Annisa Faisal",
       nick: "Denayu",
       role: "The Bride",
+      category: "Mempelai Wanita",
       parents: "Putri Pertama dari Bapak R. Ikhsan Nurfaisal & Ibu Firda Meutia",
-      photo: "assets/img/bride.webp",
+      photo: "assets/mempelai-denayu-kartun.webp",
       photoPos: "50% 20%"
     },
     {
       full: "Ramiz Qudamah",
       nick: "Ramiz",
       role: "The Groom",
-      parents: "Putra Pertama dari Bapak Alm.Andi Munadi & Ibu Huswatun Hasanah",
-      photo: "assets/img/groom.webp",
+      category: "Mempelai Pria",
+      parents: "Putra Pertama dari Bapak Alm. Andi Munadi & Ibu Huswatun Hasanah",
+      photo: "assets/mempelai-ramiz-kartun.webp",
       photoPos: "50% 20%"
     }
   ],
@@ -34,16 +36,25 @@ const C = {
     { date: "2026", t: "Cerita Kami", d: "Ruang untuk melengkapi kisah perjalanan kami pada tahun 2026.", full: "Bagian ini disiapkan sebagai tempat untuk menambahkan cerita dan momen penting tahun 2026." }
   ],
   events: [
-    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "12.00 – 14.30 WIB", start: "2027-01-11T12:00:00+07:00", end: "2027-01-11T14:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/dummy-prewed-wide.webp" },
-    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "10.30 – 11.30 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T11:30:00+07:00", location: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/prewed-640.webp" }
+    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "10.30 – 11.30 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T11:30:00+07:00", location: "KUA Tebet, Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/prewed-640.webp" },
+    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "12.00 – 14.30 WIB", start: "2027-01-11T12:00:00+07:00", end: "2027-01-11T14:30:00+07:00", location: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/dummy-prewed-wide.webp" }
   ],
   venueName: "Roemah Kraton",
   venueShort: "Roemah Kraton, Tebet, Jakarta Selatan",
   venue: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
   venuePhoto: "",                    // opsional: foto asli gedung, mis. "assets/roemah-kraton.jpg"
   mapQuery: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, Jakarta Selatan",
-  /* Dua lokasi acara: Tasyakuran dan Akad Nikah. */
+  /* Dua lokasi acara: Akad Nikah dan Tasyakuran. */
   locations: [
+    {
+      id: "akad",
+      event: "Akad Nikah",
+      place: "KUA Tebet",
+      address: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+      query: "KUA Tebet, Jl. Tebet Barat Dalam Raya No.6B, Jakarta Selatan",
+      photo: "",
+      time: "10.30 – 11.30 WIB"
+    },
     {
       id: "tasyakuran",
       event: "Tasyakuran",
@@ -52,15 +63,6 @@ const C = {
       query: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, Jakarta Selatan",
       photo: "",
       time: "12.00 – 14.30 WIB"
-    },
-    {
-      id: "akad",
-      event: "Akad Nikah",
-      place: "KUA Tebet",
-      address: "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
-      query: "",
-      photo: "",
-      time: "10.30 – 11.30 WIB"
     }
   ],
   generalMax: 1,                    // kapasitas tamu untuk tautan umum
@@ -413,11 +415,13 @@ function splitText(el) {
  */
 function personHTML(p, i) {
   const initials = p.nick.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const pos = p.photoPos ? ` style="object-position:${esc(p.photoPos)}"` : "";
   return `<article class="person reveal tilt" style="--d:${i * 110}ms">
+    <span class="role-tag">${esc(p.role || "Mempelai")}</span>
     <div class="ph">
-      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.full)}" loading="lazy" decoding="async">` : `<div class="ph-fallback"><span>${esc(initials)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flower"/></svg></div>`}
-      <span class="role-tag">${esc(p.role || "Mempelai")}</span>
+      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.full)}"${pos} loading="lazy" decoding="async">` : `<div class="ph-fallback"><span>${esc(initials)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flower"/></svg></div>`}
     </div>
+    ${p.category ? `<span class="role">${esc(p.category)}</span>` : ""}
     <h3>${esc(p.full)}</h3>
     <p class="parents">${esc(p.parents)}</p>
   </article>`;
@@ -435,7 +439,6 @@ function venueHTML(e) {
   }
   return `<div class="evp-venue">
     <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
-    <span class="evp-kicker">Lokasi</span>
     <h4 class="evp-place">${esc(loc.place)}</h4>
     <p class="evp-addr">${esc(loc.address)}</p>
     <button class="btn ghost evp-copy" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
@@ -464,18 +467,15 @@ function renderContent() {
 
   const evDate = $("#evDate");
   if (evDate) {
-    evDate.innerHTML = `<span>${dp.weekday}</span><b>${dp.day}</b><span>${dp.month}</span><span>${dp.year}</span>`;
+    evDate.innerHTML = `<span class="dt-fl" aria-hidden="true">${ic("flower")}</span><span>${dp.weekday}</span><b>${dp.day}</b><span>${dp.month}</span><span>${dp.year}</span>`;
   }
 
   const evEl = $("#ev");
   if (evEl) {
     /* Satu buku: kedua acara menjadi lembar kiri dan kanan dari satu
-       bingkai. Pembungkus .ev-pages yang membuka dari punggung, bukan
-       tiap kartu yang berputar sendiri-sendiri. */
+       bingkai. Bagian atas menampilkan waktu, nama acara, dan tombol Maps/Simpan Jadwal;
+       bagian bawah menampilkan informasi lokasi dan tombol Salin alamat. */
     evEl.innerHTML = `<div class="ev-pages">${evs.map((e, i) => `<article class="evc card reveal" style="--d:${i * 120}ms">
-      <div class="evp" style="--ei:${i}">
-        ${venueHTML(e)}
-      </div>
       <div class="evb">
         <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
         <h3>${esc(e.name)}</h3>
@@ -484,6 +484,9 @@ function renderContent() {
           <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.location || C.venue)}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(e.name)} di Google Maps">${ic("pin")} Maps</a>
           <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
         </div>
+      </div>
+      <div class="evp" style="--ei:${i}">
+        ${venueHTML(e)}
       </div>
     </article>`).join("")}</div>`;
 
@@ -1125,8 +1128,7 @@ function initDepthLayers() {
 /* ====== 8. RSVP & WISHES ====== */
 const demoWishes = [
   { nama: "firda", ucapan: "congrats" },
-  { nama: "Keluarga Besar", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair." },
-  { nama: "Sahabat Kampus", hadir: "Hadir", ucapan: "Selamat menempuh hidup baru, semoga sakinah, mawaddah, warahmah." }
+  { nama: "Keluarga Besar", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair." }
 ];
 const emptyWish = [{ nama: "Belum ada ucapan", hadir: "", ucapan: "Jadilah yang pertama mengirim doa dan ucapan." }];
 let wishes = [];
@@ -1242,14 +1244,16 @@ function restoreRsvp() {
     const sbtn = $("#sbtn");
 
     if (sum) sum.hidden = !r;
-    if (rsvpCta) rsvpCta.hidden = !!r;
-    if (form) form.hidden = true;
+    if (rsvpCta) rsvpCta.hidden = true;
+    if (form) form.hidden = !!r;
 
     if (r && sumTxt && sbtn) {
       const who = r.hadir === "Hadir"
         ? `Terima kasih, ${r.nama}. Kami mencatat konfirmasi kehadiran Anda untuk ${r.jumlah} orang.`
         : `Terima kasih atas kabarnya, ${r.nama}. Kami mendoakan yang terbaik untuk Anda.`;
       sumTxt.textContent = who;
+      sbtn.innerHTML = ic("check") + " Simpan perubahan";
+    } else if (sbtn) {
       sbtn.innerHTML = ic("check") + " Kirim konfirmasi";
     }
   };
@@ -1700,6 +1704,52 @@ function observeReveals(scope = document) {
 function startReveals() {
   revealStarted = true;
   observeReveals();
+  initSectionFlow();
+}
+
+let sectionFlowObserver = null;
+let sectionFlowVisited = new WeakSet();
+function initSectionFlow() {
+  if (sectionFlowObserver || reduceMotion || !("IntersectionObserver" in window)) return;
+
+  const sections = [...document.querySelectorAll("main > section")];
+  if (!sections.length) return;
+
+  const update = (sec, entry) => {
+    if (!document.body.classList.contains("open")) return;
+    const vh = entry.intersectionRect ? entry.intersectionRect.height : 0;
+    const boxH = entry.boundingClientRect ? entry.boundingClientRect.height : innerHeight;
+    const base = Math.max(1, Math.min(innerHeight, boxH || innerHeight));
+    const ratio = vh / base;
+
+    if (entry.isIntersecting && ratio >= 0.6) {
+      sectionFlowVisited.add(sec);
+      sec.classList.remove("sec-out-up", "sec-out-down");
+      sec.classList.add("sec-in");
+      return;
+    }
+
+    if (sectionFlowVisited.has(sec) && (!entry.isIntersecting || ratio <= 0.12)) {
+      const top = entry.boundingClientRect ? entry.boundingClientRect.top : 0;
+      sec.classList.remove("sec-in", "sec-out-up", "sec-out-down");
+      sec.classList.add(top < 0 ? "sec-out-up" : "sec-out-down");
+    }
+  };
+
+  sectionFlowObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => update(entry.target, entry));
+  }, { threshold: [0, 0.12, 0.6, 0.75] });
+
+  sections.forEach(sec => sectionFlowObserver.observe(sec));
+}
+
+function resetSectionFlow() {
+  if (sectionFlowObserver) {
+    sectionFlowObserver.disconnect();
+    sectionFlowObserver = null;
+  }
+  sectionFlowVisited = new WeakSet();
+  $$("main > section").forEach(sec => sec.classList.remove("sec-in", "sec-out-up", "sec-out-down"));
 }
 
 /**
@@ -1860,11 +1910,12 @@ function initEventBook(scope = document) {
     return;
   }
 
+  const threshold = Math.min(0.68, Math.max(0.28, (innerHeight * 0.68) / Math.max(1, ev.offsetHeight || 420)));
   const io = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       ev.classList.toggle("book-in", entry.isIntersecting);
     });
-  }, { threshold: 0.7, rootMargin: "0px 0px -4% 0px" });
+  }, { threshold, rootMargin: "0px 0px -4% 0px" });
   io.observe(ev);
 }
 
@@ -1985,7 +2036,7 @@ function initFloral() {
          kiri-atas & kiri-bawah untuk mempelai pria, kanan-atas & kanan-bawah
          untuk mempelai wanita agar seimbang dan tidak menutupi ampersand. */
       const positions = sel === "#pair .person .ph"
-        ? (idx % 2 === 0 ? ["tl", "bl"] : ["tr", "br"])
+        ? ["tl", "tr", "bl", "br"]
         : pos.split(" ");
       const items = positions.map(p => {
         const el = document.createElement("span");
@@ -2596,6 +2647,7 @@ function returnToCover() {
   });
   const footerNick = $("#nick");
   if (footerNick) footerNick.classList.remove("nick-in", "nick-out");
+  resetSectionFlow();
   revealStarted = false;
 }
 

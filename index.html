@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/gf/amiri-400-ar.woff2" crossorigin>
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=83">
+<link rel="stylesheet" href="style.css?v=88">
 <link rel="stylesheet" href="curtain.css?v=77">
 </head>
 <body class="locked guard-pending">
@@ -251,10 +251,8 @@
 
 <section id="mempelai" class="s-couple">
   <div class="wrap">
-    <header class="sec-head reveal has-animation">
+    <header class="sec-head reveal">
       <div class="eyebrow">Bismillahirrahmanirrahim</div>
-      <h2>Mempelai</h2>
-      <p class="lead">Dua hati yang dipertemukan oleh takdir, disatukan oleh doa, dan dipersatukan dalam ikatan suci.</p>
     </header>
     <div class="pair" id="pair"></div>
     <p class="motive reveal" id="motive"></p>
@@ -267,7 +265,7 @@
 
 <section id="cerita" class="s-story">
   <div class="wrap">
-    <header class="sec-head reveal has-animation">
+    <header class="sec-head reveal">
       <div class="eyebrow">Our Journey</div>
       <h2 class="big">The Journey</h2>
       <p class="lead">Setiap pertemuan adalah doa yang dijawab, dan setiap langkah membawa kami pulang ke tempat yang sama.</p>
@@ -278,8 +276,7 @@
 
 <section id="acara" class="s-event s-event-location">
   <div class="wrap">
-    <header class="sec-head reveal has-animation">
-      <div class="eyebrow">Event &amp; Lokasi</div>
+    <header class="sec-head reveal">
       <h2>Wedding Event</h2>
     </header>
     <div id="cd" class="countdown reveal" aria-label="Hitung mundur menuju hari pernikahan"></div>
@@ -291,26 +288,9 @@
 <!-- SECTION RSVP & WISHES (GABUNG DALAM 1 HALAMAN) -->
 <section id="rsvp" class="s-rsvp">
   <div class="wrap">
-    <header class="sec-head reveal has-animation">
-      <div class="eyebrow">RSVP & Wishes</div>
-      <h2>RSVP & Wishes</h2>
-      <div class="thin-line"></div>
+    <header class="sec-head reveal">
+      <h2>RSVP &amp; Wishes</h2>
     </header>
-
-    <!-- Wishes Board -->
-    <div class="wishes wishes-wrapper">
-      <div class="wishes-head reveal">
-        <div class="eyebrow">Wishes</div>
-        <h3 class="sub">Ucapan & Doa Restu</h3>
-        <div class="count wish-count" aria-hidden="true"></div>
-      </div>
-      <div class="stage s-wish reveal" data-auto="7000">
-        <div class="car" id="wishes" aria-live="polite"></div>
-        <button class="nav prev" data-d="-1" aria-label="Previous wish"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-        <button class="nav next" data-d="1" aria-label="Next wish"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-        <button class="pp" aria-label="Pause auto-scroll" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button>
-      </div>
-    </div>
 
     <!-- RSVP Form -->
     <div class="rsvp-card reveal">
@@ -319,36 +299,50 @@
         <p id="sumTxt"></p>
         <button class="btn ghost" id="edit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg> Edit</button>
       </div>
-      <div class="rsvp-cta" id="rsvpCta">
-        <p class="rsvp-hint">Confirm your attendance below.</p>
-        <button class="btn" id="rsvpOpen" type="button" aria-controls="rsvpForm" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> RSVP</button>
+      <div class="rsvp-cta" id="rsvpCta" hidden>
+        <p class="rsvp-hint" id="rsvpHint">Mohon konfirmasi kehadiran sebelum hari acara.</p>
+        <button class="btn" id="rsvpOpen" type="button" aria-controls="rsvpForm" aria-expanded="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> RSVP</button>
       </div>
-      <form id="rsvpForm" hidden>
+      <form id="rsvpForm">
         <div class="rsvp-form-head">
-          <span class="rsvp-form-title">RSVP Form</span>
+          <span class="rsvp-form-title">Formulir Konfirmasi</span>
           <button class="rsvp-collapse" id="rsvpClose" type="button" aria-controls="rsvpForm" aria-expanded="true">
-            <span>Close</span>
+            <span>Tutup</span>
             <svg class="ic" aria-hidden="true"><use href="#i-chevron-up"/></svg>
           </button>
         </div>
-        <div class="field"><label for="n">Name</label><input id="n" required maxlength="60" autocomplete="name" placeholder="Your full name"></div>
+        <div class="field"><label for="n">Nama</label><input id="n" required maxlength="60" autocomplete="name" placeholder="Nama lengkap Anda"></div>
         <div class="row">
-          <div class="field"><label for="k">Attendance</label><select id="k"><option value="Hadri" selected>Hadri</option><option>Cannot attend</option></select></div>
-          <div class="field"><label for="j">Guest count</label><select id="j"></select></div>
+          <div class="field"><label for="k">Kehadiran</label><select id="k"><option value="Hadir" selected>Hadir</option><option value="Tidak dapat hadir">Tidak dapat hadir</option></select></div>
+          <div class="field"><label id="jl" for="j">Jumlah tamu (maks. 1)</label><select id="j"></select></div>
         </div>
-        <div class="field"><label for="u">Prayer &amp; greeting <small>(optional)</small></label><textarea id="u" rows="3" maxlength="300" placeholder="Write your prayer..."></textarea></div>
-        <button class="btn" type="submit" id="sbtn"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg> Send</button>
+        <div class="field"><label for="u">Ucapan &amp; doa</label><textarea id="u" rows="3" maxlength="300" placeholder="Tulis ucapan &amp; doa restu Anda..."></textarea></div>
+        <button class="btn" type="submit" id="sbtn"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> Kirim konfirmasi</button>
         <div id="msg" role="status" aria-live="polite"></div>
       </form>
+    </div>
+
+    <!-- Wishes Board -->
+    <div class="wishes wishes-wrapper">
+      <div class="wishes-head reveal">
+        <div class="eyebrow">Wishes</div>
+        <h3 class="sub">Ucapan &amp; Doa Restu</h3>
+        <div class="count wish-count" aria-live="polite"></div>
+      </div>
+      <div class="stage s-wish reveal" data-auto="7000" data-adaptive>
+        <div class="car" id="wishes" aria-live="polite"></div>
+        <button class="nav prev" data-d="-1" aria-label="Ucapan sebelumnya"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+        <button class="nav next" data-d="1" aria-label="Ucapan berikutnya"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+        <button class="pp" aria-label="Jeda geser otomatis" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button>
+      </div>
     </div>
   </div>
 </section>
 
 <section id="hadiah" class="s-gift">
   <div class="wrap">
-    <header class="sec-head reveal has-animation">
-      <div class="eyebrow">E Gift</div>
-      <h2>E Gift</h2>
+    <header class="sec-head reveal">
+      <h2>E-Gift</h2>
     </header>
     <div class="gifts" id="giftBox"></div>
 
@@ -356,9 +350,10 @@
       <div class="closing-mark reveal" aria-hidden="true">
         <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M20 42c6-12 18-18 26-20-4 8-10 20-22 26"/><path d="M25 37c4 1 8 4 9 8"/></svg>
       </div>
-      <p class="closing-text reveal">Thank you for your celebration and prayers.</p>
+      <p class="closing-text reveal">Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan mendoakan kami. Terima kasih atas segala doa dan perhatian.</p>
+      <p class="nick reveal" id="nick"></p>
       <div class="closing-actions reveal">
-        <button class="btn ghost" id="topBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg> Scroll to top</button>
+        <button class="btn ghost closing-top" id="topBtn" type="button">Kembali ke atas</button>
       </div>
     </div>
   </div>
@@ -368,7 +363,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=1"></script>
-<script src="script.js?v=56"></script>
+<script src="script.js?v=60"></script>
 <script src="curtain.js?v=68"></script>
 </body>
 </html>

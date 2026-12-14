@@ -1,0 +1,119 @@
+{
+  "wedding_invitation": {
+    "section_mempelai": {
+      "image_url": "REFD8FA006.jpg",
+      "tagline_top": "BISMILLAHIRRAHMANIRRAHIM",
+      "title": "Mempelai",
+      "quote": "Dua hati yang dipertemukan oleh takdir, disatukan oleh doa, dan dipersatukan dalam ikatan suci.",
+      "bride": {
+        "role_label": "The Bride",
+        "category": "MEMPELAI WANITA",
+        "full_name": "Denayu Tiara Annisa Faisal",
+        "parents": "Putri Pertama dari Bapak R. Ikhsan Nurfaisal & Ibu Firda Meutia",
+        "photo": "bride_avatar.jpg"
+      },
+      "groom": {
+        "role_label": "The Groom",
+        "category": "MEMPELAI PRIA",
+        "full_name": "Ramiz Qudamah",
+        "parents": "Putra Pertama dari Bapak Alm. Andi Munadi & Ibu Huswatun Hasanah",
+        "photo": "groom_avatar.jpg"
+      },
+      "footer_quote": "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama."
+    },
+    "section_wedding_event": {
+      "image_url": "ec1a69e00ce4.jpg",
+      "title": "Wedding Event",
+      "subtitle": "Dengan sukacita, kami menantikan kehadiran Anda di hari yang telah kami nantikan.",
+      "countdown": {
+        "days": 27,
+        "hours": 13,
+        "minutes": 30,
+        "seconds": 45
+      },
+      "event_date": "Senin, 11 Januari 2027",
+      "events": [
+        {
+          "type": "Akad Nikah",
+          "time": "10.30 – 11.30 WIB",
+          "date": "Senin, 11 Januari 2027",
+          "actions": ["Maps", "Simpan Jadwal"],
+          "venue": {
+            "label": "LOKASI",
+            "name": "KUA Tebet",
+            "address": "Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+            "action": "Salin alamat"
+          }
+        },
+        {
+          "type": "Tasyakuran",
+          "time": "12.00 – 14.30 WIB",
+          "date": "Senin, 11 Januari 2027",
+          "actions": ["Maps", "Simpan Jadwal"],
+          "venue": {
+            "label": "LOKASI",
+            "name": "Roemah Kraton",
+            "address": "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+            "action": "Salin alamat"
+          }
+        }
+      ]
+    },
+    "section_rsvp_wishes": {
+      "image_url": "4d4861d0.jpg",
+      "section_label": "RSVP & WISHES",
+      "title": "RSVP & Wishes",
+      "subtitle": "Kehadiran dan doa Anda adalah kebahagiaan terbesar kami. Mohon konfirmasi kehadiran dan sampaikan doa restu Anda.",
+      "rsvp_form": {
+        "title": "FORMULIR KONFIRMASI",
+        "fields": {
+          "nama": "firda",
+          "kehadiran": "Hadir",
+          "jumlah_tamu": "1 orang",
+          "ucapan_doa": "congrats"
+        },
+        "submit_button": "Simpan perubahan"
+      },
+      "wishes_board": {
+        "title": "WISHES",
+        "subtitle": "Ucapan & Doa Restu",
+        "pagination": "1 / 2",
+        "recent_wishes": [
+          {
+            "name": "firda",
+            "message": "congrats"
+          }
+        ]
+      }
+    },
+    "section_gift": {
+      "image_url": "REF54C4005.jpg",
+      "badge": "E-GIFT",
+      "title": "E-Gift",
+      "description": null,
+      "gift_accounts": [
+        {
+          "bank": "BCA",
+          "account_holder": "Ramiz Qudamah",
+          "account_number": "TODO",
+          "action": "Salin"
+        },
+        {
+          "bank": "BCA",
+          "account_holder": "Denayu Tiara",
+          "account_number": "TODO",
+          "action": "Salin"
+        },
+        {
+          "bank": "Dana",
+          "account_holder": "Ramiz Qudamah",
+          "account_number": "TODO",
+          "action": "Salin"
+        }
+      ],
+      "closing_message": "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan mendoakan kami. Terima kasih atas segala doa dan perhatian.",
+      "footer_salam": null,
+      "credit": "radelarvino.github.io"
+    }
+  }
+}
