@@ -6,14 +6,15 @@ const C = {
   SCRIPT_URL: "",                    // opsional; lebih mudah diisi di config.js
   music: "",                        // kosong = pakai src pada <audio id="bgm">
   musicVolume: 0.65,                // 0 - 1
+  generalMax: 1,                    // max tamu default untuk select jumlah
   bgImage: "assets/prewed.webp",    // foto prewedding sebagai latar lembut halaman
   cover: ["assets/prewed.webp"],    // foto prewedding pada layar sampul
   couple: [
     {
-      full: "Denayu Tiara",
+      full: "Denayu Tiara Annisa Faisal",
       nick: "Denayu",
       role: "The Bride",
-      parents: "Putri Pertama dari Bapak R.Ikhsan Nurfaisal & Ibu Firda Meutia",
+      parents: "Putri Pertama dari Bapak R. Ikhsan Nurfaisal & Ibu Firda Meutia",
       photo: "assets/img/bride.webp",
       photoPos: "50% 20%"
     },
@@ -1123,6 +1124,7 @@ function initDepthLayers() {
 
 /* ====== 8. RSVP & WISHES ====== */
 const demoWishes = [
+  { nama: "firda", ucapan: "congrats" },
   { nama: "Keluarga Besar", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair." },
   { nama: "Sahabat Kampus", hadir: "Hadir", ucapan: "Selamat menempuh hidup baru, semoga sakinah, mawaddah, warahmah." }
 ];
