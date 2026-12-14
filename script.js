@@ -10,20 +10,20 @@ const C = {
   cover: ["assets/prewed.webp"],    // foto prewedding pada layar sampul
   couple: [
     {
-      full: "Denayu Tiara Annisa Faisal",
+      full: "Denayu Tiara",
       nick: "Denayu",
-      role: "Mempelai Wanita",
+      role: "The Bride",
       parents: "Putri Pertama dari Bapak R.Ikhsan Nurfaisal & Ibu Firda Meutia",
-      photo: "assets/mempelai-denayu-kartun.webp",
-      photoPos: "50% 14%"       // posisi potong di borderbox 4:5 (atas-bawah); naikkan % untuk menggeser fokus ke bawah
+      photo: "assets/img/bride.webp",
+      photoPos: "50% 20%"
     },
     {
       full: "Ramiz Qudamah",
       nick: "Ramiz",
-      role: "Mempelai Pria",
+      role: "The Groom",
       parents: "Putra Pertama dari Bapak Alm.Andi Munadi & Ibu Huswatun Hasanah",
-      photo: "assets/mempelai-ramiz-kartun.webp",
-      photoPos: "50% 14%"
+      photo: "assets/img/groom.webp",
+      photoPos: "50% 20%"
     }
   ],
   motive: "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama.",
@@ -414,10 +414,9 @@ function personHTML(p, i) {
   const initials = p.nick.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   return `<article class="person reveal tilt" style="--d:${i * 110}ms">
     <div class="ph">
-      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.full)}" width="720" height="960" loading="lazy" decoding="async" style="object-position:${esc(p.photoPos || "50% 14%")}">` : `<div class="ph-fallback"><span>${esc(initials)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flower"/></svg></div>`}
-      <i class="ph-corner tl"></i><i class="ph-corner br"></i>
+      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.full)}" loading="lazy" decoding="async">` : `<div class="ph-fallback"><span>${esc(initials)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flower"/></svg></div>`}
+      <span class="role-tag">${esc(p.role || "Mempelai")}</span>
     </div>
-    <p class="role">${esc(p.role || "Mempelai")}</p>
     <h3>${esc(p.full)}</h3>
     <p class="parents">${esc(p.parents)}</p>
   </article>`;
@@ -735,7 +734,7 @@ function initStage(stage) {
 
   const pp = stage.querySelector(".pp");
   const ms = +stage.dataset.auto;
-  if (ms) {
+  if (ms && !reduceMotion) {
     let paused = false;
     let visible = true;
     new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(stage);

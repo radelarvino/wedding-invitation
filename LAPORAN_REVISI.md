@@ -444,3 +444,84 @@ selector yang sama/spesifisitas lebih tinggi.
   teks `rgb(252,227,236)`, border pink.
 - Tanpa scroll horizontal di semua lebar; konsol tanpa error.
 - Cache: `style.css?v=81`; `script.js` tetap `v=54`.
+
+## 13. Revisi V10 — potret Mempelai, lokasi masuk buku Acara, Ucapan, sampul desktop
+
+### Perubahan
+1. **Potret Mempelai dari Drive.** Ilustrasi `bride.webp` (900×1369) dan
+   `groom.webp` (900×1363) menggantikan foto lama; `object-position: 50% 20%`
+   menjaga wajah tidak terpotong. Di atas tiap potret ada label script
+   "The Bride" / "The Groom" (`.role-tag`, pink, fluid). Nama lengkap, urutan
+   orang tua, dan peran diperbarui mengikuti `gemini-code-…json`.
+2. **Lengkung bunga di belakang pasangan.** `floral-arch.webp` dipasang sebagai
+   `#mempelai .pair::after` hanya untuk ≥768px, di behind potret
+   (`z-index: -1`), `opacity 0.46` / `0.54` (≥1024). Span ornamen lama di HTML
+   dihapus. Ponsel tetap memakai ornamen sakura sudut.
+3. **Section Venue dihapus.** `#lokasi` dan `renderLocations()` dibuang;
+   `C.locations` tetap menjadi sumber data. Kotak foto lama di setiap kartu
+   Acara sekarang menjadi panel lokasi (`.evp.ev-venue`): label "Lokasi Acara",
+   nama tempat, alamat lengkap, dan tombol "Salin alamat". Tasyakuran memakai
+   foto `roemah-kraton.jpg` (scrim gelap), KUA memakai gradasi navy–pink.
+   Konsep buku, engsel, dan animasi buka-tutup tidak diubah — hanya isi,
+   padding, dan tinggi kartu yang menyesuaikan.
+4. **Ucapan selalu tampil & bisa dikendalikan.** Carousel tidak lagi
+   disembunyikan saat formulir RSVP dibuka di desktop; tiap kartu menampilkan
+   nama + pesan untuk semua pengunjung, penghitung "1 / 2", tombol jeda/putar
+   (`aria-pressed`, label berganti), dan panah kiri/kanan. Geser otomatis
+   **7 detik**, berhenti saat hover/fokus, saat tab tidak terlihat, saat
+   disentuh, dan saat section di luar layar; setiap interaksi manual
+   mengulang hitungan. `prefers-reduced-motion: reduce` tidak memasang
+   pewaktu otomatis (panah & jeda tetap manual).
+5. **Padding sampul desktop dirapikan.** Untuk layar desktop pendek
+   (mis. 1280×720, 1024×768) `#cover` kembali `align-items: center` dan
+   padding/ukuran nama dikecilkan (`10.4vh`, `width` maks 940px ≥1440px),
+   sehingga isi sampul tidak lagi menempel di tepi atas dan tidak
+   meluber keluar bingkai.
+6. **Sakura footer Mempelai lebih hidup.** Keyframes baru `mempelaiSwayV10`
+   (9,2 dtk) dengan `translateX` sampai ±1,45rem dan `skewX` sampai ±6,8°,
+   overscan `inset: 0 -48px`, tinggi pita `clamp(70px, 9vw, 178px)`,
+   `opacity 0.74`. Hanya `transform` yang dianimasikan; `is-paused` dari
+   `IntersectionObserver` dan `prefers-reduced-motion` tetap berlaku.
+7. **Radius tombol seragam.** `Maps`, `Simpan Jadwal`, dan `Salin alamat`
+   memakai `border-radius: 999px` (pill) di semua lebar.
+
+### Hasil QA
+- **Tanpa scroll horizontal**: `scrollWidth == clientWidth` di 320, 390, 768,
+  1024, 1366, 1440, 1920.
+- **Potret**: `bride.webp`/`groom.webp` termuat (`naturalWidth 900`), tampil
+  128×195 (390) hingga 185×281 (1366) tanpa distorsi; label "The Bride" /
+  "The Groom" 16,8px script pink.
+- **Buku Acara**: `.evp` di atas `.evb`, `offsetHeight` jumlahnya sama dengan
+  tinggi kartu (320: 178+176 = 354px; 390: 178+179 = 357px;
+  768: 379,5px; 1366: 410px) sehingga tidak ada panel yang tertutup.
+  Alamat tidak terpotong (`scrollHeight == clientHeight` = 42px, 3 baris)
+  di 320 maupun 390; nama tempat satu baris penuh.
+- **Lengkung bunga**: `content: ""`, 680×440px, `opacity 0.46` (768) /
+  `0.54` (1366), berada di belakang potret tanpa menggeser layout.
+- **Tombol**: `Maps`, `Simpan Jadwal`, `Salin alamat` semuanya
+  `border-radius: 999px`; tinggi 42px (<600) / 44px (≥600).
+- **Ucapan**: penghitung "1 / 2"; tanpa interaksi kartu bergeser sendiri
+  setelah ±7 dtk; tombol jeda → `aria-pressed="true"`, label
+  "Putar geser otomatis", posisi kartu diam; panah "next" → "2 / 2";
+  carousel tetap `display: block` saat `#rsvpForm` dibuka di desktop,
+  dan panah tetap `display: grid` di ponsel.
+- **Sampul**: isi berada di dalam bingkai di 1024×768 (643px di dalam 719px),
+  1280×720 (589/659), 1366×900 (709/839), 1440×900 (709/839),
+  1920×1080 (758/1019); `#cover` `scrollHeight == clientHeight` di semua
+  ukuran (tidak ada scroll internal).
+- **Sakura footer**: `mempelaiSwayV10` 9,2 dtk berjalan setelah section
+  terlihat; sampel `transform` berubah
+  (`translateX -19,27px, skewX -5,6°` → `-3,27px` → `-3,56px`);
+  `animation-play-state: paused` saat section di luar layar;
+  `animation: none` pada `prefers-reduced-motion: reduce`.
+- **Konsol** bersih (tanpa error) pada 320–1920.
+- Cache: `style.css?v=83`, `script.js?v=56`.
+
+### Catatan
+- `floral-left.webp` dan `floral-bouquet.webp` sempat diunduh untuk percobaan
+  ornamen, tidak dipakai, dan tidak disertikan. Aset baru yang dipakai:
+  `bride.webp`, `groom.webp`, `floral-arch.webp`.
+- `config.js` (URL Apps Script + `venuePhoto`) tetap tidak di-commit; milik
+  pengguna.
+- Di bawah 600px kedua halaman buku ditumpuk (satu kolom) agar alamat panjang
+  terbaca; 600–767px tetap dua halaman berdampingan dengan kartu setinggi isi.

@@ -18426,3 +18426,269 @@ body.guard-on #petals {
     font-size: clamp(2rem, 9.5vh, 3rem);
   }
 }
+
+/* =====================================================================
+   REVISI V10 — potret Mempelai, lokasi masuk buku Acara, Ucapan,
+   sampul desktop, sakura footer, radius tombol seragam
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Mempelai: potret ilustrasi dari Drive + lengkung bunga di belakang.
+   --------------------------------------------------------------------- */
+#mempelai .role-tag {
+  margin: 0 0 0.5rem;
+  font: 400 clamp(1.05rem, 0.9rem + 0.45vw, 1.45rem) / 1 var(--font-script);
+  letter-spacing: 0.02em;
+  color: var(--pink-2);
+  text-shadow: 0 2px 14px rgba(234, 131, 167, 0.35);
+}
+
+#mempelai .ph img {
+  object-position: 50% 20%;
+}
+
+/* Lengkung bunga putih (transparan) melengkung di belakang kedua potret.
+   Hanya di tablet/desktop; di ponsel tetap memakai ornamen sakura sudut. */
+@media (min-width: 768px) {
+  #mempelai .pair::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: clamp(-2.6rem, -3.6vw, -1rem);
+    z-index: -1;
+    width: min(100%, 680px);
+    aspect-ratio: 1400 / 906;
+    transform: translateX(-50%);
+    background: url("assets/img/floral-arch.webp") center top / contain no-repeat;
+    opacity: 0.46;
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  #mempelai .pair::after {
+    opacity: 0.54;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   2. Wedding Event: kotak foto lama menjadi blok lokasi (venue) di atas
+     panel jadwal. Konsep buku & animasi buka-tutup tidak diubah.
+   --------------------------------------------------------------------- */
+#acara.s-event-location .evc > .evp.ev-venue {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 1;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24rem;
+  width: 100% !important;
+  height: auto !important;
+  min-height: clamp(178px, 44vw, 240px) !important;
+  margin: 0;
+  padding: clamp(0.95rem, 2.4vw, 1.35rem) clamp(0.6rem, 2.2vw, 1.3rem)
+    clamp(0.85rem, 2vw, 1.15rem);
+  aspect-ratio: auto !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(247, 240, 225, 0.2) !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(247, 182, 202, 0.16), transparent 62%),
+    linear-gradient(160deg, rgba(35, 57, 104, 0.94) 0%, rgba(11, 23, 52, 0.98) 100%);
+  text-align: center;
+  overflow: hidden;
+  transform: none !important;
+}
+
+#acara.s-event-location .evc > .evp.ev-venue.has-photo {
+  background:
+    linear-gradient(180deg, rgba(9, 21, 48, 0.5) 0%, rgba(9, 21, 48, 0.74) 48%, rgba(9, 21, 48, 0.94) 100%),
+    var(--venue-img) center / cover no-repeat,
+    linear-gradient(160deg, rgba(35, 57, 104, 0.94) 0%, rgba(11, 23, 52, 0.98) 100%);
+}
+
+/* Pendar lembut di sudut agar blok lokasi terasa seperti kartu tersendiri. */
+#acara.s-event-location .evc > .evp.ev-venue::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.02) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (max-width: 767.98px) {
+  #acara.s-event-location .evc {
+    display: flex !important;
+    flex-direction: column;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
+
+@media (max-width: 599.98px) {
+  #acara.s-event-location .ev-pages {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+
+  #acara.s-event-location .evc:first-child {
+    border-radius: 14px 14px 0 0;
+    box-shadow: none;
+  }
+
+  #acara.s-event-location .evc:last-child {
+    border-radius: 0 0 14px 14px;
+    box-shadow: none;
+  }
+
+  #acara.s-event-location .evc + .evc {
+    border-top: 1px solid rgba(247, 240, 225, 0.16);
+  }
+
+  #acara.s-event-location .evp.ev-venue .ev-copy {
+    padding: 0.3rem 0.68rem;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   3. Radius tombol seragam: Maps, Simpan Jadwal, dan Salin alamat.
+   --------------------------------------------------------------------- */
+#acara.s-event-location .ev-actions .btn,
+#acara.s-event-location .evp.ev-venue .ev-copy {
+  border-radius: 999px !important;
+}
+
+/* ---------------------------------------------------------------------
+   4. Wishes: carousel selalu terlihat (termasuk saat form RSVP dibuka di
+      desktop), jeda + panah berfungsi, penghitung slide rapi di tengah.
+   --------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .s-rsvp .wrap:has(#rsvpForm:not([hidden])) .wishes {
+    display: block !important;
+  }
+
+  .s-rsvp .wrap:has(#rsvpForm:not([hidden])) .rsvp-card {
+    grid-column: 1 !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+  }
+}
+
+#rsvp.s-rsvp .wishes-count {
+  margin: 0.1rem 0 0;
+  text-align: center;
+  font: 500 0.68rem/1.4 var(--font-ui);
+  letter-spacing: 0.22em;
+  color: #9c4767;
+}
+
+/* Di ponsel panah Ucapan tetap tampil supaya pengunjung bisa berpindah
+   ucapan secara manual, bukan hanya menunggu geser otomatis. */
+@media (max-width: 599.98px) {
+  #rsvp.s-rsvp .s-wish .nav {
+    display: grid;
+  }
+
+  #rsvp.s-rsvp .s-wish.single .nav {
+    display: none;
+  }
+}
+
+#rsvp.s-rsvp .s-wish .nav {
+  background: rgba(255, 250, 246, 0.86);
+  border-color: rgba(199, 86, 124, 0.42);
+  color: #a6446a;
+}
+
+/* ---------------------------------------------------------------------
+   5. Padding sampul desktop dirapikan.
+   --------------------------------------------------------------------- */
+@media (min-width: 1440px) and (min-height: 741px) {
+  #cover .cover-content {
+    width: min(100%, 940px);
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 741px) {
+  #cover .cover-content {
+    width: min(100%, 940px);
+  }
+}
+
+/* Laptop pendek (mis. 1280x720): sampul kembali di tengah supaya padding
+   atas dan bawah seimbang, tidak menempel di tepi atas. */
+@media (min-width: 1024px) and (max-height: 740px) {
+  #cover {
+    align-items: center;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   6. Sakura footer Mempelai lebih hidup.
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  #mempelai > .sakura-branches::before {
+    animation: none !important;
+  }
+}
+
+#mempelai > .sakura-branches::before {
+  animation: mempelaiSwayV10 9.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mempelaiSwayV10 {
+  0%, 100%   { transform: translateX(0) skewX(0deg); }
+  14%        { transform: translateX(1.45rem) skewX(6.8deg); }
+  28%        { transform: translateX(-1.45rem) skewX(-6.8deg); }
+  42%        { transform: translateX(1.2rem) skewX(5.5deg); }
+  56%        { transform: translateX(-1.2rem) skewX(-5.5deg); }
+  70%        { transform: translateX(0.8rem) skewX(3.6deg); }
+  84%        { transform: translateX(-0.8rem) skewX(-3.6deg); }
+  93%        { transform: translateX(0.3rem) skewX(1.8deg); }
+  100%       { transform: translateX(0) skewX(0deg); }
+}
+
+#mempelai > .sakura-branches {
+  overflow: hidden;
+}
+
+#mempelai > .sakura-branches::before {
+  content: "";
+  position: absolute;
+  inset: 0 -48px;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+  background: inherit;
+  border-radius: inherit;
+}
+
+#mempelai > .sakura-branches.is-paused::before {
+  animation-play-state: paused;
+}
+
+/* Pastikan tinggi pita tidak berkurang di mana-mana */
+#mempelai > .sakura-branches::before {
+  height: clamp(70px, 9vw, 178px);
+  opacity: 0.74;
+}
+
+/* ---------------------------------------------------------------------
+   7. Catatan: reduced-motion guard untuk wishes auto-tick
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  /* Jeda otomatis dimatikan, tetapi panah kiri/kanan tetap bisa dipakai. */
+  .s-wish .pp {
+    display: none;
+  }
+}
