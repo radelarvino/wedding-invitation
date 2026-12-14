@@ -18451,6 +18451,66 @@ body.guard-on #petals {
   text-shadow: 0 2px 14px rgba(234, 131, 167, 0.35);
 }
 
+/* ... (rest of V10 CSS) */
+
+/* --- Header gaya baru: satu besar dengan garis tipis & animasi --- */
+.has-animation {
+  position: relative;
+  padding-bottom: 0.5rem;
+}
+.has-animation .eyebrow {
+  font: 400 clamp(0.85rem, 0.4rem + 0.3vw, 1rem) / 1 var(--font-ui);
+  color: var(--pink-pale);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 0.3rem;
+}
+.has-animation h2 {
+  font: 600 clamp(1.5rem, 3vw, 2.4rem) / 1.2 var(--font-display);
+  color: var(--navy-deep);
+  position: relative;
+  display: inline-block;
+}
+.has-animation .thin-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--pink-pale), transparent);
+  opacity: 0.5;
+}
+
+/* Terapkan gaya header konsisten ke semua section */
+.sec-head.reveal.has-animation {
+  align-items: center;
+  gap: 0.5rem;
+}
+.sec-head.reveal h2 {
+  margin: 0;
+}
+
+/* --- Animasi masuk header --- */
+@keyframes headerIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sec-head.reveal {
+  animation: headerIn 0.6s ease-out forwards;
+}
+
+/* ---------------------------------------------------------------------
+   1. Mempelai: potret ilustrasi dari Drive + lengkung bunga di belakang.
+   --------------------------------------------------------------------- */
+#mempelai .role-tag {
+  margin: 0 0 0.5rem;
+  font: 400 clamp(1.05rem, 0.9rem + 0.45vw, 1.45rem) / 1 var(--font-script);
+  letter-spacing: 0.02em;
+  color: var(--pink-2);
+  text-shadow: 0 2px 14px rgba(234, 131, 167, 0.35);
+}
+
 #mempelai .ph img {
   object-position: 50% 20%;
 }
