@@ -14,7 +14,6 @@ const C = {
       full: "Denayu Tiara Annisa Faisal",
       nick: "Denayu",
       role: "The Bride",
-      category: "Mempelai Wanita",
       parents: "Putri Pertama dari Bapak R. Ikhsan Nurfaisal & Ibu Firda Meutia",
       photo: "assets/mempelai-denayu-kartun.webp",
       photoPos: "50% 20%"
@@ -23,7 +22,6 @@ const C = {
       full: "Ramiz Qudamah",
       nick: "Ramiz",
       role: "The Groom",
-      category: "Mempelai Pria",
       parents: "Putra Pertama dari Bapak Alm. Andi Munadi & Ibu Huswatun Hasanah",
       photo: "assets/mempelai-ramiz-kartun.webp",
       photoPos: "50% 20%"
@@ -331,7 +329,7 @@ function renderCover() {
 
   const evs = C.events.filter(e => !e.only || (e.only === "priority" && guest.priority));
   const opDate = $("#opDate");
-  if (opDate) opDate.textContent = (evs[0] || C.events[0]).label;
+  if (opDate) opDate.textContent = C.coverDate || "11.1.2027";
 
   const opLocSpan = $("#opLoc span");
   if (opLocSpan) opLocSpan.textContent = C.venueShort || C.venue;
