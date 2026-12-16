@@ -71,12 +71,13 @@ function buildPublicOrigin(req) {
   return `${proto}://${safeHost}`;
 }
 
-async function readAppsScriptJson(res) {
+async function readAppsScriptJson(res, label) {
   const text = await res.text();
   try {
     return JSON.parse(text);
   } catch (_) {
-    throw new Error("Respons server Spreadsheet tidak valid.");
+    console.error(`[qr-login] Apps Script (${label}) non-JSON response HTTP ${res.status}:`, text.slice(0, 240));
+    throw new Error(`Respons server Spreadsheet tidak valid (HTTP ${res.status}).`);
   }
 }
 
@@ -90,9 +91,9 @@ async function verifyAdminAccounts(scriptUrl, adminToken) {
   const res = await fetch(url.toString(), {
     cache: "no-store",
     redirect: "follow",
-    signal: AbortSignal.timeout(12_000)
+    signal: AbortSignal.timeout(25_000)
   });
-  const json = await readAppsScriptJson(res);
+  const json = await readAppsScriptJson(res, "admin:accounts");
   if (!json || json.ok === false || !Array.isArray(json.data)) {
     const err = new Error((json && json.error) || "Sesi admin tidak valid.");
     err.status = 401;
@@ -107,15 +108,24 @@ async function postAppsScript(scriptUrl, payload) {
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload),
     redirect: "follow",
-    signal: AbortSignal.timeout(12_000)
+    signal: AbortSignal.timeout(25_000)
   });
-  const json = await readAppsScriptJson(res);
+  const json = await readAppsScriptJson(res, payload.action || "post");
   if (!json || json.ok === false) {
     const err = new Error((json && json.error) || "Permintaan ke Spreadsheet gagal.");
     err.status = 400;
     throw err;
   }
   return json;
+}
+
+async function loginModeratorWithRetry(scriptUrl, username, password) {
+  try {
+    return await postAppsScript(scriptUrl, { action: "login", username, password });
+  } catch (err) {
+    await new Promise(r => setTimeout(r, 800));
+    return await postAppsScript(scriptUrl, { action: "login", username, password });
+  }
 }
 
 function deleteTicketsForUser(username, mode) {
@@ -168,18 +178,14 @@ app.post("/api/qr-login/issue", async (req, res) => {
     } else {
       const adminToken = String(body.adminToken || "").trim();
       if (!adminToken) {
-        return res.status(401).json({ ok: false, error: "Sesi admin diperlukan untuk membuat QR." });
+        return res.status(401).json({ ok: false, error: "Sesi admin berakhir. Silakan masuk kembali." });
       }
-      const accounts = await verifyAdminAccounts(scriptUrl, adminToken);
-      const existing = accounts.find(a => String(a.username || "").toLowerCase() === username);
-      const secretForAuth = manualPassword || crypto.randomBytes(18).toString("base64url");
+      const secretForAuth = manualPassword || crypto.randomBytes(12).toString("hex");
+      let targetName = requestedName || username;
 
       if (actionType === "create") {
         if (!requestedName) {
           return res.status(400).json({ ok: false, error: "Nama moderator wajib diisi." });
-        }
-        if (existing) {
-          return res.status(400).json({ ok: false, error: "Username sudah dipakai. Pilih username lain." });
         }
         await postAppsScript(scriptUrl, {
           action: "useradd",
@@ -189,37 +195,36 @@ app.post("/api/qr-login/issue", async (req, res) => {
           password: secretForAuth
         });
       } else {
+        const accounts = await verifyAdminAccounts(scriptUrl, adminToken);
+        const existing = accounts.find(a => String(a.username || "").toLowerCase() === username);
         if (!existing || existing.role === "admin") {
           return res.status(404).json({ ok: false, error: "Akun moderator tidak ditemukan." });
         }
         if (existing.status === "Nonaktif") {
           return res.status(400).json({ ok: false, error: "Akun moderator sedang nonaktif. Aktifkan akun terlebih dahulu." });
         }
+        targetName = existing.nama || targetName;
         await postAppsScript(scriptUrl, {
           action: "userreset",
           token: adminToken,
           username,
-          nama: existing.nama || requestedName || username,
+          nama: targetName,
           password: secretForAuth
         });
       }
 
-      const loginRes = await postAppsScript(scriptUrl, {
-        action: "login",
-        username,
-        password: secretForAuth
-      });
+      const loginRes = await loginModeratorWithRetry(scriptUrl, username, secretForAuth);
       const loginData = loginRes.data || {};
       const loggedUser = loginData.user || {};
       if (!loginData.token) {
-        throw new Error("Gagal menyiapkan sesi moderator untuk QR.");
+        throw new Error("Akses moderator belum tersedia dari Spreadsheet.");
       }
 
       modToken = String(loginData.token);
       ticketMode = "live";
       ticketUser = {
         username: String(loggedUser.username || username).toLowerCase(),
-        name: String(loggedUser.name || (existing && existing.nama) || requestedName || username),
+        name: String(loggedUser.name || targetName || username),
         role: "moderator"
       };
     }
@@ -265,10 +270,13 @@ app.post("/api/qr-login/issue", async (req, res) => {
       }
     });
   } catch (err) {
-    const status = err.status || 500;
+    console.error("[qr-login/issue]", err && err.stack ? err.stack : err);
+    const status = err.status || (err.name === "TimeoutError" ? 504 : 500);
     return res.status(status).json({
       ok: false,
-      error: err.message || "Gagal membuat QR login moderator."
+      error: err.name === "TimeoutError"
+        ? "Koneksi ke Spreadsheet terlalu lambat. Coba ulangi."
+        : (err.message || "Gagal menyiapkan QR Code moderator.")
     });
   }
 });

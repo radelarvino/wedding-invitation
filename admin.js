@@ -24,7 +24,7 @@ const state = {
   q: ""
 };
 const isAdmin = () => state.role === "admin";
-const isAuthError = err => /sesi|token|silakan masuk|login/i.test((err && err.message) || "");
+const isAuthError = err => /sesi berakhir|sesi admin tidak valid|token tidak valid|silakan masuk kembali/i.test((err && err.message) || "");
 const QR_TOKEN_RE = /^[A-Za-z0-9_-]{20,128}$/;
 
 /* ---------- demo ---------- */
@@ -137,15 +137,23 @@ async function apiPost(payload) {
   return json;
 }
 async function qrApi(endpoint, payload) {
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload || {})
-  });
+  let res;
+  try {
+    res = await fetch(endpoint, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+  } catch (_) {
+    throw new Error("Gagal terhubung ke server QR. Periksa koneksi internet.");
+  }
+  const text = await res.text();
   let json = null;
-  try { json = await res.json(); } catch (_) {}
+  try { json = JSON.parse(text); } catch (_) {}
   if (!res.ok || !json || json.ok === false) {
-    throw new Error((json && json.error) || "Permintaan QR gagal.");
+    const fallback = json ? "Permintaan QR gagal." : `Layanan QR tidak merespons dengan benar (HTTP ${res.status}).`;
+    throw new Error((json && json.error) || fallback);
   }
   return json.data;
 }
@@ -682,6 +690,45 @@ async function openQrModal(account, initialQrData) {
     };
   };
 
+  const renderError = message => {
+    clearQrTimer();
+    $("#modalCard").innerHTML = `
+      <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
+      <p class="eyebrow">QR Login Moderator</p>
+      <h2>${esc(account.nama || account.username)}</h2>
+      <p class="modal-sub">Tidak dapat membuat QR Code untuk @${esc(account.username)}.</p>
+      <div class="qr-box">
+        <p class="form-msg">${esc(message || "Gagal membuat QR Code.")}</p>
+        <div class="qr-actions">
+          <button class="btn btn-sm" type="button" id="qrRetryBtn">${ic("refresh")} Coba lagi</button>
+          <button class="btn btn-sm btn-ghost" type="button" data-close>Tutup</button>
+        </div>
+      </div>`;
+    $("#qrRetryBtn").onclick = () => issueExisting();
+  };
+
+  const issueExisting = async () => {
+    renderLoading();
+    try {
+      const fresh = await qrApi("/api/qr-login/issue", {
+        mode: state.demo ? "demo" : "live",
+        adminToken: state.token,
+        username: account.username,
+        nama: account.nama,
+        actionType: "existing"
+      });
+      renderQr(fresh);
+    } catch (err) {
+      if (isAuthError(err)) {
+        closeModal();
+        toast(err.message || "Sesi berakhir.");
+        logout(true);
+        return;
+      }
+      renderError(err.message);
+    }
+  };
+
   modal.addEventListener("close", clearQrTimer, { once: true });
   if (!modal.open) modal.showModal();
 
@@ -690,21 +737,7 @@ async function openQrModal(account, initialQrData) {
     return;
   }
 
-  renderLoading();
-  try {
-    const fresh = await qrApi("/api/qr-login/issue", {
-      mode: state.demo ? "demo" : "live",
-      adminToken: state.token,
-      username: account.username,
-      nama: account.nama,
-      actionType: "existing"
-    });
-    renderQr(fresh);
-  } catch (err) {
-    closeModal();
-    toast(err.message || "Gagal membuat QR Login.");
-    if (isAuthError(err)) logout(true);
-  }
+  await issueExisting();
 }
 
 function openAccountForm(account) {
@@ -798,7 +831,9 @@ function openAccountForm(account) {
           state.accounts.push(newAccount);
           renderAccounts();
         } else {
-          await loadAll(true);
+          state.accounts = [...state.accounts, newAccount];
+          renderAccounts();
+          loadAll(true).catch(() => {});
         }
         toast(`Akun @${username} dibuat. Silakan pindai QR.`);
         await openQrModal(newAccount, qrData);
