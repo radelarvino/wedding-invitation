@@ -161,7 +161,11 @@ input::placeholder{color:rgba(95,102,128,.52)}
 input:focus,select:focus{outline:none;border-color:rgba(215,92,134,.62);box-shadow:0 0 0 3px rgba(239,126,164,.12);background:#fffaf1}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--pink-deep) 50%),linear-gradient(135deg,var(--pink-deep) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:2.3rem}
 .form-msg{min-height:1.2rem;margin-top:.15rem;font-size:.8rem;text-align:center;color:var(--pink-deep)}
-.gate-actions{display:flex;justify-content:center;margin-top:.9rem}
+.gate-divider{display:flex;align-items:center;gap:.75rem;margin:.95rem 0 .75rem;color:rgba(95,102,128,.75);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase}
+.gate-divider::before,.gate-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.gate-qr{display:flex}
+.gate-qr-btn{width:100%}
+.gate-actions{display:flex;justify-content:center;margin-top:.65rem}
 .gate-actions .btn{white-space:normal;text-align:center}
 .gate-help{margin-top:1.15rem;font-size:.72rem;line-height:1.7;color:rgba(95,102,128,.8);text-align:left}
 .gate-help b{color:var(--ink);font-weight:500}
@@ -310,6 +314,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .account-badge{font:400 .58rem/1.5 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;border-radius:99px;padding:.15rem .55rem;border:1px solid var(--line);color:var(--soft);background:rgba(255,255,255,.42);white-space:nowrap}
 .account-badge.on{color:var(--moss);border-color:rgba(44,63,112,.26);background:rgba(44,63,112,.06)}
 .account-badge.primary{color:var(--pink-deep);border-color:var(--line-gold);background:rgba(251,223,232,.5)}
+.account-badge.qr{color:var(--pink-deep);border-color:rgba(215,92,134,.34);background:rgba(251,223,232,.58)}
 .account-actions{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin-left:auto}
 .account-actions .btn-sm{font-size:.7rem}
 .account-note{width:100%;font-size:.68rem;color:rgba(95,102,128,.78);margin-top:-.15rem}
@@ -343,6 +348,52 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .form-divider{border:0;border-top:1px solid var(--line);margin:.2rem 0}
 .modal-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.35rem;flex-wrap:wrap}
 body:has(dialog[open]){overflow:hidden}
+
+/* metode akun & QR login */
+.pass-fields{display:grid;gap:.75rem}
+.pass-fields[hidden]{display:none}
+.method-switch{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.method-opt{
+  display:flex;flex-direction:column;gap:.18rem;padding:.65rem .75rem;border:1px solid var(--line);border-radius:12px;
+  background:rgba(255,251,243,.56);color:var(--soft);cursor:pointer;text-align:left;transition:all .2s
+}
+.method-opt b{font:500 .78rem var(--font-ui);color:var(--ink)}
+.method-opt small{font-size:.66rem;line-height:1.35;color:var(--soft)}
+.method-opt.on{border-color:rgba(215,92,134,.55);background:rgba(251,223,232,.46);box-shadow:0 0 0 3px rgba(239,126,164,.1)}
+.method-opt.on b{color:var(--pink-deep)}
+
+.qr-box{display:grid;justify-items:center;gap:.8rem;margin-top:1rem;text-align:center}
+.qr-frame{
+  padding:.85rem;border:1px solid var(--line-gold);border-radius:20px;background:#fffaf1;
+  box-shadow:0 16px 38px rgba(23,35,74,.12),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.qr-img{display:block;width:min(240px,64vw);height:auto;border-radius:10px}
+.qr-meta{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap}
+.qr-timer{font-variant-numeric:tabular-nums}
+.qr-note{font-size:.76rem;line-height:1.6;color:var(--soft);max-width:25rem}
+.qr-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;width:100%}
+.qr-actions .btn{flex:1 1 auto}
+
+.qr-scanner-wrap{display:grid;gap:.8rem;margin-top:1rem}
+.qr-video-box{
+  position:relative;width:100%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;
+  background:#0e1527;border:1px solid var(--line-gold);display:grid;place-items:center
+}
+.qr-video{width:100%;height:100%;object-fit:cover;display:block}
+.qr-guide{
+  position:absolute;width:min(58%,210px);aspect-ratio:1/1;border-radius:18px;
+  border:2px solid rgba(255,250,241,.85);box-shadow:0 0 0 999px rgba(14,21,39,.38);pointer-events:none
+}
+.qr-guide::after{
+  content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,var(--pink),transparent);animation:qrScan 2s ease-in-out infinite
+}
+@keyframes qrScan{0%,100%{transform:translateY(-56px);opacity:.45}50%{transform:translateY(56px);opacity:1}}
+.qr-video-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:1.2rem;text-align:center;color:rgba(255,250,241,.82);font-size:.82rem}
+.qr-scanner-tools{display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center}
+.qr-file-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.qr-manual-form{display:flex;gap:.45rem;align-items:stretch}
+.qr-manual-form input{flex:1;font-size:.82rem;padding:.58rem .85rem}
 
 /* toast */
 .toast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,12px);background:rgba(11,22,51,.96);color:#fbf5e9;border:1px solid rgba(246,174,196,.36);padding:.55rem 1.2rem;border-radius:99px;font:400 .82rem/1.5 var(--font-ui);opacity:0;transition:opacity .3s,transform .35s var(--ease-out);z-index:100;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 12px 34px rgba(23,35,74,.28)}

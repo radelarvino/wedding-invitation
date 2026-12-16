@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=4">
+<link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -36,6 +36,10 @@
 <symbol id="i-gift" viewBox="0 0 24 24"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></symbol>
 <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h7M17 17h4"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></symbol>
 </defs></svg>
 
 <div class="admin-bg" aria-hidden="true"><span class="orb a"></span><span class="orb b"></span><span class="grain"></span></div>
@@ -63,7 +67,7 @@
       <span class="gate-icon"><svg class="ic"><use href="#i-lock"/></svg></span>
       <p class="eyebrow">Area Panitia</p>
       <h1>Dashboard Tamu</h1>
-      <p class="gate-copy">Masuk untuk mengelola daftar tamu, tautan undangan, konfirmasi RSVP, dan ucapan.</p>
+      <p class="gate-copy">Masuk untuk mengelola daftar tamu, tautan undangan, konfirmasi RSVP, dan ucapan. Moderator dapat masuk langsung dengan memindai QR dari admin.</p>
       <form id="gateForm" class="login-form">
         <div class="field">
           <label for="loginUser">Username</label>
@@ -76,6 +80,12 @@
         <button class="btn" type="submit" id="gateBtn">Masuk dashboard</button>
         <p class="form-msg" id="gateMsg" role="status"></p>
       </form>
+      <div class="gate-divider" aria-hidden="true"><span>atau masuk sebagai moderator</span></div>
+      <div class="gate-qr">
+        <button id="scanQrLoginBtn" class="btn btn-ghost gate-qr-btn" type="button">
+          <svg class="ic"><use href="#i-qr"/></svg> Scan QR dari Admin
+        </button>
+      </div>
       <div class="gate-actions">
         <a id="requestModBtn" class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener">
           <svg class="ic"><use href="#i-wa"/></svg> Ajukan akun moderator
@@ -166,7 +176,7 @@
           <div><p class="eyebrow">Hak akses</p><h2>Akun moderator</h2></div>
           <button class="btn btn-sm" type="button" id="addAccountBtn"><svg class="ic"><use href="#i-user-plus"/></svg> Buat akun</button>
         </div>
-        <p class="panel-copy">Moderator dapat melihat daftar tamu, menyalin tautan undangan, dan memantau ucapan. Hanya administrator yang dapat menambah tamu serta membuat, mereset, atau menonaktifkan akun moderator.</p>
+        <p class="panel-copy">Moderator dapat masuk menggunakan Scan QR sekali pakai dari admin maupun username &amp; password, untuk memantau daftar tamu, menyalin tautan undangan, dan membaca ucapan. Hanya administrator yang dapat menambah tamu serta mengelola akun moderator.</p>
         <p class="list-count" id="accountCount"></p>
         <div class="account-list" id="accountList"></div>
       </div>
@@ -180,6 +190,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=3"></script>
-<script src="admin.js?v=4"></script>
+<script src="/vendor/jsqr.js" defer></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>
