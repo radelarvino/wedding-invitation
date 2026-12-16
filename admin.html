@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -63,7 +63,7 @@
       <span class="gate-icon"><svg class="ic"><use href="#i-lock"/></svg></span>
       <p class="eyebrow">Area Panitia</p>
       <h1>Dashboard Tamu</h1>
-      <p class="gate-copy">Masuk untuk mengelola tamu, memantau konfirmasi, dan mencatat kehadiran di hari acara.</p>
+      <p class="gate-copy">Masuk untuk mengelola daftar tamu, tautan undangan, konfirmasi RSVP, dan ucapan.</p>
       <form id="gateForm" class="login-form">
         <div class="field">
           <label for="loginUser">Username</label>
@@ -97,7 +97,7 @@
       <div>
         <p class="eyebrow">Undangan Pernikahan</p>
         <h1>Selamat datang, <span id="welcomeName">panitia</span></h1>
-        <p class="page-sub" id="pageSub">Pantau tamu, konfirmasi, dan kehadiran dari satu tempat.</p>
+        <p class="page-sub" id="pageSub">Pantau daftar tamu, tautan undangan, konfirmasi RSVP, dan ucapan dari satu tempat.</p>
       </div>
       <div class="page-actions">
         <button class="btn btn-ghost" type="button" id="refreshBtn"><svg class="ic"><use href="#i-refresh"/></svg> Muat ulang</button>
@@ -108,15 +108,14 @@
     <div class="stats" id="stats" aria-live="polite"></div>
 
     <div class="progress-card">
-      <div class="progress-top"><span>Kehadiran terdaftar</span><b id="progressLabel">0%</b></div>
+      <div class="progress-top"><span>Konfirmasi RSVP masuk</span><b id="progressLabel">0%</b></div>
       <div class="progress-track"><i id="progressFill"></i></div>
-      <p id="progressNote">0 dari 0 orang diperkirakan hadir.</p>
+      <p id="progressNote">0 dari 0 tamu sudah mengisi konfirmasi.</p>
     </div>
 
     <nav class="tabs" aria-label="Bagian dashboard">
       <button class="tab on" type="button" data-tab="overview"><svg class="ic"><use href="#i-heart"/></svg> Ringkasan</button>
       <button class="tab" type="button" data-tab="guests"><svg class="ic"><use href="#i-users"/></svg> Daftar tamu</button>
-      <button class="tab" type="button" data-tab="attendance"><svg class="ic"><use href="#i-user-check"/></svg> Kehadiran</button>
       <button class="tab" type="button" data-tab="wishes"><svg class="ic"><use href="#i-message"/></svg> Ucapan</button>
       <button class="tab" type="button" data-tab="accounts" data-admin-only><svg class="ic"><use href="#i-shield"/></svg> Akun</button>
     </nav>
@@ -124,15 +123,15 @@
     <section class="panel on" id="panel-overview">
       <div class="overview-grid">
         <div class="panel-card">
-          <div class="panel-head"><div><p class="eyebrow">Live</p><h2>Check-in terbaru</h2></div><button class="text-btn" type="button" data-goto="attendance">Lihat semua <svg class="ic"><use href="#i-arrow"/></svg></button></div>
-          <div id="recentAttendance" class="timeline"></div>
+          <div class="panel-head"><div><p class="eyebrow">Terbaru</p><h2>Ucapan &amp; RSVP terbaru</h2></div><button class="text-btn" type="button" data-goto="wishes">Lihat semua <svg class="ic"><use href="#i-arrow"/></svg></button></div>
+          <div id="recentActivity" class="timeline"></div>
         </div>
         <div class="panel-card">
           <div class="panel-head"><div><p class="eyebrow">Konfirmasi</p><h2>Status tamu</h2></div></div>
           <div class="status-summary" id="statusSummary"></div>
           <div class="quick-note">
-            <svg class="ic"><use href="#i-calendar"/></svg>
-            <div><b>Tips hari acara</b><p>Gunakan tab Daftar tamu, cari nama, lalu tekan tombol Hadir. Data langsung tersimpan ke Spreadsheet.</p></div>
+            <svg class="ic"><use href="#i-link"/></svg>
+            <div><b>Link prioritas &amp; umum</b><p>Gunakan tab Daftar tamu untuk menyalin link undangan atau langsung mengirimkannya lewat WhatsApp ke masing-masing tamu.</p></div>
           </div>
         </div>
       </div>
@@ -148,23 +147,13 @@
           <button class="chip on" type="button" data-filter="all">Semua</button>
           <button class="chip" type="button" data-filter="priority">Prioritas</button>
           <button class="chip" type="button" data-filter="general">Umum</button>
-          <button class="chip" type="button" data-filter="checked">Sudah hadir</button>
-          <button class="chip" type="button" data-filter="pending">Belum hadir</button>
+          <button class="chip" type="button" data-filter="confirmed">Hadir</button>
+          <button class="chip" type="button" data-filter="declined">Berhalangan</button>
+          <button class="chip" type="button" data-filter="unconfirmed">Belum konfirmasi</button>
         </div>
       </div>
       <p class="list-count" id="guestCount"></p>
       <div class="guest-grid" id="guestList"></div>
-    </section>
-
-    <section class="panel" id="panel-attendance">
-      <div class="toolbar toolbar-simple">
-        <div class="search-box">
-          <svg class="ic"><use href="#i-search"/></svg>
-          <input id="attendanceSearch" type="search" placeholder="Cari nama yang sudah hadir…" autocomplete="off">
-        </div>
-        <button class="btn btn-ghost" type="button" id="walkinBtn"><svg class="ic"><use href="#i-plus"/></svg> Check-in tamu baru</button>
-      </div>
-      <div class="log-list" id="attendanceList"></div>
     </section>
 
     <section class="panel" id="panel-wishes">
@@ -177,7 +166,7 @@
           <div><p class="eyebrow">Hak akses</p><h2>Akun moderator</h2></div>
           <button class="btn btn-sm" type="button" id="addAccountBtn"><svg class="ic"><use href="#i-user-plus"/></svg> Buat akun</button>
         </div>
-        <p class="panel-copy">Moderator dapat melihat tamu, memantau ucapan, dan mencatat kehadiran. Hanya administrator yang dapat menambah tamu serta membuat, mereset, atau menonaktifkan akun moderator.</p>
+        <p class="panel-copy">Moderator dapat melihat daftar tamu, menyalin tautan undangan, dan memantau ucapan. Hanya administrator yang dapat menambah tamu serta membuat, mereset, atau menonaktifkan akun moderator.</p>
         <p class="list-count" id="accountCount"></p>
         <div class="account-list" id="accountList"></div>
       </div>
@@ -191,6 +180,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=3"></script>
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>

@@ -15,14 +15,12 @@ const state = {
   name: "",
   role: "",
   guests: [],
-  attendance: [],
   wishes: [],
   accounts: [],
   stats: {},
   demo: false,
   filter: "all",
-  q: "",
-  attendanceQ: ""
+  q: ""
 };
 const isAdmin = () => state.role === "admin";
 const isAuthError = err => /sesi|token|silakan masuk|login/i.test((err && err.message) || "");
@@ -33,21 +31,15 @@ const demoLink = (k, n) => {
   return k ? base + "?k=" + encodeURIComponent(k) : base + "?to=" + encodeURIComponent(n);
 };
 const demoGuests = [
-  { row: 2, nama: "Budi Santoso", max: 3, kode: "DEMO123", tipe: "Prioritas", wa: "6281234567890", konfirmasi: "Hadir", jumlahKonfirmasi: 3, checkin: "Hadir", waktuCheckin: "2026-12-13T08:42:00+07:00", jumlahHadir: 3, catatan: "" },
-  { row: 3, nama: "Keluarga Hartono", max: 4, kode: "HRT889", tipe: "Prioritas", wa: "6281298765432", konfirmasi: "Hadir", jumlahKonfirmasi: 4, checkin: "Belum", waktuCheckin: "", jumlahHadir: 0, catatan: "" },
-  { row: 4, nama: "Siti Aminah", max: 2, kode: "STA220", tipe: "Prioritas", wa: "", konfirmasi: "Tidak dapat hadir", jumlahKonfirmasi: 0, checkin: "Belum", waktuCheckin: "", jumlahHadir: 0, catatan: "" },
-  { row: 5, nama: "Rizky Pratama", max: 2, kode: "RZK551", tipe: "Prioritas", wa: "6281355566677", konfirmasi: "Hadir", jumlahKonfirmasi: 2, checkin: "Hadir", waktuCheckin: "2026-12-13T09:15:00+07:00", jumlahHadir: 2, catatan: "" },
-  { row: 6, nama: "Nadia Safitri", max: 1, kode: "NAD771", tipe: "Prioritas", wa: "6281199911122", konfirmasi: "Belum", jumlahKonfirmasi: 0, checkin: "Belum", waktuCheckin: "", jumlahHadir: 0, catatan: "" },
-  { row: 7, nama: "Keluarga Wijaya", max: 4, kode: "WJY332", tipe: "Prioritas", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, checkin: "Belum", waktuCheckin: "", jumlahHadir: 0, catatan: "" },
-  { row: 8, nama: "Alya Putri", max: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, checkin: "Belum", waktuCheckin: "", jumlahHadir: 0, catatan: "" },
-  { row: 9, nama: "Fajar Nugroho", max: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Hadir", jumlahKonfirmasi: 1, checkin: "Hadir", waktuCheckin: "2026-12-13T10:02:00+07:00", jumlahHadir: 1, catatan: "" }
+  { row: 2, nama: "Budi Santoso", max: 3, kode: "DEMO123", tipe: "Prioritas", wa: "6281234567890", konfirmasi: "Hadir", jumlahKonfirmasi: 3, catatan: "" },
+  { row: 3, nama: "Keluarga Hartono", max: 4, kode: "HRT889", tipe: "Prioritas", wa: "6281298765432", konfirmasi: "Hadir", jumlahKonfirmasi: 4, catatan: "" },
+  { row: 4, nama: "Siti Aminah", max: 2, kode: "STA220", tipe: "Prioritas", wa: "", konfirmasi: "Tidak dapat hadir", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 5, nama: "Rizky Pratama", max: 2, kode: "RZK551", tipe: "Prioritas", wa: "6281355566677", konfirmasi: "Hadir", jumlahKonfirmasi: 2, catatan: "" },
+  { row: 6, nama: "Nadia Safitri", max: 1, kode: "NAD771", tipe: "Prioritas", wa: "6281199911122", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 7, nama: "Keluarga Wijaya", max: 4, kode: "WJY332", tipe: "Prioritas", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 8, nama: "Alya Putri", max: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 9, nama: "Fajar Nugroho", max: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Hadir", jumlahKonfirmasi: 1, catatan: "" }
 ].map(g => ({ ...g, link: demoLink(g.kode, g.nama) }));
-
-const demoAttendance = [
-  { waktu: "2026-12-13T10:02:00+07:00", nama: "Fajar Nugroho", kode: "", jumlah: 1, tipe: "Umum", catatan: "" },
-  { waktu: "2026-12-13T09:15:00+07:00", nama: "Rizky Pratama", kode: "RZK551", jumlah: 2, tipe: "Prioritas", catatan: "" },
-  { waktu: "2026-12-13T08:42:00+07:00", nama: "Budi Santoso", kode: "DEMO123", jumlah: 3, tipe: "Prioritas", catatan: "" }
-];
 const demoWishes = [
   { nama: "Fajar Nugroho", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair.", waktu: "2026-12-01T20:10:00+07:00" },
   { nama: "Keluarga Hartono", hadir: "Hadir", ucapan: "Selamat menempuh hidup baru. Semoga sakinah, mawaddah, warahmah.", waktu: "2026-11-30T13:22:00+07:00" },
@@ -95,7 +87,6 @@ function waHref(g) {
 }
 function deriveStats() {
   const g = state.guests;
-  const att = state.attendance;
   const confirmed = g.filter(x => x.konfirmasi === "Hadir");
   const no = g.filter(x => x.konfirmasi === "Tidak dapat hadir");
   return {
@@ -105,8 +96,6 @@ function deriveStats() {
     konfirmasiHadir: confirmed.length,
     konfirmasiOrang: confirmed.reduce((a, x) => a + (+x.jumlahKonfirmasi || +x.max || 1), 0),
     konfirmasiTidak: no.length,
-    checkin: att.length,
-    totalHadir: att.reduce((a, x) => a + (+x.jumlah || 1), 0),
     ucapan: state.wishes.length
   };
 }
@@ -154,15 +143,14 @@ async function loadAll(silent) {
   if (!silent) setBusy(true);
   try {
     const requests = [
-      apiGet("stats"), apiGet("guests"), apiGet("attendance"), apiGet("wishes")
+      apiGet("stats"), apiGet("guests"), apiGet("wishes")
     ];
     if (isAdmin()) requests.push(apiGet("accounts"));
-    const [stats, guests, attendance, wishes, accounts] = await Promise.all(requests);
-    state.stats = stats || deriveStats();
+    const [stats, guests, wishes, accounts] = await Promise.all(requests);
     state.guests = guests || [];
-    state.attendance = attendance || [];
     state.wishes = wishes || [];
     state.accounts = accounts || [];
+    state.stats = stats || deriveStats();
     renderAll();
   } catch (err) {
     toast(err.message || "Gagal memuat data.");
@@ -203,8 +191,8 @@ function applyRoleUI() {
   $("#userAvatar").textContent = (state.name || (admin ? "A" : "M")).charAt(0).toUpperCase();
   $("#welcomeName").textContent = state.name || (admin ? "Admin" : "Moderator");
   $("#pageSub").textContent = admin
-    ? "Pantau tamu, konfirmasi, kehadiran, dan kelola akses panitia dari satu tempat."
-    : "Pantau tamu, konfirmasi, dan catat kehadiran. Hubungi administrator untuk perubahan data tamu.";
+    ? "Pantau tamu, tautan undangan, konfirmasi RSVP, dan kelola akses panitia dari satu tempat."
+    : "Pantau daftar tamu, tautan undangan, konfirmasi RSVP, dan ucapan. Hubungi administrator untuk perubahan data tamu.";
   $$("[data-admin-only]").forEach(el => { el.hidden = !admin; });
   $$(".tab").forEach(t => { if (t.dataset.tab === "accounts") t.hidden = !admin; });
   if (!admin && $("#panel-accounts").classList.contains("on")) openTab("overview");
@@ -292,7 +280,6 @@ function enterDemo(role) {
   state.name = role === "admin" ? "Admin Demo" : "Moderator Demo";
   state.role = role === "admin" ? "admin" : "moderator";
   state.guests = demoGuests.map(g => ({ ...g }));
-  state.attendance = demoAttendance.map(a => ({ ...a }));
   state.wishes = demoWishes.map(w => ({ ...w }));
   state.accounts = role === "admin" ? demoAccounts.map(a => ({ ...a })) : [];
   state.stats = deriveStats();
@@ -307,17 +294,17 @@ function renderAll() {
   renderStatusSummary();
   renderRecent();
   renderGuests();
-  renderAttendance();
   renderWishes();
   if (isAdmin()) renderAccounts();
 }
 
 function renderStats() {
   const s = state.stats;
+  const belum = Math.max(0, state.guests.length - (+s.konfirmasiHadir || 0) - (+s.konfirmasiTidak || 0));
   const cards = [
-    { icon: "users", label: "Tamu terdaftar", value: fmtNum(s.terdaftar), sub: `${fmtNum(s.prioritas)} prioritas · ${fmtNum(s.terdaftar - s.prioritas)} umum` },
+    { icon: "users", label: "Tamu terdaftar", value: fmtNum(s.terdaftar), sub: `${fmtNum(s.prioritas)} prioritas · ${fmtNum(Math.max(0, (+s.terdaftar || 0) - (+s.prioritas || 0)))} umum` },
     { icon: "heart", label: "Konfirmasi hadir", value: fmtNum(s.konfirmasiHadir), sub: `${fmtNum(s.konfirmasiOrang)} orang diperkirakan hadir` },
-    { icon: "user-check", label: "Sudah check-in", value: fmtNum(s.checkin), sub: `${fmtNum(s.totalHadir)} orang tercatat hadir` },
+    { icon: "clock", label: "Belum konfirmasi", value: fmtNum(belum), sub: `dari ${fmtNum(s.kapasitas)} kapasitas total` },
     { icon: "message", label: "Ucapan masuk", value: fmtNum(s.ucapan), sub: `${fmtNum(s.konfirmasiTidak)} tamu berhalangan` }
   ];
   $("#stats").innerHTML = cards.map((c, i) => `<article class="stat-card" style="--i:${i}">
@@ -329,11 +316,12 @@ function renderStats() {
 }
 function renderProgress() {
   const s = state.stats;
-  const capacity = Math.max(1, +s.kapasitas || 0);
-  const pct = Math.min(100, Math.round((+s.totalHadir || 0) / capacity * 100));
+  const totalGuests = Math.max(1, state.guests.length || +s.terdaftar || 0);
+  const responded = (+s.konfirmasiHadir || 0) + (+s.konfirmasiTidak || 0);
+  const pct = state.guests.length || s.terdaftar ? Math.min(100, Math.round(responded / totalGuests * 100)) : 0;
   $("#progressFill").style.width = pct + "%";
   $("#progressLabel").textContent = pct + "%";
-  $("#progressNote").textContent = `${fmtNum(s.totalHadir)} dari ${fmtNum(s.kapasitas)} kapasitas orang sudah tercatat hadir. ${fmtNum(s.checkin)} buku tamu terisi.`;
+  $("#progressNote").textContent = `${fmtNum(responded)} dari ${fmtNum(state.guests.length || s.terdaftar)} tamu sudah mengisi konfirmasi. ${fmtNum(s.konfirmasiOrang)} orang diperkirakan hadir.`;
 }
 function renderStatusSummary() {
   const total = Math.max(1, state.guests.length);
@@ -351,12 +339,12 @@ function renderStatusSummary() {
   </div>`).join("");
 }
 function renderRecent() {
-  const list = state.attendance.slice(0, 5);
-  $("#recentAttendance").innerHTML = list.length ? list.map(a => `<div class="tl-row">
+  const list = state.wishes.slice(0, 5);
+  $("#recentActivity").innerHTML = list.length ? list.map(w => `<div class="tl-row">
     <span class="tl-dot"></span>
-    <div class="tl-main"><b>${esc(a.nama)}</b><small>${fmtTime(a.waktu)} · ${esc(a.tipe || "Tamu")}</small></div>
-    <span class="count-badge">${fmtNum(a.jumlah)} orang</span>
-  </div>`).join("") : `<div class="empty"><span>${ic("user-check")}</span><p>Belum ada check-in. Kehadiran yang dicatat akan muncul di sini.</p></div>`;
+    <div class="tl-main"><b>${esc(w.nama)}</b><small>${fmtTime(w.waktu)} · ${esc(w.ucapan || "Mengirim ucapan")}</small></div>
+    <span class="count-badge">${esc(w.hadir || "Ucapan")}</span>
+  </div>`).join("") : `<div class="empty"><span>${ic("message")}</span><p>Belum ada ucapan atau konfirmasi RSVP yang masuk.</p></div>`;
 }
 function renderGuests() {
   const q = state.q.toLowerCase();
@@ -364,8 +352,9 @@ function renderGuests() {
     const f = state.filter;
     if (f === "priority" && String(g.tipe).toLowerCase() === "umum") return false;
     if (f === "general" && String(g.tipe).toLowerCase() !== "umum") return false;
-    if (f === "checked" && g.checkin !== "Hadir") return false;
-    if (f === "pending" && g.checkin === "Hadir") return false;
+    if (f === "confirmed" && g.konfirmasi !== "Hadir") return false;
+    if (f === "declined" && g.konfirmasi !== "Tidak dapat hadir") return false;
+    if (f === "unconfirmed" && (g.konfirmasi === "Hadir" || g.konfirmasi === "Tidak dapat hadir")) return false;
     if (!q) return true;
     return [g.nama, g.kode, g.wa].some(v => String(v || "").toLowerCase().includes(q));
   });
@@ -375,45 +364,28 @@ function renderGuests() {
     return;
   }
   $("#guestList").innerHTML = list.map(g => {
-    const checked = g.checkin === "Hadir";
     const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
     const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
-    const countLabel = checked ? "Hadir" : "Jumlah";
-    const countValue = checked ? (g.jumlahHadir ? fmtNum(g.jumlahHadir) + " orang" : "—") : (g.jumlahKonfirmasi ? fmtNum(g.jumlahKonfirmasi) + " orang" : "—");
-    return `<article class="guest-card${checked ? " is-checked" : ""}" data-row="${g.row}">
+    const countValue = g.jumlahKonfirmasi ? fmtNum(g.jumlahKonfirmasi) + " orang" : "—";
+    return `<article class="guest-card" data-row="${g.row}">
       <div class="guest-top">
         <span class="guest-avatar">${esc((g.nama || "?").charAt(0).toUpperCase())}</span>
         <div class="guest-id">
           <b>${esc(g.nama)}</b>
           <small>${esc(g.tipe || "Prioritas")} · maks. ${fmtNum(g.max)} orang${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}</small>
         </div>
-        <span class="pill ${checked ? "ok" : "wait"}">${checked ? "Sudah hadir" : "Belum hadir"}</span>
+        <span class="pill ${confirmClass}">${confirmLabel}</span>
       </div>
       <div class="guest-meta">
-        <div><small>Konfirmasi</small><span class="pill ${confirmClass}">${confirmLabel}</span></div>
-        <div><small>${countLabel}</small><span>${countValue}</span></div>
-        <div><small>Check-in</small><span>${g.waktuCheckin ? fmtTime(g.waktuCheckin) : "—"}</span></div>
+        <div><small>Tipe</small><span>${esc(g.tipe || "Prioritas")}</span></div>
+        <div><small>Konfirmasi tamu</small><span>${countValue}</span></div>
       </div>
       <div class="guest-actions">
-        <button class="btn btn-sm${checked ? " btn-ghost" : ""}" type="button" data-check="${g.row}">${ic("check")} ${checked ? "Ubah hadir" : "Tandai hadir"}</button>
-        <button class="icon-btn" type="button" data-copy="${g.row}" aria-label="Salin link undangan" title="Salin link">${ic("copy")}</button>
-        <a class="icon-btn" href="${esc(waHref(g))}" target="_blank" rel="noopener" aria-label="Kirim WhatsApp" title="Kirim WhatsApp">${ic("wa")}</a>
+        <button class="btn btn-sm" type="button" data-copy="${g.row}">${ic("copy")} Salin link</button>
+        <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
       </div>
     </article>`;
   }).join("");
-}
-function renderAttendance() {
-  const q = state.attendanceQ.toLowerCase();
-  const list = state.attendance.filter(a => !q || [a.nama, a.kode, a.tipe].some(v => String(v || "").toLowerCase().includes(q)));
-  if (!list.length) {
-    $("#attendanceList").innerHTML = `<div class="empty wide"><span>${ic("clock")}</span><p>${state.attendance.length ? "Tidak ada data yang cocok." : "Belum ada tamu yang check-in."}</p></div>`;
-    return;
-  }
-  $("#attendanceList").innerHTML = list.map(a => `<div class="log-row">
-    <span class="log-icon">${ic("user-check")}</span>
-    <div class="log-main"><b>${esc(a.nama)}</b><small>${fmtTime(a.waktu)}${a.kode ? " · " + esc(a.kode) : ""}${a.catatan ? " · " + esc(a.catatan) : ""}</small></div>
-    <div class="log-side"><span class="pill ok">${fmtNum(a.jumlah)} orang</span><small>${esc(a.tipe || "Tamu")}</small></div>
-  </div>`).join("");
 }
 function renderWishes() {
   if (!state.wishes.length) {
@@ -466,12 +438,6 @@ function findGuestByRow(row) {
 }
 
 $("#guestList").addEventListener("click", async e => {
-  const check = e.target.closest("[data-check]");
-  if (check) {
-    const g = findGuestByRow(check.dataset.check);
-    if (g) openCheckin(g);
-    return;
-  }
   const copy = e.target.closest("[data-copy]");
   if (copy) {
     const g = findGuestByRow(copy.dataset.copy);
@@ -483,7 +449,6 @@ $("#guestList").addEventListener("click", async e => {
 });
 
 $("#guestSearch").addEventListener("input", e => { state.q = e.target.value; renderGuests(); });
-$("#attendanceSearch").addEventListener("input", e => { state.attendanceQ = e.target.value; renderAttendance(); });
 $("#guestFilters").addEventListener("click", e => {
   const chip = e.target.closest("[data-filter]");
   if (!chip) return;
@@ -544,7 +509,7 @@ function openAccountForm(account) {
     <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
     <p class="eyebrow">Hak akses</p>
     <h2>${reset ? "Reset password" : "Buat akun moderator"}</h2>
-    <p class="modal-sub">${reset ? "Buat password baru untuk akun moderator ini." : "Akun moderator dapat melihat data tamu dan mencatat kehadiran, tetapi tidak dapat menambah tamu atau mengelola akun."}</p>
+    <p class="modal-sub">${reset ? "Buat password baru untuk akun moderator ini." : "Akun moderator dapat melihat data tamu dan memantau ucapan, tetapi tidak dapat menambah tamu atau mengelola akun."}</p>
     <form id="accountForm" class="modal-form">
       ${reset ? `<div class="modal-info"><span>Akun: <b>@${esc(account.username)}</b></span><span>Nama: <b>${esc(account.nama)}</b></span></div>` : `
         <div class="field"><label for="acName">Nama moderator</label><input id="acName" name="nama" maxlength="60" placeholder="cth. Sari Kusuma" required></div>
@@ -650,73 +615,6 @@ $("#accountList").addEventListener("click", e => {
 });
 $("#addAccountBtn").onclick = () => openAccountForm(null);
 
-function openCheckin(g) {
-  const isEdit = !!g && g.checkin === "Hadir";
-  $("#modalCard").innerHTML = `
-    <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
-    <p class="eyebrow">${isEdit ? "Perbarui kehadiran" : "Check-in tamu"}</p>
-    <h2>${g ? esc(g.nama) : "Tamu baru"}</h2>
-    <p class="modal-sub">${g ? `${esc(g.tipe)} · kapasitas ${fmtNum(g.max)} orang` : "Catat tamu yang datang tanpa berada di daftar prioritas."}</p>
-    <form id="checkinForm" class="modal-form">
-      ${g ? "" : `<hr class="form-divider">
-      <div class="field"><label for="ciName">Nama tamu</label><input id="ciName" name="nama" required maxlength="60" placeholder="Nama lengkap"></div>`}
-      <div class="row">
-        <div class="field"><label for="ciCount">Jumlah orang</label><input id="ciCount" name="jumlah" type="number" min="1" max="30" value="${g ? Math.max(1, isEdit ? (g.jumlahHadir || 1) : (g.jumlahKonfirmasi || g.max || 1)) : 1}" required></div>
-        <div class="field"><label for="ciNote">Catatan</label><input id="ciNote" name="catatan" maxlength="60" placeholder="Opsional" value="${g ? esc(g.catatan || "") : ""}"></div>
-      </div>
-      ${g ? `<div class="modal-info"><span>Konfirmasi: <b>${esc(g.konfirmasi || "Belum")}</b></span><span>Kode: <b>${esc(g.kode || "—")}</b></span></div>` : ""}
-      <button class="btn" type="submit" id="ciSubmit">${ic("check")} ${isEdit ? "Simpan perubahan" : "Simpan kehadiran"}</button>
-      <p class="form-msg" id="ciMsg" role="status"></p>
-    </form>`;
-  modal.showModal();
-  const input = $("#ciName");
-  if (input) input.focus(); else $("#ciCount").focus();
-
-  $("#checkinForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const btn = $("#ciSubmit");
-    const jumlah = Math.max(1, Math.min(30, +form.jumlah.value || 1));
-    const nama = g ? g.nama : (form.nama ? form.nama.value.trim() : "");
-    if (!nama) return;
-    btn.disabled = true;
-    btn.innerHTML = "Menyimpan…";
-    try {
-      if (state.demo) {
-        demoCheckin(g, nama, jumlah, form.catatan.value.trim());
-        state.stats = deriveStats();
-        renderAll();
-        closeModal();
-        toast(`${nama} berhasil dicatat hadir.`);
-      } else {
-        await apiPost({ action: "checkin", kode: g ? g.kode : "", nama, jumlah, catatan: form.catatan.value.trim() });
-        closeModal();
-        toast(`${nama} berhasil dicatat hadir.`);
-        await loadAll();
-      }
-    } catch (err) {
-      $("#ciMsg").textContent = err.message || "Gagal menyimpan. Coba lagi.";
-      btn.disabled = false;
-      btn.innerHTML = `${ic("check")} ${isEdit ? "Simpan perubahan" : "Simpan kehadiran"}`;
-      if (isAuthError(err)) logout(true);
-    }
-  });
-}
-
-function demoCheckin(g, nama, jumlah, catatan) {
-  if (g) {
-    g.checkin = "Hadir";
-    g.waktuCheckin = new Date().toISOString();
-    g.jumlahHadir = jumlah;
-    if (catatan) g.catatan = catatan;
-  }
-  const key = g ? (g.kode || g.nama) : nama;
-  const found = state.attendance.find(a => (a.kode || a.nama) === key);
-  const rec = { waktu: new Date().toISOString(), nama, kode: g ? g.kode : "", jumlah, tipe: g ? g.tipe : "Tamu tambahan", catatan };
-  if (found) Object.assign(found, rec);
-  else state.attendance.unshift(rec);
-}
-
 function openAddGuest() {
   if (!isAdmin()) { toast("Hanya administrator yang dapat menambah tamu."); return; }
   $("#modalCard").innerHTML = `
@@ -757,7 +655,7 @@ function openAddGuest() {
         const kode = data.tipe === "prioritas" ? Math.random().toString(36).slice(2, 8).toUpperCase() : "";
         state.guests.push({
           row, nama: data.nama, max: data.max, kode, tipe: data.tipe === "prioritas" ? "Prioritas" : "Umum",
-          wa: data.wa, konfirmasi: "Belum", jumlahKonfirmasi: 0, checkin: "Belum", waktuCheckin: "", jumlahHadir: 0,
+          wa: data.wa, konfirmasi: "Belum", jumlahKonfirmasi: 0,
           catatan: data.catatan, link: demoLink(kode, data.nama)
         });
         state.stats = deriveStats();
@@ -784,7 +682,6 @@ document.addEventListener("click", e => {
 
 /* ---------- tombol global ---------- */
 $("#addGuestBtn").onclick = openAddGuest;
-$("#walkinBtn").onclick = () => openCheckin(null);
 $("#refreshBtn").onclick = async () => {
   if (state.demo) { state.stats = deriveStats(); renderAll(); toast("Data demo dimuat ulang."); return; }
   await loadAll();
