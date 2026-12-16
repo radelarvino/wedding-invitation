@@ -18472,12 +18472,6 @@ body.guard-on #petals {
   .s-rsvp .wrap:has(#rsvpForm:not([hidden])) .wishes {
     display: block !important;
   }
-
-  .s-rsvp .wrap:has(#rsvpForm:not([hidden])) .rsvp-card {
-    grid-column: 1 !important;
-    max-width: none !important;
-    margin-inline: 0 !important;
-  }
 }
 
 #rsvp.s-rsvp .wishes-count {
@@ -19747,6 +19741,170 @@ body.guard-on #petals {
 #mempelai .ph + h3 {
   margin-top: clamp(0.65rem, 1.7vh, 1rem);
 }
+
+/* =====================================================================
+   RSVP BORDERBOX, PADDING & GRID OPTIMIZATION
+   ===================================================================== */
+#rsvp.s-rsvp .wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 760px);
+  margin-inline: auto;
+  gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+#rsvp.s-rsvp .sec-head {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+#rsvp.s-rsvp .rsvp-card,
+#rsvp.s-rsvp .wrap:has(#rsvpForm:not([hidden])) .rsvp-card {
+  grid-column: auto !important;
+  width: min(100%, 640px) !important;
+  max-width: 640px !important;
+  margin: 0 auto !important;
+  padding: clamp(1.35rem, 3.6vw, 2rem) !important;
+  border-radius: 22px !important;
+  overflow: hidden;
+  box-sizing: border-box !important;
+}
+
+#rsvp.s-rsvp .rsvp-card::after {
+  inset: 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(247, 182, 202, 0.2);
+}
+
+#rsvp.s-rsvp .rsvp-cta,
+#rsvp.s-rsvp .sum {
+  padding-block: 0.25rem;
+}
+
+#rsvp.s-rsvp .rsvp-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0 0.85rem;
+  margin: 0 0 0.1rem;
+  border-bottom: 1px solid rgba(247, 182, 202, 0.22);
+}
+
+#rsvp.s-rsvp .rsvp-form-title {
+  margin: 0;
+  line-height: 1.2;
+}
+
+#rsvp.s-rsvp .rsvp-collapse {
+  min-height: 32px;
+  padding: 0.34rem 0.82rem !important;
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+#rsvp.s-rsvp #rsvpForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem !important;
+  width: 100%;
+}
+
+#rsvp.s-rsvp #rsvpForm .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+}
+
+#rsvp.s-rsvp #rsvpForm .field label {
+  margin: 0;
+  line-height: 1.35;
+}
+
+#rsvp.s-rsvp #rsvpForm .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1rem;
+  align-items: end;
+  width: 100%;
+  margin: 0;
+}
+
+#rsvp.s-rsvp :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  min-height: 46px;
+  padding: 0.72rem 0.95rem !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(247, 182, 202, 0.48);
+  background-color: #fffaf1;
+  color: var(--navy-ink);
+  font-size: 0.92rem !important;
+  line-height: 1.45;
+  box-sizing: border-box;
+}
+
+#rsvp.s-rsvp select {
+  padding-right: 2.4rem !important;
+  cursor: pointer;
+  background-color: #fffaf1;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--navy-deep) 50%),
+    linear-gradient(135deg, var(--navy-deep) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+#rsvp.s-rsvp select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+#rsvp.s-rsvp textarea {
+  min-height: 98px !important;
+  padding-top: 0.78rem !important;
+  padding-bottom: 0.78rem !important;
+  resize: vertical;
+}
+
+#rsvp.s-rsvp #sbtn {
+  margin: 0.35rem auto 0 !important;
+}
+
+#rsvp.s-rsvp .wishes,
+#rsvp.s-rsvp .wishes-wrapper {
+  width: min(100%, 640px) !important;
+  margin-inline: auto !important;
+}
+
+@media (max-width: 599.98px) {
+  #rsvp.s-rsvp .rsvp-card,
+  #rsvp.s-rsvp .wrap:has(#rsvpForm:not([hidden])) .rsvp-card {
+    padding: 1.25rem 1.1rem 1.35rem !important;
+    border-radius: 18px !important;
+  }
+
+  #rsvp.s-rsvp .rsvp-card::after {
+    inset: 6px;
+    border-radius: 12px;
+  }
+
+  #rsvp.s-rsvp #rsvpForm {
+    gap: 0.9rem !important;
+  }
+
+  #rsvp.s-rsvp #rsvpForm .row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.9rem !important;
+    align-items: stretch;
+  }
+}
+
 
 
 
