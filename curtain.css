@@ -105,13 +105,11 @@
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(circle at 50% 50%,
-    color-mix(in srgb, var(--c-cream) 16%, transparent) 0%,
-    color-mix(in srgb, var(--c-pink) 9%, transparent) 38%,
+    color-mix(in srgb, var(--c-cream) 14%, transparent) 0%,
+    color-mix(in srgb, var(--c-pink) 8%, transparent) 38%,
     transparent 72%);
-  mix-blend-mode: screen;
   transform: translate3d(50vw, 44vh, 0);
   transition: opacity 0.6s ease;
-  will-change: transform, opacity;
 }
 
 #curtain.has-pointer .curtain__spotlight { opacity: 0.72; }
@@ -208,7 +206,6 @@
   z-index: 1;
   pointer-events: none;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .curtain__depth i {
@@ -219,18 +216,17 @@
     color-mix(in srgb, var(--c-navy) 66%, var(--pink)) 0%,
     transparent 72%);
   opacity: 0.5;
-  will-change: transform, opacity;
 }
 
 .curtain__depth i:first-child {
   transform: translateZ(-90px) scale(1.1);
-  animation: depthDrift 9s ease-in-out infinite alternate;
+  animation: depthDrift 15s ease-in-out infinite alternate;
 }
 
 .curtain__depth i:last-child {
   transform: translateZ(-40px) scale(0.9);
   opacity: 0.28;
-  animation: depthDrift 11s ease-in-out infinite alternate-reverse;
+  animation: depthDrift 18s ease-in-out infinite alternate-reverse;
 }
 
 @keyframes depthDrift {
@@ -246,8 +242,7 @@
   border-radius: 50%;
   pointer-events: none;
   opacity: 0.4;
-  will-change: opacity;
-  animation: glowBreath 10s ease-in-out infinite alternate;
+  animation: glowBreath 14s ease-in-out infinite alternate;
 }
 
 .curtain__glow--a {
@@ -425,15 +420,18 @@
 .curtain__panel--l {
   left: 0;
   transform-origin: left top;
-  will-change: transform, opacity;
   backface-visibility: hidden;
 }
 
 .curtain__panel--r {
   right: 0;
   transform-origin: right top;
-  will-change: transform, opacity;
   backface-visibility: hidden;
+}
+
+#curtain.is-moving .curtain__panel,
+#curtain.is-moving .curtain__pleats {
+  will-change: transform, opacity;
 }
 
 .curtain__pleats {
@@ -455,9 +453,6 @@
   background-repeat: no-repeat, repeat-x;
   background-size: 200% 100%, 100% 100%;
   transform-style: preserve-3d;
-  /* Satu layer tekstur besar: scaleX saat membuka tidak memicu raster
-     ulang tiap frame. */
-  will-change: transform;
 }
 
 .curtain__panel--l .curtain__pleats {
@@ -643,8 +638,7 @@
 /* Sapuan cahaya diam saat tirai menunggu: satu transform linear, tidak
    menyentuh layout, dan langsung dimatikan saat animasi bukaan berjalan. */
 #curtain.is-idle .curtain__sheen {
-  animation: sheenSweep 9s ease-in-out infinite;
-  will-change: transform, opacity;
+  animation: sheenSweep 13s ease-in-out infinite;
 }
 
 @keyframes sheenSweep {
@@ -1004,60 +998,6 @@ body.love-mode .curtain__love {
   50%      { opacity: 1;   transform: translateZ(78px) scale(1); }
 }
 
-/* ---------- Bunga sakura jatuh (setelah tirai selesai) ---------- */
-.sakura-fall {
-  position: fixed;
-  inset: 0;
-  z-index: 58;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.sakura-petal {
-  position: absolute;
-  top: -10%;
-  width: clamp(13px, 2vw, 22px);
-  aspect-ratio: 1;
-  background: url("assets/img/bunga-satu.webp?v=4") center / contain no-repeat;
-  opacity: 0;
-  transform-origin: 50% 50%;
-  animation: ctSakuraFall linear infinite;
-  /* Pool dibuat saat halaman dimuat; hujan baru berjalan saat welcome masuk. */
-  animation-play-state: paused;
-}
-
-/* will-change hanya saat benar-benar beranimasi (hujan sudah menyala). */
-.sakura-fall.is-on .sakura-petal {
-  animation-play-state: running;
-  will-change: transform, opacity;
-}
-
-/* Tiap kuntum punya satu jalur jatuh sendiri: sedikit melayang ke samping,
-   berputar pelan, lalu keluar di bawah layar. Midpoint membuat geraknya
-   terasa seperti kelopak yang ditahan angin, bukan garis lurus kaku. */
-@keyframes ctSakuraFall {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -2vh, 0) rotate(0deg) scale(var(--sc, 1));
-  }
-  12% {
-    opacity: 0.92;
-  }
-  50% {
-    opacity: 0.88;
-    transform: translate3d(calc(var(--dx, 20px) * 0.55), 54vh, 0)
-      rotate(calc(var(--rot, 300deg) * 0.45)) scale(var(--sc, 1));
-  }
-  82% {
-    opacity: 0.7;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--dx, 30px), 110vh, 0)
-      rotate(var(--rot, 300deg)) scale(var(--sc, 1));
-  }
-}
-
 /* ---------- Keadaan gerak ---------- */
 #curtain.is-leaving {
   opacity: 0;
@@ -1206,13 +1146,18 @@ body.welcome-in #cover.leave .cover-kicker .orn {
 /* Angin pada ranting bingkai: tangkai dan kuntum ikut melentur bersama,
    desain bunganya tidak diubah sama sekali. */
 .floral.run .fl-in {
-  animation-duration: 7.5s;
+  animation-duration: 15s;
 }
 
 .floral.run .fl-in svg,
 .floral.run .fl-in img {
-  animation: bloomSway 6.2s ease-in-out infinite;
+  animation: bloomSway 12s ease-in-out infinite;
   transform-origin: 78% 82%;
+}
+
+.floral:not(.run) .fl-in svg,
+.floral:not(.run) .fl-in img {
+  animation-play-state: paused !important;
 }
 
 @keyframes windMain {
@@ -1278,7 +1223,6 @@ body.curtain-done .ct-pleat {
   .stage-light::after,
   .light-burst,
   .curtain__love *,
-  .sakura-petal,
   .floral.run .fl-in,
   .floral.run .fl-in svg,
   .floral.run .fl-in img {

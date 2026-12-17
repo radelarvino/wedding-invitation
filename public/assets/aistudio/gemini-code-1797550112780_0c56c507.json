@@ -1,0 +1,63 @@
+{
+  "role": "Principal Front-End Motion, UI/UX & Performance Engineer (Google AI Studio / Gemini Coding Specialist)",
+  "objective": "Sempurnakan arsitektur, motion estetis, UI/UX, dan performa (60–120 fps, INP rendah, CLS mendekati 0) pada situs undangan digital dengan koreografi perpindahan halaman buku tanpa membuat halaman baru, animasi nama mempelai di footer per huruf shape-in, perbaikan ukuran border-box Wishes serta interval geser 6 detik, dan seluruh optimasi GPU yang telah dirancang.",
+  "ai_studio_execution_protocol": {
+    "workspace_awareness": [
+      "Audit seluruh file terkait (HTML, CSS, JS) di workspace terlebih dahulu agar seluruh selector, ID, data-attribute, dan state selaras tanpa menimpa logika inti yang sudah berjalan.",
+      "Terapkan perubahan secara modular dan terarah (before/after atau diff) pada bagian spesifik tanpa menulis ulang seluruh codebase secara membabi buta."
+    ],
+    "token_and_diff_efficiency": [
+      "Fokuskan output kode pada blok yang diubah agar ringkas, mudah di-review, dan mudah di-rollback.",
+      "Hindari komentar placeholder kosong serta pastikan tidak ada duplikasi event listener atau konflik state antar observer."
+    ],
+    "stepwise_delivery": [
+      "Susun urutan penerapan dari fondasi performa & bug arsitektur -> optimasi GPU & layout -> koreografi buku & Wishes -> animasi footer & penyempurnaan UI/UX."
+    ]
+  },
+  "visual_and_motion_specifications": {
+    "book_page_transition_without_new_page": {
+      "core_rule": "Jangan membuat halaman/DOM baru saat berpindah halaman; gunakan satu wadah/stage buku yang sama dan atur perpindahan state/konten melalui koreografi terangkat + shape-out / shape-in yang mulus dan realistis.",
+      "forward_page_1_to_page_2": "Saat berpindah dari halaman 1 ke halaman 2: (1) lembar sebelah kanan terangkat ke arah lembar kiri secara halus dan realistis, (2) konten/lapisan halaman 1 melakukan shape-out dari kanan ke kiri, dan (3) halaman 2 melakukan shape-in dari kiri ke kanan setelah lembar terbuka/bergeser dengan lancar.",
+      "backward_page_2_to_page_1": "Saat kembali dari halaman 2 ke halaman 1: lakukan kebalikannya secara simetris dan natural dengan transisi terangkat + shape-out/shape-in yang sama halusnya.",
+      "scroll_50_percent_and_gpu_discipline": "Mulai animasi buku terbuka saat bagian buku memasuki 50% viewport dan tutup kembali saat di-scroll menjauh. Gunakan properti compositor (transform: translate3d / rotateY / scale dan opacity), perspective, transform-style: preserve-3d, dan backface-visibility: hidden; aktifkan will-change hanya saat transisi berlangsung lalu bersihkan setelah selesai agar stabil di 60 dan 120 fps."
+    },
+    "wishes_borderbox_and_6s_interval": {
+      "borderbox_size_fix": "Perbaiki ukuran border-box pada bagian/kartu Wishes agar tidak membesar berlebihan atau melar tidak proporsional: terapkan box-sizing: border-box, batasi max-width / tinggi kartu secara konsisten, dan hindari perubahan dimensi/layout yang memicu pembesaran kotak.",
+      "six_second_slide_interval": "Pastikan animasi bergesernya Wishes berjalan tepat setiap 6 detik sekali (6000ms) menggunakan transisi halus berbasis transform: translate3d() dan opacity, pause saat offscreen atau saat pengguna berinteraksi/hover, dan bersihkan interval dengan aman agar tidak terjadi percepatan atau lompatan ganda."
+    },
+    "footer_couple_name_per_letter_shape_in": {
+      "aesthetic_per_letter_motion": "Ubah animasi nama kedua mempelai di footer menjadi shape-in per huruf yang estetis dan smooth: setiap huruf dibungkus elemen ringan (misalnya span per karakter, menjaga spasi antar kata) dan bertransisi masuk secara berurutan (stagger halus) menggunakan transform (translate3d + scale lembut) dan opacity.",
+      "retrigger_and_cls_safety": "Putar ulang animasi setiap kali halaman di-scroll ke objek nama mempelai di footer (reset saat keluar viewport tanpa unobserve permanen) serta kunci min-height / line-height agar tidak memicu layout shift (CLS)."
+    },
+    "layout_alignment_and_ux_polish": {
+      "wedding_event_and_guest_rules": "Tamu umum: halaman 1 kiri Akad Nikah (tanpa tombol Maps; ikon di atas sejajar padding dengan ikon lokasi), kanan lokasi KUA Tebet; halaman 2 kiri Tasyakuran (tanpa tombol Maps; ikon di atas sejajar padding dengan ikon lokasi), kanan lokasi Roemah Kraton. Turunkan padding Akad Nikah dan Tasyakuran agar proporsional dengan tombol aksi dan sejajar dengan kolom lokasi, tanpa kata 'deskripsi' tambahan. Tamu prioritas (?vip=1 / ?tier=priority): sembunyikan tombol navigasi halaman, tampilkan Tasyakuran di kiri dan lokasi Roemah Kraton di kanan.",
+      "typography_countdown_and_rsvp": "Samakan ukuran font heading judul, besarkan font Our Journey agar setara Wedding Event, samakan ukuran font antara Akad Nikah dan lokasinya, ubah warna ikon di sebelah hari dan tanggal pada wedding event menjadi pink, pusatkan padding countdown tepat di center border-box, ubah label hari/bulan/tahun countdown menjadi putih, serta perbaiki padding center border-box dan transisi tutup formulir RSVP agar smooth.",
+      "flowers_and_nav_pointer": "Hapus bunga kecil yang stuck di welcome page (pertahankan raining flower bersiklus rendah), hapus bunga vertikal pada section RSVP & Wishes, Footer, E-Gift, dan Ayat, serta pastikan nav pointer pada ikon love tidak stuck."
+    }
+  },
+  "architecture_and_performance_optimization": {
+    "fix_architecture_bugs": [
+      "Eliminasi konflik state, race condition, dan duplikasi listener antara observer scroll buku, perpindahan halaman, Wishes timer 6 detik, footer reveal, RSVP, dan navigasi anchor.",
+      "Hindari pembacaan getBoundingClientRect(), offsetTop, atau offsetHeight di dalam loop rAF atau handler event yang memicu layout thrashing."
+    ],
+    "inp_lcp_and_cls_targets": [
+      "Kurangi processing delay dan presentation delay pada interaksi klik/pointer dengan menunda tugas non-kritis (setTimeout(..., 0) / requestIdleCallback) serta menghapus efek berat seperti filter: blur pada <main>, mix-blend-mode pada pseudo-element penuh, dan backdrop-filter berlebih di mobile (<= 767px).",
+      "Terapkan content-visibility: auto beserta contain-intrinsic-size pada section di bawah fold, kunci dimensi elemen dinamis (Wishes, footer, RSVP, media) untuk menekan CLS, dan optimasi aset berat agar LCP cepat."
+    ]
+  },
+  "verification_guide": {
+    "visual_and_motion_check": [
+      "Pastikan perpindahan halaman 1 ⇄ 2 tidak membuat halaman baru, menampilkan lembar kanan terangkat ke kiri, shape-out dari kanan ke kiri, dan shape-in dari kiri ke kanan secara mulus dan realistis.",
+      "Pastikan border-box Wishes berukuran proporsional (tidak membesar berlebih) dan bergeser tepat setiap 6 detik sekali.",
+      "Pastikan nama kedua mempelai di footer melakukan shape-in per huruf secara estetis dan berulang saat di-scroll ke objek."
+    ],
+    "devtools_and_mobile_check": [
+      "Uji pada URL langsung/produksi dalam mode Incognito menggunakan Chrome DevTools (Rendering: Frame Rendering Stats & Paint flashing; Performance: INP, Long Task, dan frame budget <= 16.6ms @ 60fps / <= 8.3ms @ 120fps; Layers: memory & compositing reasons) serta chrome://inspect di perangkat Android."
+    ]
+  },
+  "output_format": [
+    "1. Diagnosis singkat bug arsitektur, penyebab pembesaran border-box Wishes / interval geser, dan strategi optimasi 60–120 fps.",
+    "2. Potongan kode perbaikan siap pakai (before/after) untuk HTML, CSS, dan JavaScript.",
+    "3. Panduan verifikasi visual, motion, dan performa di Chrome DevTools."
+  ]
+}

@@ -15,16 +15,16 @@ const C = {
       nick: "Denayu",
       role: "The Bride",
       parents: "Putri Pertama dari Bapak R. Ikhsan Nurfaisal & Ibu Firda Meutia",
-      photo: "assets/mempelai-denayu-kartun.webp",
-      photoPos: "50% 20%"
+      photo: "public/assets/aistudio/Denayu__6__b8e57ecf.png",
+      photoPos: "50% 18%"
     },
     {
       full: "Ramiz Qudamah",
       nick: "Ramiz",
       role: "The Groom",
       parents: "Putra Pertama dari Bapak Alm. Andi Munadi & Ibu Huswatun Hasanah",
-      photo: "assets/mempelai-ramiz-kartun.webp",
-      photoPos: "50% 20%"
+      photo: "public/assets/aistudio/Denayu__5__0efcf5ad.png",
+      photoPos: "50% 18%"
     }
   ],
   motive: "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama.",
@@ -34,8 +34,26 @@ const C = {
     { date: "2026", t: "Cerita Kami", d: "Ruang untuk melengkapi kisah perjalanan kami pada tahun 2026.", full: "Bagian ini disiapkan sebagai tempat untuk menambahkan cerita dan momen penting tahun 2026." }
   ],
   events: [
-    { name: "Akad Nikah", label: "Senin, 11 Januari 2027", time: "10.30 – 11.30 WIB", start: "2027-01-11T10:30:00+07:00", end: "2027-01-11T11:30:00+07:00", location: "KUA Tebet, Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/prewed-640.webp" },
-    { name: "Tasyakuran", label: "Senin, 11 Januari 2027", time: "12.00 – 14.30 WIB", start: "2027-01-11T12:00:00+07:00", end: "2027-01-11T14:30:00+07:00", location: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810", photo: "assets/dummy-prewed-wide.webp" }
+    {
+      type: "akad",
+      name: "Akad Nikah",
+      label: "Senin, 11 Januari 2027",
+      time: "10.30 – 11.30 WIB",
+      start: "2027-01-11T10:30:00+07:00",
+      end: "2027-01-11T11:30:00+07:00",
+      location: "KUA Tebet, Jl. Tebet Barat Dalam Raya No.6B, RT.13/RW.2, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+      photo: "assets/prewed-640.webp"
+    },
+    {
+      type: "tasyakuran",
+      name: "Tasyakuran",
+      label: "Senin, 11 Januari 2027",
+      time: "12.00 – 14.30 WIB",
+      start: "2027-01-11T12:00:00+07:00",
+      end: "2027-01-11T14:30:00+07:00",
+      location: "Roemah Kraton, Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+      photo: "assets/dummy-prewed-wide.webp"
+    }
   ],
   venueName: "Roemah Kraton",
   venueShort: "Roemah Kraton, Tebet, Jakarta Selatan",
@@ -88,6 +106,67 @@ const guest = {
   priority: false,
   rsvp: null
 };
+
+/**
+ * Mendeteksi mode tamu prioritas dari parameter URL (?vip=1, ?vip=true, ?tier=priority/vip),
+ * konfigurasi opsional window.GUEST_CONFIG.isPriority, atau status tamu undangan (?k=).
+ * Aman kembali ke tamu standar bila parameter/data tidak tersedia.
+ * @returns {boolean}
+ */
+function detectPriorityGuest() {
+  const vip = (P.get("vip") || "").trim().toLowerCase();
+  const tier = (P.get("tier") || "").trim().toLowerCase();
+  const cfg = window.GUEST_CONFIG;
+  return Boolean(
+    guest.priority ||
+    vip === "1" ||
+    vip === "true" ||
+    tier === "priority" ||
+    tier === "vip" ||
+    (cfg && cfg.isPriority === true)
+  );
+}
+
+/**
+ * Menyelaraskan kelas .is-priority-guest pada body serta visibilitas acara Tasyakuran saja
+ * pada bagian wedding event (#acara), lalu menjadwalkan kalibrasi ulang tata letak/scroll.
+ * @returns {boolean}
+ */
+function syncPriorityGuestMode() {
+  const isPriority = detectPriorityGuest();
+  if (isPriority) guest.priority = true;
+  document.body.classList.toggle("is-priority-guest", isPriority);
+
+  const acaraSec = $("#acara");
+  if (acaraSec) {
+    acaraSec.setAttribute("data-event-type", isPriority ? "tasyakuran" : "wedding-event");
+  }
+
+  const shellEl = $("#evBookShell");
+  if (shellEl) {
+    shellEl.setAttribute("data-single-page", String(isPriority));
+  }
+
+  const evEl = $("#ev");
+  if (evEl && typeof renderEventBook === "function") {
+    const pagesEl = evEl.querySelector("#evPages, .ev-pages");
+    const desiredMode = isPriority ? "priority" : "general";
+    if (pagesEl && pagesEl.dataset.bookMode !== desiredMode) {
+      renderEventBook(evEl, isPriority);
+    }
+  }
+
+  if (window.WeddingBookMotion && typeof window.WeddingBookMotion.sync === "function") {
+    window.WeddingBookMotion.sync();
+  }
+
+  requestAnimationFrame(() => {
+    if (typeof updateProgress === "function") updateProgress();
+    if (typeof layoutJourneyLine === "function" && JL.active) layoutJourneyLine();
+  });
+
+  return isPriority;
+}
 
 
 /* ====== 2. UTILITY FUNCTIONS ====== */
@@ -344,7 +423,23 @@ function renderCover() {
   if (guestNote) guestNote.textContent = guest.priority ? `Undangan berlaku untuk ${guest.maxPax} orang` : "";
 
   const nickEl = $("#nick");
-  if (nickEl) nickEl.innerHTML = `<span class="nick-wipe">${esc(a.nick)} &amp; ${esc(b.nick)}</span>`;
+  if (nickEl) {
+    const fullNick = `${a.nick} & ${b.nick}`;
+    const words = fullNick.trim().split(/\s+/);
+    let charIdx = 0;
+    const wordHTML = words.map(w => {
+      const chars = [...w].map(ch =>
+        `<span class="nick-ch" style="--ci:${charIdx++}">${esc(ch)}</span>`
+      ).join("");
+      return `<span class="nick-wd${w === "&" ? " nick-amp" : ""}">${chars}</span>`;
+    }).join('<span class="nick-space" aria-hidden="true">&nbsp;</span>');
+    nickEl.dataset.fullText = fullNick;
+    nickEl.dataset.shapeState = reduceMotion ? "done" : "idle";
+    nickEl.setAttribute("aria-label", fullNick);
+    nickEl.classList.remove("is-typing", "nick-typed-done", "nick-in", "nick-out", "is-shape-in", "is-animating-shape");
+    nickEl.innerHTML = `<span class="nick-shape-stage" aria-hidden="true">${wordHTML}</span>`;
+    if (reduceMotion) nickEl.classList.add("is-shape-in", "nick-in");
+  }
 
   const creditNames = $("#creditNames");
   if (creditNames) creditNames.textContent = `${a.nick} & ${b.nick}`;
@@ -417,7 +512,7 @@ function personHTML(p, i) {
   return `<article class="person reveal tilt" style="--d:${i * 110}ms">
     <span class="role-tag">${esc(p.role || "Mempelai")}</span>
     <div class="ph">
-      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.full)}"${pos} loading="lazy" decoding="async">` : `<div class="ph-fallback"><span>${esc(initials)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flower"/></svg></div>`}
+      ${p.photo ? `<img src="${esc(p.photo)}" width="480" height="600" alt="${esc(p.full)}"${pos} loading="lazy" decoding="async">` : `<div class="ph-fallback"><span>${esc(initials)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flower"/></svg></div>`}
     </div>
     ${p.category ? `<span class="role">${esc(p.category)}</span>` : ""}
     <h3>${esc(p.full)}</h3>
@@ -430,23 +525,95 @@ function personHTML(p, i) {
  * dan tombol salin alamat. Tempat dicocokkan dengan nama acara di C.locations.
  */
 function venueHTML(e) {
-  const i = C.locations.findIndex(l => l.event === e.name);
+  const i = C.locations.findIndex(l => l.event === e.name || l.id === e.type);
   const loc = C.locations[i];
+  const mapDest = encodeURIComponent((loc && (loc.query || loc.address)) || e.location || C.venue);
   if (!loc) {
-    return `<div class="evp-venue"><span class="evp-pin" aria-hidden="true">${ic("pin")}</span><h4 class="evp-place">${esc(e.name)}</h4></div>`;
+    return `<div class="evp-venue">
+      <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
+      <span class="evp-kicker">Lokasi</span>
+      <h4 class="evp-place">${esc(e.name)}</h4>
+    </div>`;
   }
   return `<div class="evp-venue">
     <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
+    <span class="evp-kicker">Lokasi ${esc(loc.event || e.name)}</span>
     <h4 class="evp-place">${esc(loc.place)}</h4>
     <p class="evp-addr">${esc(loc.address)}</p>
-    <button class="btn ghost evp-copy" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
+    <div class="evp-actions">
+      <button class="btn ghost evp-copy" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
+      <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${mapDest}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(loc.place)} di Google Maps">${ic("pin")} Maps</a>
+    </div>
   </div>`;
+}
+
+function eventLeftLeafHTML(e, eventType) {
+  return `<article class="evc ev-leaf ev-leaf--left card" data-event-type="${esc(eventType)}">
+    <div class="evb">
+      <span class="ev-pin" aria-hidden="true">${ic("calendar")}</span>
+      <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
+      <h3>${esc(e.name)}</h3>
+      <p class="ev-date">${esc(e.label)}</p>
+      <div class="ev-actions">
+        <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
+      </div>
+    </div>
+  </article>`;
+}
+
+function eventRightLocationLeafHTML(e, eventType) {
+  return `<article class="evc ev-leaf ev-leaf--right card" data-event-type="${esc(eventType)}">
+    <div class="evp evp--page">
+      ${venueHTML(e)}
+    </div>
+  </article>`;
+}
+
+function renderEventBook(evEl, isPriority) {
+  if (!evEl) return;
+  let pagesEl = evEl.querySelector("#evPages, .ev-pages");
+  if (!pagesEl) {
+    pagesEl = document.createElement("div");
+    pagesEl.className = "ev-pages";
+    pagesEl.id = "evPages";
+    evEl.appendChild(pagesEl);
+  }
+
+  const akadEv = C.events.find(e => e.type === "akad") || C.events[0];
+  const tasyakuranEv = C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0];
+
+  if (isPriority) {
+    pagesEl.dataset.bookMode = "priority";
+    pagesEl.innerHTML = `<div class="ev-spread is-active-spread" data-spread-index="0" data-event-type="tasyakuran">
+      ${eventLeftLeafHTML(tasyakuranEv, "tasyakuran")}
+      ${eventRightLocationLeafHTML(tasyakuranEv, "tasyakuran")}
+    </div>`;
+  } else {
+    pagesEl.dataset.bookMode = "general";
+    pagesEl.innerHTML = `
+      <div class="ev-spread is-active-spread" data-spread-index="0" data-event-type="akad">
+        ${eventLeftLeafHTML(akadEv, "akad")}
+        ${eventRightLocationLeafHTML(akadEv, "akad")}
+      </div>
+      <div class="ev-spread is-resting-spread" data-spread-index="1" data-event-type="tasyakuran" hidden aria-hidden="true">
+        ${eventLeftLeafHTML(tasyakuranEv, "tasyakuran")}
+        ${eventRightLocationLeafHTML(tasyakuranEv, "tasyakuran")}
+      </div>`;
+  }
+
+  evEl.querySelectorAll(".evc").forEach(card => {
+    card.classList.add("is-in", "pt-ready");
+  });
+
+  initEventPointer(evEl);
+  initEventBook(evEl);
 }
 
 /**
  * Merender seluruh konten utama undangan pernikahan
  */
 function renderContent() {
+  const isPriority = detectPriorityGuest();
   renderCover();
 
   const pairEl = $("#pair");
@@ -457,11 +624,11 @@ function renderContent() {
   const motiveEl = $("#motive");
   if (motiveEl) motiveEl.textContent = C.motive;
 
-  const evs = C.events.filter(e => !e.only || (e.only === "priority" && guest.priority));
-  const first = evs[0] || C.events[0];
+  const evs = C.events.filter(e => !e.only || (e.only === "priority" && isPriority));
+  const primaryEvent = (isPriority ? evs.find(e => e.type === "tasyakuran") : evs[0]) || evs[0] || C.events[0];
   const dp = Object.fromEntries(new Intl.DateTimeFormat("id-ID", {
     weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta"
-  }).formatToParts(new Date(first.start)).map(p => [p.type, p.value]));
+  }).formatToParts(new Date(primaryEvent.start)).map(p => [p.type, p.value]));
 
   const evDate = $("#evDate");
   if (evDate) {
@@ -470,29 +637,11 @@ function renderContent() {
 
   const evEl = $("#ev");
   if (evEl) {
-    /* Satu buku: kedua acara menjadi lembar kiri dan kanan dari satu
-       bingkai. Bagian atas menampilkan waktu, nama acara, dan tombol Maps/Simpan Jadwal;
-       bagian bawah menampilkan informasi lokasi dan tombol Salin alamat. */
-    evEl.innerHTML = `<div class="ev-pages">${evs.map((e, i) => `<article class="evc card reveal" style="--d:${i * 120}ms">
-      <div class="evb">
-        <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
-        <h3>${esc(e.name)}</h3>
-        <p class="ev-date">${esc(e.label)}</p>
-        <div class="ev-actions">
-          <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.location || C.venue)}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(e.name)} di Google Maps">${ic("pin")} Maps</a>
-          <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
-        </div>
-      </div>
-      <div class="evp" style="--ei:${i}">
-        ${venueHTML(e)}
-      </div>
-    </article>`).join("")}</div>`;
-
-    initEventPointer(evEl);
-    initEventBook(evEl);
+    renderEventBook(evEl, isPriority);
   }
+  syncPriorityGuestMode();
 
-  startCountdown(new Date(first.start));
+  startCountdown(new Date(primaryEvent.start));
 
   const tlEl = $("#tl");
   if (tlEl) {
@@ -502,7 +651,7 @@ function renderContent() {
       const open = i === 0;
       return `<article class="jr-item reveal${open ? " open" : ""}" style="--d:${i * 70}ms">
       <button class="jr-head" type="button" id="jr-h-${i}" aria-expanded="${open}" aria-controls="jr-p-${i}">
-        <span class="jr-num" aria-hidden="true"></span>
+        <span class="jr-num jr-dot" aria-hidden="true"></span>
         <span class="jr-meta">
           <span class="jr-date">${esc(s.date)}</span>
           <span class="jr-title">${esc(s.t)}</span>
@@ -621,6 +770,181 @@ function calendarURL(e) {
  * Inisialisasi komponen slider/carousel berkemampuan loop, snap, dan auto-slide
  * @param {HTMLElement} stage - Elemen pembungkus .stage
  */
+function initWishDeck(stage, car, count, prev, next) {
+  stage.dataset.wishDeck = "1";
+  const pp = stage.querySelector(".pp");
+  const intervalMs = +stage.dataset.auto || 6000;
+
+  let index = 0;
+  let leavingTimer = 0;
+  let autoTimer = 0;
+  let paused = false;
+  let visible = true;
+  let hovering = false;
+  let focused = false;
+  let touchStartX = 0;
+  let touchActive = false;
+
+  const getItems = () => [...car.children];
+
+  const clearTimers = () => {
+    clearTimeout(autoTimer);
+    autoTimer = 0;
+  };
+
+  const applyClasses = (nextIdx, prevIdx, dir) => {
+    const list = getItems();
+    const total = list.length;
+    if (!total) {
+      if (count) count.textContent = "0 / 0";
+      stage.classList.add("single");
+      return;
+    }
+
+    index = ((nextIdx % total) + total) % total;
+    stage.classList.toggle("single", total < 2);
+    if (count) count.textContent = `${index + 1} / ${total}`;
+    if (prev) prev.disabled = total < 2;
+    if (next) next.disabled = total < 2;
+
+    if (total > 1 && prevIdx !== index && prevIdx >= 0 && prevIdx < total) {
+      stage.setAttribute("data-wish-dir", dir >= 0 ? "next" : "prev");
+      stage.classList.add("is-wish-shifting");
+      clearTimeout(leavingTimer);
+      leavingTimer = setTimeout(() => {
+        stage.classList.remove("is-wish-shifting");
+        list.forEach((el, i) => {
+          if (i !== index) el.classList.remove("is-wish-leaving");
+        });
+      }, 680);
+    }
+
+    list.forEach((el, i) => {
+      const isActive = i === index;
+      const isLeaving = total > 1 && i === prevIdx && prevIdx !== index;
+      el.classList.toggle("act", isActive);
+      el.classList.toggle("is-wish-active", isActive);
+      el.classList.toggle("is-wish-leaving", isLeaving);
+      el.setAttribute("aria-hidden", String(!isActive));
+    });
+  };
+
+  const arm = () => {
+    clearTimers();
+    if (reduceMotion) return;
+    const total = car.children.length;
+    if (total < 2 || paused || !visible || document.hidden || hovering || focused || touchActive) return;
+    autoTimer = setTimeout(() => {
+      autoTimer = 0;
+      if (paused || !visible || document.hidden || hovering || focused || touchActive) return;
+      go(1);
+    }, intervalMs);
+  };
+
+  const go = dir => {
+    const total = car.children.length;
+    if (total < 2) return;
+    const prevIdx = index;
+    const step = dir >= 0 ? 1 : -1;
+    applyClasses(index + step, prevIdx, step);
+    arm();
+  };
+
+  car.go = go;
+  car.mark = () => {
+    const list = getItems();
+    const total = list.length;
+    if (index >= total) index = 0;
+    stage.classList.remove("is-wish-shifting");
+    clearTimeout(leavingTimer);
+    applyClasses(index, -1, 1);
+    arm();
+  };
+  car.refresh = () => {
+    index = 0;
+    car.mark();
+  };
+
+  stage.addEventListener("click", e => {
+    const btn = e.target.closest(".nav");
+    if (!btn) return;
+    go(+btn.dataset.d || 1);
+  });
+
+  car.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
+  });
+
+  stage.addEventListener("pointerenter", () => {
+    hovering = true;
+    clearTimers();
+  }, { passive: true });
+
+  stage.addEventListener("pointerleave", () => {
+    hovering = false;
+    arm();
+  }, { passive: true });
+
+  stage.addEventListener("focusin", () => {
+    focused = true;
+    clearTimers();
+  });
+
+  stage.addEventListener("focusout", () => {
+    focused = stage.matches(":focus-within");
+    if (!focused) arm();
+  });
+
+  car.addEventListener("pointerdown", e => {
+    touchActive = true;
+    touchStartX = e.clientX;
+    clearTimers();
+  }, { passive: true });
+
+  const endSwipe = e => {
+    if (!touchActive) return;
+    touchActive = false;
+    const dx = e && typeof e.clientX === "number" ? e.clientX - touchStartX : 0;
+    if (Math.abs(dx) > 38) go(dx < 0 ? 1 : -1);
+    else arm();
+  };
+  car.addEventListener("pointerup", endSwipe, { passive: true });
+  car.addEventListener("pointercancel", () => { touchActive = false; arm(); }, { passive: true });
+
+  if (pp) {
+    pp.onclick = () => {
+      paused = !paused;
+      pp.innerHTML = ic(paused ? "play" : "pause");
+      pp.setAttribute("aria-pressed", String(paused));
+      pp.setAttribute("aria-label", paused ? "Putar geser otomatis" : "Jeda geser otomatis");
+      if (paused) clearTimers();
+      else arm();
+    };
+  }
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(es => {
+      visible = Boolean(es[0] && es[0].isIntersecting);
+      if (visible) arm();
+      else clearTimers();
+    }, { threshold: 0.12 }).observe(stage);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearTimers();
+    else arm();
+  });
+
+  window.addEventListener("pagehide", clearTimers);
+
+  car.mark();
+}
+
+/**
+ * Inisialisasi komponen slider/carousel berkemampuan loop, snap, dan auto-slide
+ * @param {HTMLElement} stage - Elemen pembungkus .stage
+ */
 function initStage(stage) {
   if (!stage || stage.dataset.ready) return;
   stage.dataset.ready = "1";
@@ -630,31 +954,48 @@ function initStage(stage) {
 
   const count = stage.parentElement ? stage.parentElement.querySelector(".count") : null;
   const [prev, next] = stage.querySelectorAll(".nav");
+
+  if (stage.classList.contains("s-wish")) {
+    initWishDeck(stage, car, count, prev, next);
+    return;
+  }
+
   const loop = "loop" in stage.dataset;
   const start = "start" in stage.dataset;
   const items = () => [...car.children];
   const total = () => (loop ? items().length / 3 : items().length);
 
-  const pos = el => start
-    ? el.offsetLeft - (parseFloat(getComputedStyle(car).paddingLeft) || 0)
-    : el.offsetLeft + el.offsetWidth / 2 - car.clientWidth / 2;
+  /* Cache posisi scroll setiap slide agar handler scroll/rAF bebas layout thrashing */
+  let cachedPositions = [];
+  const measurePositions = () => {
+    const padL = start ? (parseFloat(getComputedStyle(car).paddingLeft) || 0) : 0;
+    const halfCar = car.clientWidth / 2;
+    cachedPositions = items().map(el => (
+      start ? el.offsetLeft - padL : el.offsetLeft + el.offsetWidth / 2 - halfCar
+    ));
+  };
+
+  const posAt = i => cachedPositions[i] ?? 0;
 
   const current = () => {
     let best = 0;
     let bestDist = Infinity;
-    items().forEach((el, i) => {
-      const d = Math.abs(pos(el) - car.scrollLeft);
+    const sl = car.scrollLeft;
+    for (let i = 0; i < cachedPositions.length; i++) {
+      const d = Math.abs(cachedPositions[i] - sl);
       if (d < bestDist) {
         bestDist = d;
         best = i;
       }
-    });
+    }
     return best;
   };
 
   const to = (i, smooth = true) => {
-    const el = items()[i];
-    if (el) car.scrollTo({ left: pos(el), behavior: smooth ? "smooth" : "auto" });
+    if (!cachedPositions.length) measurePositions();
+    if (i >= 0 && i < items().length) {
+      car.scrollTo({ left: posAt(i), behavior: smooth ? "smooth" : "auto" });
+    }
   };
 
   car.go = d => {
@@ -673,6 +1014,7 @@ function initStage(stage) {
     raf = 0;
     const list = items();
     if (!list.length) return;
+    if (cachedPositions.length !== list.length) measurePositions();
     const active = current();
     const t = total();
 
@@ -695,7 +1037,7 @@ function initStage(stage) {
     const i = current();
     if (i >= t && i < 2 * t) return;
     car.style.scrollSnapType = "none";
-    car.scrollLeft = pos(items()[(i % t) + t]);
+    car.scrollLeft = posAt((i % t) + t);
     requestAnimationFrame(() => {
       car.style.scrollSnapType = "";
       car.mark();
@@ -718,7 +1060,10 @@ function initStage(stage) {
     jumpTimer = setTimeout(recenter, 260);
   }, { passive: true });
 
-  addEventListener("resize", () => car.mark && car.mark(), { passive: true });
+  addEventListener("resize", () => {
+    measurePositions();
+    car.mark && car.mark();
+  }, { passive: true });
 
   stage.addEventListener("click", e => {
     const btn = e.target.closest(".nav");
@@ -730,6 +1075,7 @@ function initStage(stage) {
     if (e.key === "ArrowRight") car.go(1);
   });
 
+  measurePositions();
   if (loop) to(total(), false);
   else car.scrollLeft = 0;
   car.mark();
@@ -750,30 +1096,17 @@ function initStage(stage) {
       };
     }
 
-    /* Pewaktu satu-kali yang dipasang ulang: setiap interaksi manual (ketuk panah,
-       geser, scroll, keyboard) memulai ulang hitungan, jadi slide tidak "melompat"
-       sedetik setelah pengunjung menggesernya sendiri. */
     let autoTimer = 0;
-    /* Waktu geser menyesuaikan panjang isi slide (stage dengan data-adaptive,
-       yaitu Wishes): ucapan pendek cukup ~6 detik, ucapan panjang sampai ~11,5
-       detik agar sempat dibaca. Stage lain memakai data-auto apa adanya. */
-    const delayFor = () => {
-      if (!("adaptive" in stage.dataset)) return ms;
-      const el = items()[current()];
-      const len = el ? (el.textContent || "").replace(/\s+/g, " ").trim().length : 0;
-      return Math.max(5500, Math.min(11500, 4000 + len * 45));
-    };
     const arm = () => {
       clearTimeout(autoTimer);
-      autoTimer = setTimeout(tick, delayFor());
+      autoTimer = setTimeout(tick, ms);
     };
     const tick = () => {
       const canMove = !(paused || !visible || document.hidden || touching || car.matches(":hover, :focus-within"));
       if (canMove) {
         car.go(1);
-        // tunggu geseran selesai, lalu hitung waktu berdasarkan slide yang baru tampil
         clearTimeout(autoTimer);
-        autoTimer = setTimeout(arm, 900);
+        autoTimer = setTimeout(arm, 700);
       } else {
         arm();
       }
@@ -957,18 +1290,17 @@ function mountJourneyLine() {
 function layoutJourneyLine() {
   const t = JL;
   if (!t.el || !mountJourneyLine()) return;
+  if (t.inited && !t.active) return;
   t.items = [...t.el.querySelectorAll(".jr-item")];
   if (!t.items.length) return;
 
-  /* Ukur dari kotak render sebenarnya, bukan offsetLeft/offsetTop yang
-     dibulatkan ke piksel penuh. Pada lebar tertentu (mis. 1024 dan 1150)
-     pembulatan itu membuat garis meleset setengah piksel dari titik. */
+  /* Batch seluruh pembacaan geometri sebelum penulisan gaya agar tidak memicu layout thrashing. */
+  const dpr = window.devicePixelRatio || 1;
+  const prevSnap = parseFloat(t.el.style.getPropertyValue("--jr-snap")) || 0;
   const jrRect = t.el.getBoundingClientRect();
   const pts = t.items.map(it => {
-    const num = it.querySelector(".jr-num");
+    const num = it.querySelector(".jr-dot, .jr-num");
     const r = (num || it).getBoundingClientRect();
-    /* Kartu masuk dengan translasi Y. Kurangi agar garis mengacu ke posisi
-       akhir titik, bukan posisi sementara saat animasi reveal berjalan. */
     let dx = 0, dy = 0;
     const tr = getComputedStyle(it).transform;
     if (tr && tr !== "none") {
@@ -984,23 +1316,17 @@ function layoutJourneyLine() {
     };
   });
 
-  /* Snap garis ke piksel perangkat, lalu geser ring mengikuti snap yang sama.
-     Tanpa ini, lebar gutter desimal membuat garis 2px dan titik 6px jatuh di
-     separuh piksel yang berbeda sehingga titik tampak sedikit menyimpang. */
-  const dpr = window.devicePixelRatio || 1;
-  /* pts[0].x sudah termasuk snap dari pengukuran sebelumnya; kembalikan ke
-     posisi alami dulu supaya snap tidak berosilasi setiap kali diukur ulang. */
-  const prevSnap = parseFloat(t.el.style.getPropertyValue("--jr-snap")) || 0;
   const rawX = pts[0].x - prevSnap;
   const x = Math.round(rawX * dpr) / dpr;
-  t.el.style.setProperty("--jr-snap", `${(x - rawX).toFixed(3)}px`);
 
   t.top = pts[0].y;
   t.len = Math.max(1, pts[pts.length - 1].y - t.top);
   t.offs = pts.map(p => p.y - t.top);
   t.docTop = jrRect.top + scrollY;
 
-  /* Tiap titik membawa warnanya sendiri, mengikuti urutan perjalanan. */
+  /* Batch seluruh penulisan gaya setelah pembacaan selesai. */
+  t.el.style.setProperty("--jr-snap", `${(x - rawX).toFixed(3)}px`);
+
   t.items.forEach((it, i) => {
     const f = t.items.length > 1 ? i / (t.items.length - 1) : 0;
     it.style.setProperty("--dot-c", journeyColor(f));
@@ -1013,8 +1339,6 @@ function layoutJourneyLine() {
   });
 
   t.lastP = -1;
-  /* Panel yang baru terbuka mengubah tinggi baris. Segarkan garis pada
-     frame berikutnya agar titik terakhir (Pelaminan) ikut menyala. */
   requestAnimationFrame(updateJourneyLine);
 }
 
@@ -1027,9 +1351,9 @@ function updateJourneyLine() {
   t.raf = 0;
   if (!t.el || !t.items.length) return;
 
-  /* Baca posisi garis langsung dari layar, bukan dari docTop yang bisa basi
-     setelah gambar/font/panel mengubah tinggi halaman. */
-  const y = innerHeight * 0.62 - (t.el.getBoundingClientRect().top + t.top);
+  /* Gunakan docTop yang telah diukur di layoutJourneyLine agar scroll rAF bebas layout thrashing. */
+  if (!t.docTop) t.docTop = t.el.getBoundingClientRect().top + scrollY;
+  const y = innerHeight * 0.62 - (t.docTop - scrollY + t.top);
   const p = Math.min(1, Math.max(0, y / t.len));
 
   if (Math.abs(p - t.lastP) > 0.0005) {
@@ -1161,7 +1485,8 @@ function drawWishes() {
     ? (wishes.length ? wishes : emptyWish)
     : (wishes.length ? [...wishes, ...demoWishes] : demoWishes);
   wishesEl.innerHTML = list.map((w, i) => wishCard(w, i)).join("");
-  wishesEl.mark && wishesEl.mark();
+  if (wishesEl.refresh) wishesEl.refresh();
+  else if (wishesEl.mark) wishesEl.mark();
 }
 
 /**
@@ -1282,14 +1607,16 @@ function restoreRsvp() {
   }
 }
 
+let rsvpAnimating = false;
+
 /**
- * Membuka form RSVP dengan animasi tinggi + fade yang halus.
- * Tombol CTA menyusut lebih dulu, lalu form mengembang dari atas.
+ * Membuka form RSVP dengan cross-fade compositor & transisi kartu yang halus.
  */
 function openRsvpForm({ focus = true } = {}) {
   const cta = $("#rsvpCta");
   const form = $("#rsvpForm");
-  if (!form) return;
+  const card = form && form.closest(".rsvp-card");
+  if (!form || rsvpAnimating) return;
 
   if (!form.hidden) {
     if (focus) {
@@ -1299,81 +1626,130 @@ function openRsvpForm({ focus = true } = {}) {
     return;
   }
 
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ctaH = cta && !cta.hidden ? cta.getBoundingClientRect().height : 0;
-
-  form.hidden = false;
-  if (rsvpOpenBtn) rsvpOpenBtn.setAttribute("aria-expanded", "true");
-  const closeBtn = $("#rsvpClose");
-  if (closeBtn) closeBtn.setAttribute("aria-expanded", "true");
-  const formH = form.getBoundingClientRect().height;
-  form.style.overflow = "hidden";
-  form.style.height = "0px";
-  form.style.opacity = "0";
-  form.style.transform = "translateY(-8px)";
-  if (cta && ctaH) cta.style.overflow = "hidden";
-
-  const formAnim = form.animate(
-    [
-      { height: "0px", opacity: 0, transform: "translateY(-8px)" },
-      { height: `${formH}px`, opacity: 1, transform: "translateY(0)" }
-    ],
-    { duration: reduce ? 1 : 520, easing: "cubic-bezier(.22,.9,.28,1)", fill: "both" }
-  );
-
-  const ctaAnim = cta && ctaH
-    ? cta.animate(
-        [
-          { height: `${ctaH}px`, opacity: 1 },
-          { height: "0px", opacity: 0 }
-        ],
-        { duration: reduce ? 1 : 320, easing: "ease", fill: "both" }
-      )
-    : null;
-
-  formAnim.onfinish = () => {
-    formAnim.cancel();
-    form.style.height = "";
+  const reduce = reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finishOpen = () => {
+    rsvpAnimating = false;
+    form.hidden = false;
+    form.style.pointerEvents = "";
     form.style.opacity = "";
     form.style.transform = "";
-    form.style.overflow = "";
-    if (cta && ctaH) {
-      if (ctaAnim) ctaAnim.cancel();
+    form.style.willChange = "";
+    if (cta) {
       cta.hidden = true;
-      cta.style.overflow = "";
+      cta.style.position = "";
+      cta.style.inset = "";
+      cta.style.pointerEvents = "";
+      cta.style.opacity = "";
+      cta.style.transform = "";
+      cta.style.willChange = "";
+    }
+    if (card) {
+      card.classList.remove("is-rsvp-transition");
+      card.style.height = "";
+      card.style.transition = "";
+    }
+    if (rsvpOpenBtn) rsvpOpenBtn.setAttribute("aria-expanded", "true");
+    const closeBtn = $("#rsvpClose");
+    if (closeBtn) closeBtn.setAttribute("aria-expanded", "true");
+    if (focus) {
+      const n = $("#n");
+      if (n) n.focus({ preventScroll: true });
     }
   };
 
-  if (reduce) formAnim.finish();
-  if (focus) {
-    setTimeout(() => {
-      const n = $("#n");
-      if (n) n.focus({ preventScroll: true });
-    }, reduce ? 0 : 280);
+  if (reduce || !card) {
+    finishOpen();
+    return;
   }
+
+  rsvpAnimating = true;
+  const startH = card.getBoundingClientRect().height;
+  const cardCS = getComputedStyle(card);
+  const innerW = cta ? cta.offsetWidth : 0;
+
+  card.classList.add("is-rsvp-transition");
+  if (cta && !cta.hidden) {
+    cta.style.position = "absolute";
+    cta.style.top = cardCS.paddingTop;
+    cta.style.left = cardCS.paddingLeft;
+    if (innerW) cta.style.width = `${innerW}px`;
+    cta.style.pointerEvents = "none";
+    cta.style.willChange = "transform, opacity";
+  }
+
+  form.hidden = false;
+  form.style.opacity = "0";
+  form.style.transform = "translate3d(0, 10px, 0) scale(0.985)";
+  form.style.willChange = "transform, opacity";
+  const endH = card.getBoundingClientRect().height;
+
+  card.style.height = `${startH}px`;
+  card.style.transition = "height 0.4s cubic-bezier(0.22, 1, 0.36, 1)";
+
+  requestAnimationFrame(() => {
+    card.style.height = `${endH}px`;
+    let ctaAnim = null;
+    if (cta && !cta.hidden) {
+      ctaAnim = cta.animate(
+        [
+          { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+          { opacity: 0, transform: "translate3d(0, -8px, 0) scale(0.985)" }
+        ],
+        { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
+      );
+    }
+    const formAnim = form.animate(
+      [
+        { opacity: 0, transform: "translate3d(0, 10px, 0) scale(0.985)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+      ],
+      { duration: 340, delay: 70, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
+    );
+    let settled = false;
+    const onDone = () => {
+      if (settled) return;
+      settled = true;
+      formAnim.cancel();
+      if (ctaAnim) ctaAnim.cancel();
+      finishOpen();
+    };
+    formAnim.onfinish = onDone;
+    setTimeout(onDone, 440);
+  });
 }
 
 /**
  * Menutup formulir RSVP lewat tombol dropdown di dalam kotak form.
- * Form menyusut halus, lalu tombol konfirmasi muncul kembali.
+ * Menggunakan transisi compositor (opacity + transform) + glide tinggi kartu mulus.
  */
 function closeRsvpForm() {
   const form = $("#rsvpForm");
   const cta = $("#rsvpCta");
-  if (!form || form.hidden) return;
+  const card = form && form.closest(".rsvp-card");
+  if (!form || form.hidden || rsvpAnimating) return;
 
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const finish = () => {
+  const reduce = reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finishClose = () => {
+    rsvpAnimating = false;
     form.hidden = true;
-    form.style.height = "";
+    form.style.position = "";
+    form.style.top = "";
+    form.style.left = "";
+    form.style.width = "";
+    form.style.pointerEvents = "";
     form.style.opacity = "";
     form.style.transform = "";
-    form.style.overflow = "";
+    form.style.willChange = "";
     if (cta) {
       cta.hidden = false;
-      cta.style.height = "";
       cta.style.opacity = "";
-      cta.style.overflow = "";
+      cta.style.transform = "";
+      cta.style.willChange = "";
+    }
+    if (card) {
+      card.classList.remove("is-rsvp-transition");
+      card.style.height = "";
+      card.style.transition = "";
     }
     const closeBtn = $("#rsvpClose");
     if (closeBtn) closeBtn.setAttribute("aria-expanded", "false");
@@ -1386,24 +1762,70 @@ function closeRsvpForm() {
     }
   };
 
-  if (reduce) {
-    finish();
+  if (reduce || !card) {
+    finishClose();
     return;
   }
 
-  const formH = form.getBoundingClientRect().height;
-  form.style.overflow = "hidden";
-  const anim = form.animate(
-    [
-      { height: `${formH}px`, opacity: 1, transform: "translateY(0)" },
-      { height: "0px", opacity: 0, transform: "translateY(-6px)" }
-    ],
-    { duration: 340, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" }
-  );
-  anim.onfinish = () => {
-    anim.cancel();
-    finish();
-  };
+  rsvpAnimating = true;
+  const startH = card.getBoundingClientRect().height;
+  const cardCS = getComputedStyle(card);
+  const formW = form.offsetWidth;
+
+  card.classList.add("is-rsvp-transition");
+  form.style.position = "absolute";
+  form.style.top = cardCS.paddingTop;
+  form.style.left = cardCS.paddingLeft;
+  if (formW) form.style.width = `${formW}px`;
+  form.style.pointerEvents = "none";
+  form.style.willChange = "transform, opacity";
+
+  if (cta) {
+    cta.hidden = false;
+    cta.style.opacity = "0";
+    cta.style.transform = "translate3d(0, 8px, 0) scale(0.985)";
+    cta.style.willChange = "transform, opacity";
+  }
+
+  const endH = card.getBoundingClientRect().height;
+  card.style.height = `${startH}px`;
+  card.style.transition = "height 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
+
+  requestAnimationFrame(() => {
+    card.style.height = `${endH}px`;
+
+    const formAnim = form.animate(
+      [
+        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+        { opacity: 0, transform: "translate3d(0, -10px, 0) scale(0.985)" }
+      ],
+      { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
+    );
+
+    let ctaAnim = null;
+    if (cta) {
+      ctaAnim = cta.animate(
+        [
+          { opacity: 0, transform: "translate3d(0, 8px, 0) scale(0.985)" },
+          { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+        ],
+        { duration: 280, delay: 90, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
+      );
+    }
+
+    let settled = false;
+    const onDone = () => {
+      if (settled) return;
+      settled = true;
+      formAnim.cancel();
+      if (ctaAnim) ctaAnim.cancel();
+      finishClose();
+    };
+
+    if (ctaAnim) ctaAnim.onfinish = onDone;
+    else formAnim.onfinish = onDone;
+    setTimeout(onDone, 410);
+  });
 }
 
 const rsvpOpenBtn = $("#rsvpOpen");
@@ -1528,25 +1950,28 @@ if (rsvpForm) {
 }
 
 
-/* ====== 10. COPY ====== */
-// Delegasi klik tombol salin nomor rekening
+/* ====== 10. COPY (SINGLE DELEGATED HANDLER + DEFERRED SIDE-EFFECTS) ====== */
 document.addEventListener("click", e => {
-  const btn = e.target.closest("[data-c]");
-  if (!btn) return;
-  const accounts = Array.isArray(CONFIG.accounts) ? CONFIG.accounts : [];
-  const acc = accounts[+btn.dataset.c];
-  if (acc) {
-    copyText(acc.number || "").then(ok => toast(ok ? "Nomor tersalin" : "Gagal menyalin, salin manual"));
+  const bankBtn = e.target.closest("[data-c]");
+  if (bankBtn) {
+    const accounts = Array.isArray(CONFIG.accounts) ? CONFIG.accounts : [];
+    const acc = accounts[+bankBtn.dataset.c];
+    if (acc) {
+      setTimeout(() => {
+        copyText(acc.number || "").then(ok => toast(ok ? "Nomor tersalin" : "Gagal menyalin, salin manual"));
+      }, 0);
+    }
+    return;
   }
-});
 
-// Delegasi klik tombol salin alamat lokasi
-document.addEventListener("click", e => {
-  const btn = e.target.closest("[data-copy]");
-  if (!btn) return;
-  const loc = C.locations[+btn.dataset.copy];
-  if (loc) {
-    copyText(loc.address).then(ok => toast(ok ? "Alamat tersalin" : "Gagal menyalin, salin manual"));
+  const copyBtn = e.target.closest("[data-copy]");
+  if (copyBtn) {
+    const loc = C.locations[+copyBtn.dataset.copy];
+    if (loc) {
+      setTimeout(() => {
+        copyText(loc.address).then(ok => toast(ok ? "Alamat tersalin" : "Gagal menyalin, salin manual"));
+      }, 0);
+    }
   }
 });
 
@@ -1682,7 +2107,7 @@ const revealObserver = new IntersectionObserver(entries => {
     entry.target.classList.add("is-in");
     revealObserver.unobserve(entry.target);
   });
-}, { threshold: 0.06, rootMargin: "0px 0px -6% 0px" });
+}, { threshold: 0.04, rootMargin: "0px 0px 220px 0px" });
 
 let revealStarted = false;
 
@@ -1813,8 +2238,19 @@ function initTilt(scope = document) {
    Efek baru aktif setelah animasi "reveal" kartu selesai (kelas .pt-ready),
    supaya tidak bertabrakan dengan transform reveal. Hanya mengubah variabel
    CSS lewat requestAnimationFrame, sehingga ringan. */
+const pointerRectInvalidators = new Set();
+let pointerInvalidationBound = false;
+
 function initEventPointer(scope = document) {
   if (reduceMotion) return;
+
+  if (!pointerInvalidationBound) {
+    pointerInvalidationBound = true;
+    const invalidateAll = () => pointerRectInvalidators.forEach(fn => fn());
+    addEventListener("scroll", invalidateAll, { passive: true });
+    addEventListener("resize", invalidateAll, { passive: true });
+  }
+
   scope.querySelectorAll(".evc, .gift").forEach(card => {
     if (card.dataset.pfx) return;
     card.dataset.pfx = "1";
@@ -1822,6 +2258,7 @@ function initEventPointer(scope = document) {
     let rect = null;
     let last = null;
     let raf = 0;
+    pointerRectInvalidators.add(() => { rect = null; });
 
     const arm = () => {
       if (card.classList.contains("is-in")) card.classList.add("pt-ready");
@@ -1853,7 +2290,7 @@ function initEventPointer(scope = document) {
     card.addEventListener("pointerenter", e => {
       arm();
       if (!card.classList.contains("pt-ready")) return;
-      rect = card.getBoundingClientRect();
+      rect = null;
       last = e;
       card.classList.add("pt-on");
       raf = raf || requestAnimationFrame(paint);
@@ -1869,7 +2306,7 @@ function initEventPointer(scope = document) {
       arm();
       if (!card.classList.contains("pt-ready")) return;
       if (!card.classList.contains("pt-on")) {
-        rect = card.getBoundingClientRect();
+        rect = null;
         card.classList.add("pt-on");
       }
       last = e;
@@ -1879,28 +2316,201 @@ function initEventPointer(scope = document) {
 
     const release = e => {
       card.classList.remove("pt-press");
-      /* Sentuhan tidak punya "hover": setelah jari diangkat, kembalikan kartu */
       if (e.pointerType && e.pointerType !== "mouse") setTimeout(reset, 380);
     };
     card.addEventListener("pointerup", release, { passive: true });
     card.addEventListener("pointercancel", () => reset(), { passive: true });
     card.addEventListener("pointerleave", () => reset(), { passive: true });
-
-    /* Posisi kartu berubah saat scroll: ukur ulang pada gerakan berikutnya */
-    addEventListener("scroll", () => { rect = null; }, { passive: true });
-    addEventListener("resize", () => { rect = null; }, { passive: true });
   });
 }
 
-/* ====== 12a-2. BUKU ACARA: BUKA SETELAH SELURUH BUKU TERLIHAT ======
-   Kartu event tetap memakai reveal biasa, tetapi rotasi halaman buku baru
-   dimainkan ketika sekitar 70% buku sudah masuk layar. Jadi buku tidak
-   terbuka setengah jalan saat bagiannya baru menyembul dari bawah. */
+/* ====== 12a-2. BUKU ACARA: BUKA 50% VIEWPORT & KOREOGRAFI DUA ARAH GPU ======
+   1 -> 2 (next): Lembar kanan halaman 1 terangkat ke kiri (rotateY -180deg),
+                  lalu Tasyakuran (kiri) masuk disusul lokasi Roemah Kraton (kanan).
+   2 -> 1 (prev): Lembar kiri halaman 2 terangkat ke kanan (rotateY +180deg)
+                  + lembar kanan shape-out, lalu KUA Tebet (kanan) masuk disusul
+                  Akad Nikah (kiri). */
+const WeddingBookMotion = (() => {
+  const FLIP_COOLDOWN_MS = 2080;
+  let shellEl = null;
+  let evEl = null;
+  let activeIndex = 0;
+  let leavingIndex = -1;
+  let isFlipping = false;
+  let flipTimer = 0;
+
+  const getSpreads = () => {
+    if (!evEl) return [];
+    return [...evEl.querySelectorAll(".ev-spread")];
+  };
+
+  function sync() {
+    if (!evEl) evEl = $("#ev");
+    if (!shellEl) shellEl = $("#evBookShell") || (evEl && evEl.parentElement);
+    if (!evEl) return;
+
+    const spreads = getSpreads();
+    const total = spreads.length;
+    if (activeIndex >= total) activeIndex = Math.max(0, total - 1);
+
+    spreads.forEach((spread, i) => {
+      const active = i === activeIndex;
+      const leaving = isFlipping && i === leavingIndex && leavingIndex !== activeIndex;
+      const visible = active || leaving;
+      spread.classList.toggle("is-active-spread", active);
+      spread.classList.toggle("is-leaving-spread", leaving);
+      spread.classList.toggle("is-resting-spread", !visible);
+      spread.hidden = !visible;
+      spread.setAttribute("aria-hidden", String(!active));
+      spread.querySelectorAll(".evc").forEach(card => {
+        card.classList.toggle("is-active-page", active);
+        if (visible) card.classList.add("is-in", "pt-ready");
+      });
+    });
+
+    const single = total <= 1 || document.body.classList.contains("is-priority-guest");
+    if (shellEl) shellEl.setAttribute("data-single-page", String(single));
+
+    const controlsEl = $("#evBookControls");
+    if (controlsEl) controlsEl.hidden = single;
+
+    const hasPrev = !single && activeIndex > 0;
+    const hasNext = !single && activeIndex < total - 1;
+
+    const statusEl = $("#evBookStatus");
+    if (statusEl) statusEl.textContent = `${total ? activeIndex + 1 : 0} / ${total}`;
+
+    if (shellEl) {
+      shellEl.querySelectorAll('[data-book-nav="prev"]').forEach(btn => {
+        btn.disabled = !hasPrev;
+        btn.setAttribute("aria-disabled", String(!hasPrev));
+      });
+      shellEl.querySelectorAll('[data-book-nav="next"]').forEach(btn => {
+        btn.disabled = !hasNext;
+        btn.setAttribute("aria-disabled", String(!hasNext));
+      });
+    }
+  }
+
+  function finishFlip() {
+    clearTimeout(flipTimer);
+    flipTimer = 0;
+    isFlipping = false;
+    leavingIndex = -1;
+    if (evEl) {
+      evEl.classList.remove("is-flipping");
+      evEl.removeAttribute("data-flip-dir");
+    }
+    sync();
+  }
+
+  function goTo(nextIndex, dirHint) {
+    if (!evEl) evEl = $("#ev");
+    if (!evEl || isFlipping) return false;
+
+    const spreads = getSpreads();
+    if (spreads.length <= 1) {
+      sync();
+      return false;
+    }
+
+    const clamped = Math.max(0, Math.min(spreads.length - 1, nextIndex));
+    if (clamped === activeIndex) return false;
+
+    const dir = dirHint || (clamped > activeIndex ? "next" : "prev");
+    leavingIndex = activeIndex;
+    activeIndex = clamped;
+
+    if (reduceMotion) {
+      leavingIndex = -1;
+      sync();
+      return true;
+    }
+
+    isFlipping = true;
+    evEl.setAttribute("data-flip-dir", dir);
+    evEl.classList.add("is-flipping");
+    sync();
+
+    clearTimeout(flipTimer);
+    flipTimer = setTimeout(finishFlip, FLIP_COOLDOWN_MS);
+    return true;
+  }
+
+  function next() {
+    return goTo(activeIndex + 1, "next");
+  }
+
+  function prev() {
+    return goTo(activeIndex - 1, "prev");
+  }
+
+  function init(scope = document) {
+    evEl = scope && scope.matches && scope.matches(".ev")
+      ? scope
+      : (scope.querySelector && scope.querySelector(".ev")) || $("#ev");
+    if (!evEl) return;
+    shellEl = $("#evBookShell") || evEl.parentElement || evEl;
+
+    if (!shellEl.dataset.bookDelegated) {
+      shellEl.dataset.bookDelegated = "1";
+      shellEl.addEventListener("click", e => {
+        const trigger = e.target.closest("[data-book-nav]");
+        if (!trigger || !shellEl.contains(trigger) || trigger.disabled) return;
+        const nav = trigger.getAttribute("data-book-nav");
+        if (nav === "next") next();
+        else if (nav === "prev") prev();
+      });
+
+      shellEl.addEventListener("keydown", e => {
+        if (e.key === "ArrowRight") {
+          if (next()) e.preventDefault();
+        } else if (e.key === "ArrowLeft") {
+          if (prev()) e.preventDefault();
+        }
+      });
+
+      evEl.addEventListener("animationend", e => {
+        if (!isFlipping || !e.target || !e.target.classList) return;
+        const dir = evEl.getAttribute("data-flip-dir") || "next";
+        const isTrailingBeat =
+          (dir === "next" && e.animationName === "bookContentEnterRight" && e.target.classList.contains("evp-venue")) ||
+          (dir === "prev" && e.animationName === "bookContentEnterLeft" && e.target.classList.contains("evb"));
+        if (isTrailingBeat && e.target.closest(".ev-spread.is-active-spread")) {
+          finishFlip();
+        }
+      });
+    }
+
+    activeIndex = 0;
+    leavingIndex = -1;
+    clearTimeout(flipTimer);
+    flipTimer = 0;
+    isFlipping = false;
+    evEl.classList.remove("is-flipping");
+    evEl.removeAttribute("data-flip-dir");
+    sync();
+  }
+
+  return {
+    init,
+    sync,
+    next,
+    prev,
+    goTo,
+    getState: () => ({ activeIndex, isFlipping })
+  };
+})();
+window.WeddingBookMotion = WeddingBookMotion;
+
 function initEventBook(scope = document) {
   const ev = scope && scope.matches && scope.matches(".ev")
     ? scope
     : (scope.querySelector && scope.querySelector(".ev"));
-  if (!ev || ev.dataset.bookWatch) return;
+  if (!ev) return;
+
+  WeddingBookMotion.init(ev);
+  if (ev.dataset.bookWatch) return;
   ev.dataset.bookWatch = "1";
 
   if (reduceMotion || !("IntersectionObserver" in window)) {
@@ -1908,12 +2518,37 @@ function initEventBook(scope = document) {
     return;
   }
 
-  const threshold = Math.min(0.68, Math.max(0.28, (innerHeight * 0.68) / Math.max(1, ev.offsetHeight || 420)));
+  let animClearTimer = 0;
+  let currentlyOpen = ev.classList.contains("book-in");
+
+  const setBookOpen = shouldOpen => {
+    if (shouldOpen === currentlyOpen) return;
+    currentlyOpen = shouldOpen;
+    clearTimeout(animClearTimer);
+    ev.classList.add("is-book-animating");
+    ev.classList.toggle("book-in", shouldOpen);
+    animClearTimer = setTimeout(() => {
+      ev.classList.remove("is-book-animating");
+    }, 1620);
+  };
+
+  ev.addEventListener("transitionend", e => {
+    if (e.target && e.target.classList && e.target.classList.contains("ev-leaf--right") && e.propertyName === "transform") {
+      clearTimeout(animClearTimer);
+      ev.classList.remove("is-book-animating");
+    }
+  });
+
   const io = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      ev.classList.toggle("book-in", entry.isIntersecting);
-    });
-  }, { threshold, rootMargin: "0px 0px -4% 0px" });
+    const entry = entries[0];
+    if (!entry) return;
+    /* Animasi terbukanya buku dimulai tepat saat >= 50% elemen buku memasuki viewport; menutup saat keluar. */
+    if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+      setBookOpen(true);
+    } else if (!entry.isIntersecting || entry.intersectionRatio <= 0.04) {
+      setBookOpen(false);
+    }
+  }, { threshold: [0, 0.04, 0.5] });
   io.observe(ev);
 }
 
@@ -2013,6 +2648,11 @@ function primeCoverArt() {
   if (coverImg && coverImg.decode) coverImg.decode().catch(() => {});
 }
 
+const floralHostItems = new WeakMap();
+const floralPendingMap = new WeakMap();
+let floralRunObserver = null;
+let floralBloomObserver = null;
+
 function initFloral() {
   /* Sampul memakai ilustrasi ranting utuh. Foto mempelai dan kartu acara
      memakai rumpun bunga sakura di sudut luar bingkai agar seragam. */
@@ -2020,19 +2660,37 @@ function initFloral() {
     [".cover-frame", "tl tr bl br", "branch"],
     ["#pair .person .ph", "tl bl", "flower"],
     ["#ev", "tl tr bl br", "flower"],
-    [".s-event", "tl tr", "flower"],
-    [".s-closing", "bl br", "flower"]
+    [".s-event", "tl tr", "flower"]
   ];
 
+  if (!floralRunObserver && "IntersectionObserver" in window) {
+    floralRunObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const items = floralHostItems.get(entry.target);
+        if (!items) return;
+        const on = entry.isIntersecting && !reduceMotion && !document.hidden;
+        items.forEach(el => el.classList.toggle("run", on));
+      });
+    }, { threshold: 0.08 });
+  }
+
+  if (!floralBloomObserver && "IntersectionObserver" in window) {
+    floralBloomObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const f = floralPendingMap.get(entry.target);
+        if (!f) return;
+        f.visible = entry.isIntersecting;
+      });
+      bloomVisibleFlorals();
+    }, { threshold: 0.25 });
+  }
+
   groups.forEach(([sel, pos, kind]) => {
-    $$(sel).forEach((host, idx) => {
+    $$(sel).forEach(host => {
       if (!host || host.dataset.fl) return;
       host.dataset.fl = "1";
       const isCover = kind === "branch";
       const hasBranch = kind === "branch" || kind === "pair-branch";
-      /* Foto mempelai memakai rumpun bunga di sisi luar tiap bingkai:
-         kiri-atas & kiri-bawah untuk mempelai pria, kanan-atas & kanan-bawah
-         untuk mempelai wanita agar seimbang dan tidak menutupi ampersand. */
       const positions = sel === "#pair .person .ph"
         ? ["tl", "tr", "bl", "br"]
         : pos.split(" ");
@@ -2047,14 +2705,13 @@ function initFloral() {
         return el;
       });
 
-      /* Goyangan angin: hanya saat bagian induknya ada di layar */
-      new IntersectionObserver(es => {
-        const on = es[0].isIntersecting;
-        items.forEach(el => el.classList.toggle("run", on && !reduceMotion));
-      }, { threshold: 0.12 }).observe(host);
+      floralHostItems.set(host, items);
+      if (floralRunObserver) {
+        floralRunObserver.observe(host);
+      } else if (!reduceMotion) {
+        items.forEach(el => el.classList.add("run"));
+      }
 
-      /* Ranting sampul menunggu tirai terbuka agar mekarnya tidak
-         terlewat di balik layar pembuka. */
       if (isCover) {
         coverFlorals.push(...items);
         if (document.body.classList.contains("env-open")) {
@@ -2063,17 +2720,23 @@ function initFloral() {
         return;
       }
 
-      /* Mekar: tiap kuntum dipantau sendiri, harus terlihat cukup jauh di dalam layar */
       items.forEach(el => {
         const f = { el, visible: false };
         floralPending.push(f);
-        new IntersectionObserver(es => {
-          f.visible = es[0].isIntersecting;
-          bloomVisibleFlorals();
-        }, { threshold: 0.35 }).observe(el);
+        floralPendingMap.set(el, f);
+        if (floralBloomObserver) floralBloomObserver.observe(el);
       });
     });
   });
+
+  if (!initFloral._visBound) {
+    initFloral._visBound = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        $$(".floral.run").forEach(el => el.classList.remove("run"));
+      }
+    });
+  }
 }
 
 
@@ -2139,36 +2802,34 @@ function initPetals() {
     return s;
   };
 
-  /* Sedikit bunga saja: makin sedikit, makin terasa satu per satu. */
+  /* Sedikit bunga besar saja dengan siklus rendah agar mulus 60-120fps tanpa membebani GPU. */
   const small = W < 600;
-  const N = Math.round((small ? 4 : lowEnd ? 5 : 7) * (lowEnd ? 0.85 : 1));
+  const N = Math.max(2, Math.round(small ? 2 : lowEnd ? 3 : 4));
 
   const reset = (p, initial) => {
     const z = Math.random();                        /* 0 = jauh, 1 = dekat */
     p.z = z;
-    p.size = 24 + z * 24 + rand(0, 7);              /* lebar kanvas sprite */
+    p.size = 24 + z * 22 + rand(0, 6);              /* lebar kanvas sprite */
     p.x = rand(-50, W + 50);
     p.y = initial ? rand(-H * 0.2, H * 0.9) : -p.size - rand(0, 90);
-    p.vy = 22 + z * 22 + rand(0, 9);                /* jatuh pelan & tenang */
-    p.sway = 12 + z * 20;
-    p.swayFreq = rand(0.22, 0.5);
+    p.vy = 13 + z * 12 + rand(0, 5);                /* siklus rendah: jatuh pelan & lembut */
+    p.sway = 12 + z * 16;
+    p.swayFreq = rand(0.18, 0.38);
     p.phase = rand(0, Math.PI * 2);
     p.rot = rand(0, Math.PI * 2);
-    p.rotSpd = rand(-0.22, 0.22);
-    p.flipFreq = rand(0.42, 0.95);
+    p.rotSpd = rand(-0.15, 0.15);
+    p.flipFreq = rand(0.32, 0.72);
     p.flipPhase = rand(0, Math.PI * 2);
-    p.alpha = 0.66 + z * 0.3;
+    p.alpha = 0.62 + z * 0.28;
     p.age = 0;
     p.active = initial;
-    p.wait = initial ? 0 : rand(1.1, 3.2);
+    p.wait = initial ? 0 : rand(2.4, 5.4);
   };
 
   const ps = Array.from({ length: N }, (_, i) => {
     const p = {};
     reset(p, false);
-    /* Gelombang masuk: satu bunga muncul, bunga berikutnya menyusul
-       beberapa saat kemudian. */
-    p.wait = 0.35 + i * rand(0.85, 1.6);
+    p.wait = 0.55 + i * rand(1.4, 2.5);
     return p;
   });
 
@@ -2176,12 +2837,46 @@ function initPetals() {
   let t = 0;
   let last = 0;
   let raf = 0;
+  let isOffscreen = false;
+  const minFrameMs = lowEnd || small ? 36 : 28;
+
+  const isAmbientBlocked = () => (
+    document.hidden ||
+    isOffscreen ||
+    document.body.classList.contains("curtain-ambient-off") ||
+    document.body.classList.contains("curtain-hold") ||
+    document.body.classList.contains("guard-pending") ||
+    document.body.classList.contains("guard-on")
+  );
+
+  const halt = () => {
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+
+  const run = () => {
+    if (!raf && !isAmbientBlocked()) {
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    }
+  };
+
+  const syncPlayback = () => {
+    if (isAmbientBlocked()) halt();
+    else run();
+  };
 
   const frame = now => {
-    raf = requestAnimationFrame(frame);
-    if (document.body.classList.contains("curtain-ambient-off")) return;
+    raf = 0;
+    if (isAmbientBlocked()) return;
+
     const gap = now - last;
-    if (lowEnd && last && gap < 30) return;         /* ~30 fps di perangkat sederhana */
+    if (last && gap < minFrameMs) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const dt = last ? Math.min(0.05, gap / 1000) : 0.016;
     last = now;
     t += dt;
@@ -2210,7 +2905,7 @@ function initPetals() {
 
       if (p.y > H + p.size + 60 || p.x > W + 120) {
         p.active = false;
-        p.wait = rand(1.2, 3.4);
+        p.wait = rand(2.4, 5.4);
         continue;
       }
 
@@ -2230,19 +2925,29 @@ function initPetals() {
       ctx.drawImage(sprite, -p.size / 2, -p.size / 2, p.size, p.size);
     }
     ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(frame);
   };
 
-  const run = () => { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
-  const halt = () => { cancelAnimationFrame(raf); raf = 0; };
-  document.addEventListener("visibilitychange", () => (document.hidden ? halt() : run()));
+  document.addEventListener("visibilitychange", syncPlayback);
+  if ("MutationObserver" in window) {
+    new MutationObserver(syncPlayback).observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(entries => {
+      isOffscreen = Boolean(entries[0] && !entries[0].isIntersecting);
+      syncPlayback();
+    }, { threshold: 0 }).observe(cv);
+  }
 
   const begin = img => {
     sprite = makeSprite(img);
-    /* Bunga pertama masuk lebih dulu; sisanya menyusul satu per satu. */
     ps.forEach((p, i) => {
-      p.wait = 0.25 + i * rand(0.9, 1.7);
+      p.wait = 0.35 + i * rand(1.1, 2.2);
     });
-    run();
+    syncPlayback();
   };
 
   const img = new Image();
@@ -2254,45 +2959,94 @@ function initPetals() {
 initPetals();
 
 
-/* ====== 12d. NAMA FOOTER: MULAI SAAT 85% HALAMAN PENUTUP ======
-   Nama "membuka" setelah bagian penutup terlihat 85% dari tinggi halaman
-   footer, lalu menutup lagi dengan arah berlawanan saat pengunjung
-   menggulir ke atas. Animasi wipe ditangani CSS lewat .nick-in/.nick-out. */
+/* ====== 12d. NAMA FOOTER: ANIMASI SHAPE-IN PER HURUF BERULANG VIA IO ======
+   Setiap huruf dibungkus span (.nick-ch), muncul dengan translate3d + scale + opacity
+   secara stagger tiap kali #nick masuk viewport, dan di-reset saat keluar viewport. */
+let footerTypingController = { reset() {}, triggerIfVisible() {} };
+
 function initFooterName() {
   const section = document.querySelector("#penutup");
-  const nick = section && section.querySelector(".nick");
+  const nick = section && section.querySelector("#nick");
   if (!section || !nick) return;
 
-  let raf = 0;
-  const check = () => {
-    raf = 0;
+  let isVisible = false;
+  let rafOne = 0;
+  let rafTwo = 0;
+  let willChangeTimer = 0;
+
+  const cancelPending = () => {
+    if (rafOne) { cancelAnimationFrame(rafOne); rafOne = 0; }
+    if (rafTwo) { cancelAnimationFrame(rafTwo); rafTwo = 0; }
+    clearTimeout(willChangeTimer);
+    willChangeTimer = 0;
+  };
+
+  const resetShapeState = () => {
+    cancelPending();
+    if (reduceMotion) {
+      nick.dataset.shapeState = "done";
+      nick.classList.add("is-shape-in", "nick-in");
+      nick.classList.remove("is-animating-shape");
+      return;
+    }
+    nick.dataset.shapeState = "idle";
+    nick.classList.remove("is-shape-in", "nick-in", "nick-out", "is-animating-shape");
+  };
+
+  const playShapeIn = () => {
     if (!document.body.classList.contains("open")) return;
+    if (reduceMotion) {
+      nick.dataset.shapeState = "done";
+      nick.classList.add("is-shape-in", "nick-in");
+      nick.classList.remove("is-animating-shape");
+      return;
+    }
+    cancelPending();
+    nick.classList.remove("is-shape-in", "nick-in", "nick-out");
+    nick.classList.add("is-animating-shape");
+    nick.dataset.shapeState = "running";
 
-    const rect = section.getBoundingClientRect();
-    const visible = Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top);
-    const pageSize = Math.min(innerHeight, section.offsetHeight) || 1;
-    const shouldShow = visible / pageSize >= 0.85;
-    const isShown = nick.classList.contains("nick-in");
+    rafOne = requestAnimationFrame(() => {
+      rafOne = 0;
+      rafTwo = requestAnimationFrame(() => {
+        rafTwo = 0;
+        if (!isVisible && !document.body.classList.contains("open")) return;
+        nick.classList.add("is-shape-in", "nick-in");
+        nick.dataset.shapeState = "done";
+        willChangeTimer = setTimeout(() => {
+          nick.classList.remove("is-animating-shape");
+        }, 1680);
+      });
+    });
+  };
 
-    if (shouldShow && !isShown) {
-      /* Hapus kelas keluar lebih dulu, paksa satu reflow, lalu mainkan
-         wipe masuk lagi. Tanpa reflow, animasi yang sama tidak diputar
-         ulang saat pengunjung kembali ke footer. */
-      nick.classList.remove("nick-out");
-      void nick.offsetWidth;
-      nick.classList.add("nick-in");
-    } else if (!shouldShow && isShown) {
-      nick.classList.add("nick-out");
-      nick.classList.remove("nick-in");
+  footerTypingController = {
+    triggerIfVisible() {
+      if (isVisible && document.body.classList.contains("open")) playShapeIn();
+    },
+    reset() {
+      resetShapeState();
     }
   };
-  const schedule = () => {
-    if (!raf) raf = requestAnimationFrame(check);
-  };
 
-  addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", schedule, { passive: true });
-  setTimeout(check, 350);
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(entries => {
+      const entry = entries[0];
+      if (!entry) return;
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
+        if (!isVisible) {
+          isVisible = true;
+          if (document.body.classList.contains("open")) playShapeIn();
+        }
+      } else if (!entry.isIntersecting || entry.intersectionRatio <= 0.02) {
+        isVisible = false;
+        resetShapeState();
+      }
+    }, { threshold: [0, 0.02, 0.2, 0.45] }).observe(nick);
+  } else {
+    isVisible = true;
+    playShapeIn();
+  }
 }
 initFooterName();
 
@@ -2310,7 +3064,7 @@ const isOpen = () => document.body.classList.contains("open");
 
 /**
  * Membuka undangan: layar sambutan bergeser halus ke dashboard.
- * Dipicu oleh tombol "Buka undangan" pada sampul.
+ * Hanya perubahan UI kritis berjalan sinkron agar Processing Duration INP minimal.
  */
 function enterInvitation() {
   if (isOpen()) return;
@@ -2324,33 +3078,40 @@ function enterInvitation() {
     cover.classList.add("leave");
     clearTimeout(coverOutTimer);
     clearTimeout(coverHideTimer);
-    // Langsung picu keluarnya cover dalam 3D secara instan dan halus
     requestAnimationFrame(() => {
       cover.classList.add("out");
     });
     coverHideTimer = setTimeout(() => {
       cover.style.display = "none";
+      coverFlorals.forEach(el => el.classList.remove("run"));
+      if (typeof window.clearSakura === "function") window.clearSakura();
     }, 1150);
   }
 
-  startMusic();
-  window.scrollTo(0, 0);
-
-  /* Pindahkan fokus ke bagian pertama agar pengguna keyboard tidak tertinggal
-     pada tombol segel yang sudah tersembunyi. */
-  const home = $("#home");
-  if (home) {
-    home.setAttribute("tabindex", "-1");
-    try {
-      home.focus({ preventScroll: true });
-    } catch (_) {}
-  }
-
   startedAt = Date.now();
-  startReveals();
-  observeReveals();
-  initTilt();
-  setTimeout(() => $$(".car").forEach(c => c.mark && c.mark()), 550);
+
+  /* Tunda inisialisasi non-kritis agar click handler selesai < 10ms */
+  afterPaint(() => {
+    window.scrollTo(0, 0);
+    applyActiveNav("#home");
+    const home = $("#home");
+    if (home) {
+      home.setAttribute("tabindex", "-1");
+      try {
+        home.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+    startReveals();
+    footerTypingController.triggerIfVisible();
+  });
+
+  setTimeout(() => {
+    startMusic();
+  }, 0);
+
+  whenIdle(() => {
+    $$(".car").forEach(c => c.mark && c.mark());
+  });
 }
 
 const openBtn = $("#openBtn");
@@ -2361,33 +3122,107 @@ if (openBtn) {
 const pill = $("#pill");
 const pillBtn = $("#pillBtn");
 if (pillBtn && pill) {
-  pillBtn.onclick = () => pill.classList.toggle("min");
+  pillBtn.onclick = () => {
+    pill.classList.toggle("min");
+    pillBtn.blur();
+  };
+}
+
+const navLinks = [...$$("#pill a")];
+const sectionRatios = new Map();
+let activeNavHash = "#home";
+let navLockUntil = 0;
+let navSyncRaf = 0;
+
+function applyActiveNav(hash) {
+  if (!hash) return;
+  activeNavHash = hash;
+  navLinks.forEach(link => {
+    const isMatch = link.hash === hash;
+    link.classList.toggle("on", isMatch);
+    if (isMatch) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+function scheduleNavSync() {
+  if (navSyncRaf) return;
+  navSyncRaf = requestAnimationFrame(() => {
+    navSyncRaf = 0;
+    if (Date.now() < navLockUntil) return;
+    if (window.scrollY < 72 && sectionRatios.has("home")) {
+      applyActiveNav("#home");
+      return;
+    }
+    let bestId = "";
+    let bestScore = 0;
+    sectionRatios.forEach((ratio, id) => {
+      if (ratio > bestScore) {
+        bestScore = ratio;
+        bestId = id;
+      }
+    });
+    if (bestId && bestScore > 0.04) applyActiveNav("#" + bestId);
+  });
 }
 
 document.addEventListener("click", e => {
   const p = $("#pill");
   if (!p) return;
-  if (!p.contains(e.target) || e.target.closest("a")) {
+  const anchor = e.target.closest("a[href^='#']");
+  if (!p.contains(e.target) || anchor) {
     p.classList.add("min");
   }
-  const anchor = e.target.closest("a[href^='#']");
   if (anchor) {
-    const target = document.querySelector(anchor.getAttribute("href"));
+    const hash = anchor.getAttribute("href");
+    const target = hash ? document.querySelector(hash) : null;
+    anchor.blur();
     if (target) {
       e.preventDefault();
+      navLockUntil = Date.now() + 700;
+      applyActiveNav(hash);
+      /* Pastikan section tujuan & reveal dalamnya segera aktif saat lompat melewati area content-visibility:auto. */
+      target.querySelectorAll(".reveal:not(.is-in)").forEach(el => {
+        el.classList.add("is-in");
+        revealObserver.unobserve(el);
+      });
       target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+
+      /* Penyelarasan ulang 1 frame setelah visibility/render aktif agar posisi anchor akurat. */
+      requestAnimationFrame(() => {
+        if (typeof updateProgress === "function") updateProgress();
+        if (reduceMotion) {
+          const top = target.getBoundingClientRect().top;
+          if (Math.abs(top) > 28) target.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      });
+      setTimeout(() => {
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        if (Math.abs(rect.top) > 72) {
+          target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        }
+        if (typeof updateProgress === "function") updateProgress();
+      }, reduceMotion ? 40 : 480);
+      setTimeout(scheduleNavSync, reduceMotion ? 60 : 720);
     }
   }
 });
 
 const sectionObserver = new IntersectionObserver(entries => {
   entries.forEach(entry => {
-    if (!entry.isIntersecting) return;
-    $$("#pill a").forEach(link => link.classList.toggle("on", link.hash === "#" + entry.target.id));
+    const id = entry.target && entry.target.id;
+    if (!id) return;
+    sectionRatios.set(id, entry.isIntersecting ? entry.intersectionRatio : 0);
   });
-}, { rootMargin: "-42% 0px -48% 0px", threshold: 0 });
+  scheduleNavSync();
+}, { rootMargin: "-14% 0px -24% 0px", threshold: [0, 0.12, 0.3, 0.55, 0.8] });
 
-$$("main section").forEach(s => sectionObserver.observe(s));
+$$("main section[id]").forEach(s => {
+  sectionRatios.set(s.id, s.id === "home" ? 1 : 0);
+  sectionObserver.observe(s);
+});
+applyActiveNav(activeNavHash);
 
 /* Ornamen sakura di footer Mempelai hanya bergoyang saat terlihat, supaya
    compositor tidak bekerja untuk bagian yang jauh di luar layar. Mulai
@@ -2420,7 +3255,7 @@ function createSakuraWave(band) {
   const SRC = "assets/sakura-branch-h.svg?v=16";
   const TILE_W = 900, TILE_H = 240;  // ukuran viewBox SVG
   const STEM = 0.55;                 // posisi garis tangkai (fraksi tinggi)
-  const COL = 8;                     // lebar kolom (px CSS); gelombang landai, jadi tidak perlu lebih rapat
+  const COL = 10;                    // lebar kolom (px CSS) untuk efisiensi GPU canvas
   const MARGIN = 16;                 // sisa sumber kiri/kanan untuk geser mendatar
   const BLEED = 18;                  // kelebihan kiri/kanan, sama seperti versi CSS
   const canvas = document.createElement("canvas");
@@ -2430,12 +3265,11 @@ function createSakuraWave(band) {
   if (!ctx || !window.fetch) return null;
 
   let img = null, base = null, dpr = 1;
-  let ready = false, active = false, raf = 0, resizeTimer = 0;
+  let ready = false, active = false, raf = 0, resizeTimer = 0, lastDrawMs = 0;
 
   const loadImage = () => fetch(SRC)
     .then(r => { if (!r.ok) throw new Error("svg"); return r.text(); })
     .then(txt => {
-      // SVG hanya punya viewBox; beri width/height agar bisa digambar di canvas.
       const svg = txt.replace("<svg", `<svg width="${TILE_W}" height="${TILE_H}"`);
       const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
       return new Promise((res, rej) => {
@@ -2450,7 +3284,7 @@ function createSakuraWave(band) {
     const w = band.clientWidth + BLEED * 2;
     const h = band.clientHeight;
     if (!img || w <= BLEED * 2 || h <= 0) return false;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
 
@@ -2463,18 +3297,17 @@ function createSakuraWave(band) {
     tiles.width = sw;
     tiles.height = th;
     const tc = tiles.getContext("2d");
-    tc.imageSmoothingQuality = "high";
+    tc.imageSmoothingQuality = "medium";
     let x = Math.round((sw - tw) / 2);
     x -= Math.ceil(x / tw) * tw;
     for (; x < sw; x += tw) tc.drawImage(img, x, 0, tw, th);
 
-    // Glow dilukis sekali di sini, bukan lewat filter CSS tiap frame.
     base = document.createElement("canvas");
     base.width = sw;
     base.height = th;
     const bc = base.getContext("2d");
     bc.shadowColor = "rgba(234, 131, 167, 0.16)";
-    bc.shadowBlur = 20 * dpr;
+    bc.shadowBlur = 16 * dpr;
     bc.drawImage(tiles, 0, 0);
     return true;
   }
@@ -2487,20 +3320,16 @@ function createSakuraWave(band) {
     const cssH = H / dpr;
     ctx.clearRect(0, 0, W, H);
 
-    // Embusan: kekuatan angin berubah pelan dan tidak berulang rapi.
-    const gust = still ? 0 : 0.5 + 0.5 * Math.sin(t * 0.21) * (0.65 + 0.35 * Math.sin(t * 0.57 + 1.3));
-    const amp = still ? 0 : 0.38 + 0.62 * gust;
+    const gust = still ? 0 : 0.5 + 0.5 * Math.sin(t * 0.14) * (0.65 + 0.35 * Math.sin(t * 0.38 + 1.3));
+    const amp = still ? 0 : 0.34 + 0.56 * gust;
     const stem = STEM * H;
 
     for (let x = 0; x < W; x += col) {
       const xc = x / dpr;
-      // 1) riak tangkai: dua gelombang berjalan ke kanan
-      const ripple = Math.sin(xc * 0.0105 - t * 0.9) + 0.5 * Math.sin(xc * 0.023 - t * 1.7 + 1.1);
-      const dy = cssH * 0.026 * amp * ripple * dpr;
-      // 2) ayunan bunga & daun terhadap garis tangkai
-      const f = 1 + 0.042 * amp * Math.sin(xc * 0.008 - t * 1.1 + 0.6);
-      // 3) dorongan mendatar halus
-      const dx = cssH * 0.05 * amp * Math.sin(xc * 0.006 - t * 0.8 + 0.4) * dpr;
+      const ripple = Math.sin(xc * 0.0105 - t * 0.65) + 0.5 * Math.sin(xc * 0.023 - t * 1.2 + 1.1);
+      const dy = cssH * 0.024 * amp * ripple * dpr;
+      const f = 1 + 0.036 * amp * Math.sin(xc * 0.008 - t * 0.8 + 0.6);
+      const dx = cssH * 0.044 * amp * Math.sin(xc * 0.006 - t * 0.6 + 0.4) * dpr;
 
       let sx = x + m + dx;
       sx = Math.max(0, Math.min(base.width - col, sx));
@@ -2510,8 +3339,11 @@ function createSakuraWave(band) {
 
   function frame(now) {
     raf = 0;
-    if (!active) return;
-    draw(now / 1000, false);
+    if (!active || document.hidden) return;
+    if (!lastDrawMs || now - lastDrawMs >= 32) {
+      lastDrawMs = now;
+      draw(now / 1000, false);
+    }
     raf = requestAnimationFrame(frame);
   }
 
@@ -2643,8 +3475,7 @@ function returnToCover() {
   $$(".reveal.is-in").forEach(el => {
     el.classList.remove("is-in");
   });
-  const footerNick = $("#nick");
-  if (footerNick) footerNick.classList.remove("nick-in", "nick-out");
+  footerTypingController.reset();
   resetSectionFlow();
   revealStarted = false;
 }
@@ -2652,6 +3483,7 @@ function returnToCover() {
 
 /* ====== 15. PROGRESS BAR ====== */
 const progressBar = $("#progress i");
+const progressEl = $("#progress");
 let progressRaf = 0;
 
 /**
@@ -2663,13 +3495,19 @@ function updateProgress() {
   const max = h.scrollHeight - h.clientHeight;
   const value = max > 0 ? Math.min(1, h.scrollTop / max) : 0;
   if (progressBar) progressBar.style.transform = `scaleX(${value})`;
-  const progEl = $("#progress");
-  if (progEl) progEl.classList.toggle("show", isOpen() && h.scrollTop > 20);
+  if (progressEl) progressEl.classList.toggle("show", isOpen() && h.scrollTop > 20);
 }
 
-addEventListener("scroll", () => {
+const queueProgress = () => {
   progressRaf = progressRaf || requestAnimationFrame(updateProgress);
-}, { passive: true });
+};
+
+addEventListener("scroll", queueProgress, { passive: true });
+addEventListener("resize", queueProgress, { passive: true });
+if ("ResizeObserver" in window) {
+  const mainEl = document.querySelector("main");
+  if (mainEl) new ResizeObserver(queueProgress).observe(mainEl);
+}
 
 
 /* ====== 16. AMPLOP 3D PEMBUKA UNDANGAN ====== */
@@ -2821,23 +3659,30 @@ if (envBox && envSeal) {
 
 /* ====== 17. INITIALIZATION ====== */
 async function boot() {
-  const gate = await resolveGuest();
-  if (!gate || !gate.ok) {
-    showGuard((gate && gate.reason) || "invalid");
-    return;
-  }
-  document.body.classList.remove("guard-pending");
   try {
+    if (!privateGate && !KEY) {
+      document.body.classList.remove("guard-pending");
+      renderContent();
+      primeCoverArt();
+      whenIdle(() => initAllStages());
+      whenIdle(() => loadWishes());
+      return;
+    }
+
+    const gate = await resolveGuest();
+    if (!gate || !gate.ok) {
+      showGuard((gate && gate.reason) || "invalid");
+      return;
+    }
+    document.body.classList.remove("guard-pending");
     renderContent();
     primeCoverArt();
-    /* Pekerjaan berat dipisahkan ke waktu luang: sampul tampil lebih cepat
-       dan ketukan pertama pengunjung tidak tertahan tugas panjang. */
     whenIdle(() => initAllStages());
-    whenIdle(() => initTilt());
     await loadWishes();
     observeReveals();
   } catch (err) {
     console.error("Inisialisasi undangan:", err);
+    document.body.classList.remove("guard-pending");
     renderContent();
     primeCoverArt();
     initAllStages();

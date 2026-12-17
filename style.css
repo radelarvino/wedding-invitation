@@ -1691,21 +1691,13 @@ html.js .sec-head.reveal.is-in,
 }
 
 @keyframes cdPulse {
-  from {
-    box-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.2),
-      0 16px 32px -4px rgba(0, 0, 0, 0.45),
-      0 0 14px rgba(229, 207, 168, 0.08),
-      inset 0 1px 1.5px rgba(255, 255, 255, 0.2),
-      inset 0 -2px 3px rgba(0, 0, 0, 0.4);
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.99);
   }
-  to {
-    box-shadow:
-      0 4px 8px -1px rgba(0, 0, 0, 0.22),
-      0 20px 38px -4px rgba(0, 0, 0, 0.52),
-      0 0 26px rgba(229, 207, 168, 0.22),
-      inset 0 1px 2px rgba(255, 255, 255, 0.3),
-      inset 0 -2px 3px rgba(0, 0, 0, 0.4);
+  50% {
+    opacity: 0.68;
+    transform: scale(1.03);
   }
 }
 
@@ -2199,8 +2191,9 @@ textarea {
 }
 
 .wish {
+  box-sizing: border-box;
   text-align: left;
-  padding: clamp(5rem, 5rem , 1.7rem);
+  padding: clamp(0.95rem, 2.2vw, 1.35rem) clamp(1.05rem, 2.4vw, 1.45rem);
 }
 
 .wish-top {
@@ -3867,7 +3860,14 @@ body.locked #petals {
 
 .floral.run .fl-in {
   will-change: transform;
-  animation: windMain 9s ease-in-out 2.4s infinite both;
+  animation: windMain 16s ease-in-out 2.4s infinite both;
+}
+
+.floral:not(.run) .fl-in,
+.floral:not(.run) .br.sway,
+.floral:not(.run) .tw1 {
+  animation-play-state: paused !important;
+  will-change: auto;
 }
 
 @keyframes windMain {
@@ -3878,14 +3878,10 @@ body.locked #petals {
   100% { transform: rotate(-2.2deg); }
 }
 
-/* Kuntum di bingkai sampul ikut bergoyang, bukan hanya tangkainya. Geraknya
-   kecil dan memakai transform saja; --bd dari tiap kuntum membuat goyangan
-   tidak serempak. Hanya kuntum besar yang ditandai .sway yang ikut bergerak:
-   kalau keempat puluh kuntum beranimasi sendiri, tiap frame harus menggambar
-   ulang seluruh SVG dan ponsel kelas menengah jadi tersendat. */
+/* Kuntum di bingkai sampul ikut bergoyang lambat, otomatis jeda saat offscreen. */
 #cover .floral.run .br.sway {
   transform-origin: 0 0;
-  animation: coverBloomSway 8s ease-in-out var(--bd, 0s) infinite both;
+  animation: coverBloomSway 14s ease-in-out var(--bd, 0s) infinite both;
 }
 
 @keyframes coverBloomSway {
@@ -4048,8 +4044,8 @@ body.locked #petals {
 }
 
 @keyframes kickerIn {
-  from { opacity: 0; letter-spacing: 0.7em; transform: translate3d(0, -10px, 0); }
-  to   { opacity: 1; letter-spacing: 0.4em; transform: none; }
+  from { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes ornIn {
@@ -4058,8 +4054,8 @@ body.locked #petals {
 }
 
 @keyframes dateIn {
-  from { opacity: 0; letter-spacing: 0.55em; transform: translate3d(0, 10px, 0); }
-  to   { opacity: 1; letter-spacing: 0.26em; transform: none; }
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes btnPop {
@@ -4079,13 +4075,13 @@ body.locked #petals {
 }
 
 @keyframes kickerInM {
-  from { opacity: 0; letter-spacing: 0.6em; transform: translate3d(0, -10px, 0); }
-  to   { opacity: 1; letter-spacing: 0.3em; transform: none; }
+  from { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes dateInM {
-  from { opacity: 0; letter-spacing: 0.5em; transform: translate3d(0, 10px, 0); }
-  to   { opacity: 1; letter-spacing: 0.26em; transform: none; }
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @media (max-width: 340px) {
@@ -4093,8 +4089,8 @@ body.locked #petals {
 }
 
 @keyframes dateInXS {
-  from { opacity: 0; letter-spacing: 0.4em; transform: translate3d(0, 10px, 0); }
-  to   { opacity: 1; letter-spacing: 0.14em; transform: none; }
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 /* ---------- Nama di footer: efek ketikan ---------- */
@@ -4836,18 +4832,17 @@ main > section.s-closing {
 /* ---------- Footer: nama mempelai masuk dengan lembut (tanpa efek ketik) ---------- */
 .nick.reveal {
   opacity: 0;
-  transform: translate3d(0, 26px, 0) scale(0.94);
-  filter: blur(10px);
+  transform: translate3d(-16px, 0, 0) scale(0.96);
+  filter: none;
   transition:
-    opacity 1.1s var(--ease-out),
-    transform 1.35s var(--ease-out),
-    filter 1.1s var(--ease-out);
+    opacity 0.9s var(--ease-out),
+    transform 1.05s var(--ease-out);
 }
 
 .nick.reveal.is-in {
   opacity: 1;
   transform: none;
-  filter: blur(0);
+  filter: none;
 }
 
 .nick.split .ch,
@@ -7468,12 +7463,12 @@ main > section {
   .eyebrow, .lead, .ayat, .ayat-id, .nick, .credit, .closing-text,
   .ayat-id span, .credit span
 ) {
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
 }
 
 /* ---------------------------------------------------------------------
-   Transisi warna antar-bagian: lapisan tipis di tepi atas/bawah dengan
-   soft-light, sehingga batas cream–navy tidak terlihat seperti potongan.
+   Transisi warna antar-bagian: gradien tipis tanpa mix-blend-mode agar
+   compositing antar-layer ringan di semua layar.
    --------------------------------------------------------------------- */
 main > section::after {
   content: "";
@@ -7484,8 +7479,7 @@ main > section::after {
   background:
     linear-gradient(180deg, var(--edge-top, transparent) 0, transparent clamp(46px, 9vh, 96px)),
     linear-gradient(0deg, var(--edge-bottom, transparent) 0, transparent clamp(46px, 9vh, 96px));
-  mix-blend-mode: soft-light;
-  opacity: 1;
+  opacity: 0.85;
 }
 
 #home {
@@ -7901,7 +7895,6 @@ main > section::after {
   background:
     linear-gradient(180deg, var(--edge-top, transparent) 0, transparent clamp(34px, 5.5vh, 64px)),
     linear-gradient(0deg, var(--edge-bottom, transparent) 0, transparent clamp(34px, 5.5vh, 64px));
-  mix-blend-mode: soft-light;
 }
 
 /* Halaman navy: tepi hanya digelapkan tipis, tanpa aksen cream. */
@@ -7979,33 +7972,28 @@ main > section::after {
   animation-delay: 3.1s;
 }
 
-/* Sampul keluar lebih halus: terangkat sedikit, memudar, lalu blur. */
+/* Sampul keluar lebih halus: GPU compositor-only tanpa filter blur. */
 #cover {
   transition:
-    transform 1.05s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.9s ease,
-    filter 1s ease;
-  will-change: transform, opacity, filter;
+    transform 0.95s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.8s ease;
+  will-change: transform, opacity;
 }
 
 #cover.out {
   transform: translate3d(0, -7vh, 0) scale(1.03);
   opacity: 0;
-  filter: blur(6px);
 }
 
 main {
-  transform: translateY(26px) scale(0.998);
-  filter: blur(4px);
+  transform: translate3d(0, 26px, 0) scale(0.996);
   transition:
-    opacity 1s 0.1s ease,
-    transform 1.3s 0.1s var(--ease-out),
-    filter 1.1s 0.1s ease;
+    opacity 0.8s 0.08s ease,
+    transform 1.05s 0.08s var(--ease-out);
 }
 
 body.open main {
   transform: none;
-  filter: none;
 }
 
 @media (max-width: 599px) {
@@ -8136,30 +8124,27 @@ body.open main {
 .nick.reveal {
   opacity: 1;
   transform: none;
-  filter: none;
   transition: none;
 }
 
 .nick-wipe {
   display: inline-block;
-  clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
-  transform: translate3d(-0.04em, 0, 0);
-  will-change: clip-path, transform;
+  transform-origin: 0% 50%;
+  transform: translate3d(-0.04em, 0, 0) scaleX(0.01);
+  opacity: 0;
 }
 
 .nick.reveal.nick-in .nick-wipe {
-  animation: nickWipe 2.8s cubic-bezier(0.45, 0.02, 0.22, 1) both;
+  animation: nickWipe 1.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes nickWipe {
   0% {
-    clip-path: polygon(0 0, -2% 0, -10% 100%, 0 100%);
-    transform: translate3d(-0.05em, 0, 0);
-    opacity: 0.55;
+    transform: translate3d(-0.04em, 0, 0) scaleX(0.06);
+    opacity: 0;
   }
   100% {
-    clip-path: polygon(0 0, 112% 0, 100% 100%, 0 100%);
-    transform: none;
+    transform: translate3d(0, 0, 0) scaleX(1);
     opacity: 1;
   }
 }
@@ -9841,7 +9826,7 @@ main > section {
     rgba(255, 244, 220, 0.09) 48%,
     rgba(255, 255, 255, 0.04) 51%,
     transparent 60%);
-  mix-blend-mode: screen;
+  mix-blend-mode: normal;
   transform: translateX(-135%);
   animation: envSheen 9s 1.6s ease-in-out infinite;
 }
@@ -10451,7 +10436,6 @@ html.js #cerita .jr-item.reveal.is-in,
       rgba(255, 228, 184, 0.34) 34%,
       rgba(255, 210, 226, 0.16) 56%,
       transparent 72%);
-  filter: blur(2px);
   opacity: 0;
 }
 
@@ -11187,13 +11171,11 @@ html.js #cerita .jr-item.is-in,
 @keyframes envPlaqueIn {
   from {
     opacity: 0;
-    transform: perspective(900px) translate3d(0, 28px, -70px) rotateX(9deg) scale(0.96);
-    filter: blur(5px);
+    transform: perspective(900px) translate3d(0, 24px, -50px) rotateX(8deg) scale(0.96);
   }
   to {
     opacity: 1;
     transform: perspective(900px) translate3d(0, 0, 0) rotateX(0) scale(1);
-    filter: blur(0);
   }
 }
 
@@ -11255,110 +11237,88 @@ html.js #cerita .jr-item.is-in,
   body.env-open #cover .cover-foot.anim { animation-delay: 3.4s; }
 }
 
-/* Nama masuk seperti lembaran yang difokuskan dari kedalaman. */
+/* Nama masuk seperti lembaran yang difokuskan dari kedalaman (compositor-only). */
 @keyframes coverRise {
   from {
     opacity: 0;
-    transform: perspective(900px) translate3d(0, 30px, -60px) rotateX(7deg) scale(0.985);
-    filter: blur(6px);
+    transform: perspective(900px) translate3d(0, 26px, -45px) rotateX(6deg) scale(0.975);
   }
   to {
     opacity: 1;
     transform: perspective(900px) translate3d(0, 0, 0) rotateX(0) scale(1);
-    filter: blur(0);
   }
 }
 
 @keyframes letterIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 0.4em, -26px) rotate(-7deg);
-    filter: blur(4px);
+    transform: translate3d(0, 0.35em, -20px) rotate(-5deg) scale(0.96);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 
 @keyframes kickerIn {
   from {
     opacity: 0;
-    letter-spacing: 0.7em;
-    transform: perspective(700px) translate3d(0, -12px, -30px);
-    filter: blur(3px);
+    transform: perspective(700px) translate3d(0, -10px, -20px) scale(0.96);
   }
   to {
     opacity: 1;
-    letter-spacing: 0.4em;
     transform: none;
-    filter: blur(0);
   }
 }
 
 @keyframes kickerInM {
   from {
     opacity: 0;
-    letter-spacing: 0.6em;
-    transform: perspective(700px) translate3d(0, -12px, -30px);
-    filter: blur(3px);
+    transform: perspective(700px) translate3d(0, -10px, -20px) scale(0.96);
   }
   to {
     opacity: 1;
-    letter-spacing: 0.3em;
     transform: none;
-    filter: blur(0);
   }
 }
 
 @keyframes dateIn {
   from {
     opacity: 0;
-    letter-spacing: 0.55em;
-    transform: translate3d(0, 12px, -24px);
-    filter: blur(3px);
+    transform: translate3d(0, 12px, -18px) scale(0.96);
   }
   to {
     opacity: 1;
-    letter-spacing: 0.26em;
     transform: none;
-    filter: blur(0);
   }
 }
 
 @keyframes dateInM {
   from {
     opacity: 0;
-    letter-spacing: 0.5em;
-    transform: translate3d(0, 12px, -24px);
-    filter: blur(3px);
+    transform: translate3d(0, 12px, -18px) scale(0.96);
   }
   to {
     opacity: 1;
-    letter-spacing: 0.26em;
     transform: none;
-    filter: blur(0);
   }
 }
 
 @keyframes guestCardIn {
   from {
     opacity: 0;
-    transform: perspective(900px) translate3d(0, 30px, -55px) rotateX(7deg) scale(0.96);
-    filter: blur(4px);
+    transform: perspective(900px) translate3d(0, 26px, -40px) rotateX(6deg) scale(0.96);
   }
   to {
     opacity: 1;
     transform: perspective(900px) translate3d(0, 0, 0) rotateX(0) scale(1);
-    filter: blur(0);
   }
 }
 
 @keyframes btnPop {
   from {
     opacity: 0;
-    transform: perspective(700px) translate3d(0, 20px, -20px) rotateX(6deg) scale(0.92);
+    transform: perspective(700px) translate3d(0, 18px, -18px) rotateX(5deg) scale(0.93);
   }
   to {
     opacity: 1;
@@ -11370,44 +11330,45 @@ html.js #cerita .jr-item.is-in,
   from {
     opacity: 0;
     transform: translate3d(0, 10px, 0);
-    filter: blur(3px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 
-/* Main masuk dari ruang yang lebih dalam, lalu tajam saat sampul pergi. */
+/* Main masuk dari ruang yang lebih dalam (compositor transform + opacity saja). */
 main {
-  transform: perspective(1400px) translate3d(0, 34px, -40px) scale(0.992);
-  filter: blur(5px);
+  transform: translate3d(0, 26px, 0) scale(0.994);
   transition:
-    opacity 1.05s 0.2s,
-    transform 1.35s 0.2s var(--ease-out),
-    filter 0.95s 0.25s ease;
+    opacity 0.72s 0.1s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.96s 0.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.open main {
   transform: none;
-  filter: none;
 }
 
-/* Judul section masuk berlapis: blur tipis, kedalaman, lalu tegas. */
+/* Judul section masuk berlapis dengan stagger halus (compositor-only). */
 .sec-head.reveal > * {
-  filter: blur(5px);
-  transform: perspective(900px) translate3d(0, 24px, -48px) rotateX(9deg);
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
   transition:
-    opacity 0.7s var(--ease-out),
-    transform 0.95s var(--ease-out),
-    filter 0.8s var(--ease-out);
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sec-head.reveal.is-in > * {
   opacity: 1;
-  filter: blur(0);
-  transform: perspective(900px) translate3d(0, 0, 0) rotateX(0);
+  transform: translate3d(0, 0, 0);
+}
+
+.sec-head.reveal.is-in > *:nth-child(2) {
+  transition-delay: 75ms;
+}
+
+.sec-head.reveal.is-in > *:nth-child(3) {
+  transition-delay: 145ms;
 }
 
 /* ---------------------------------------------------------------------
@@ -11702,7 +11663,7 @@ body.open main {
   transition: none;
   transform-origin: left center;
   backface-visibility: hidden;
-  will-change: transform, filter;
+  will-change: transform;
 }
 
 #env .env-curtain-r {
@@ -11720,75 +11681,63 @@ body.open main {
 @keyframes envCurtainSweepL {
   0% {
     transform: translate3d(0, 0, 0) rotateY(0) scaleX(1) skewY(0);
-    filter: brightness(1);
   }
   10% {
     transform: translate3d(1.4%, 0, 0) rotateY(-1.8deg) scaleX(0.994) skewY(0.2deg);
-    filter: brightness(1.05);
   }
   30% {
     transform: translate3d(-18%, 0.15%, 0) rotateY(3deg) scaleX(0.93) skewY(0.35deg);
-    filter: brightness(1.01);
   }
   56% {
     transform: translate3d(-47%, 0.45%, 0) rotateY(6.5deg) scaleX(0.81) skewY(-0.25deg);
-    filter: brightness(0.97);
   }
   78% {
     transform: translate3d(-79%, 0.2%, 0) rotateY(9deg) scaleX(0.66) skewY(0.18deg);
-    filter: brightness(0.92);
   }
   100% {
     transform: translate3d(-112%, 0, 0) rotateY(10deg) scaleX(0.52) skewY(0);
-    filter: brightness(0.86);
   }
 }
 
 @keyframes envCurtainSweepR {
   0% {
     transform: translate3d(0, 0, 0) rotateY(0) scaleX(1) skewY(0);
-    filter: brightness(1);
   }
   10% {
     transform: translate3d(-1.4%, 0, 0) rotateY(1.8deg) scaleX(0.994) skewY(-0.2deg);
-    filter: brightness(1.05);
   }
   30% {
     transform: translate3d(18%, 0.15%, 0) rotateY(-3deg) scaleX(0.93) skewY(-0.35deg);
-    filter: brightness(1.01);
   }
   56% {
     transform: translate3d(47%, 0.45%, 0) rotateY(-6.5deg) scaleX(0.81) skewY(0.25deg);
-    filter: brightness(0.97);
   }
   78% {
     transform: translate3d(79%, 0.2%, 0) rotateY(-9deg) scaleX(0.66) skewY(-0.18deg);
-    filter: brightness(0.92);
   }
   100% {
     transform: translate3d(112%, 0, 0) rotateY(-10deg) scaleX(0.52) skewY(0);
-    filter: brightness(0.86);
   }
 }
 
-/* Cahaya menyapu lipatan kain saat tirai ditarik. */
+/* Cahaya menyapu lipatan kain lewat lapisan translate3d (compositor-only). */
 #env .env-sheen {
   position: absolute;
   inset: 0;
   z-index: 1;
   display: block;
+  width: 240%;
   opacity: 0;
   pointer-events: none;
   background:
     linear-gradient(103deg,
       transparent 32%,
       rgba(255, 244, 216, 0.06) 41%,
-      rgba(255, 236, 190, 0.28) 48%,
-      rgba(255, 250, 232, 0.36) 51%,
-      rgba(255, 220, 170, 0.12) 57%,
-      transparent 66%)
-    0 0 / 250% 100% no-repeat;
-  mix-blend-mode: screen;
+      rgba(255, 236, 190, 0.26) 48%,
+      rgba(255, 250, 232, 0.32) 51%,
+      rgba(255, 220, 170, 0.1) 57%,
+      transparent 66%);
+  transform: translate3d(25%, 0, 0);
 }
 
 #env.opening .env-curtain-l .env-sheen {
@@ -11802,14 +11751,14 @@ body.open main {
 @keyframes envClothSheen {
   0% {
     opacity: 0;
-    background-position: 135% 0;
+    transform: translate3d(25%, 0, 0);
   }
   18% {
     opacity: 0.9;
   }
   100% {
     opacity: 0;
-    background-position: -85% 0;
+    transform: translate3d(-65%, 0, 0);
   }
 }
 
@@ -11824,16 +11773,13 @@ body.open main {
   0% {
     transform: perspective(1300px) translate3d(0, 0, 0) rotateX(0);
     opacity: 1;
-    filter: brightness(1);
   }
   12% {
     transform: perspective(1300px) translate3d(0, 6px, 0) rotateX(2.5deg);
-    filter: brightness(1.04);
   }
   100% {
     transform: perspective(1300px) translate3d(0, -114%, -30px) rotateX(-22deg);
     opacity: 0;
-    filter: brightness(0.8);
   }
 }
 
@@ -11887,7 +11833,7 @@ body.open main {
 #env .env-plaque {
   overflow: hidden;
   transform-origin: 50% 60%;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
 }
 
 #env.opening .env-plaque {
@@ -11898,21 +11844,17 @@ body.open main {
   0% {
     transform: perspective(900px) translate3d(0, 0, 0) rotateX(0) scale(1);
     opacity: 1;
-    filter: blur(0);
   }
   12% {
     transform: perspective(900px) translate3d(0, 4px, 0) rotateX(1.6deg) scale(0.998);
-    filter: brightness(0.98);
   }
   46% {
     transform: perspective(900px) translate3d(0, -22px, -22px) rotateX(-4deg) scale(0.982);
     opacity: 0.94;
-    filter: blur(0.3px);
   }
   100% {
     transform: perspective(900px) translate3d(0, -74px, -110px) rotateX(-12deg) scale(0.9);
     opacity: 0;
-    filter: blur(2.4px);
   }
 }
 
@@ -11958,25 +11900,20 @@ body.open main {
   0% {
     transform: none;
     opacity: 1;
-    filter: blur(0);
   }
   13% {
     transform: scale(0.9) rotate(-2deg);
-    filter: brightness(0.92);
   }
   30% {
     transform: scale(1.05) rotate(1.5deg);
-    filter: brightness(1.08);
   }
   62% {
     transform: translate3d(0, 16px, 30px) rotate(6deg) scale(1.02);
     opacity: 0.86;
-    filter: blur(0.4px);
   }
   100% {
     transform: translate3d(0, 58px, 70px) rotate(14deg) scale(0.86);
     opacity: 0;
-    filter: blur(2px);
   }
 }
 
@@ -12092,7 +12029,7 @@ body.open main {
       rgba(246, 158, 116, 0) 74%);
   filter: blur(7px);
   transform: translate(-50%, 34%) scale(0.9);
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
 }
 
 #env.opening .env-sun {
@@ -12103,21 +12040,17 @@ body.open main {
   0% {
     opacity: 0;
     transform: translate(-50%, 34%) scale(0.9);
-    filter: blur(18px);
   }
   24% {
     opacity: 0.42;
-    filter: blur(11px);
   }
   58% {
     opacity: 0.82;
     transform: translate(-50%, 9%) scale(1);
-    filter: blur(5px);
   }
   100% {
     opacity: 0.76;
     transform: translate(-50%, 0) scale(1.06);
-    filter: blur(3px);
   }
 }
 
@@ -12133,8 +12066,6 @@ body.open main {
       rgba(255, 222, 172, 0.28) 30%,
       rgba(249, 186, 152, 0.14) 54%,
       rgba(247, 182, 202, 0) 76%);
-  filter: blur(34px);
-  mix-blend-mode: screen;
   opacity: 0;
   transform: translate(-50%, -44%) scale(0.62);
 }
@@ -12177,8 +12108,6 @@ body.open main {
     rgba(255, 236, 194, 0) 1deg 9deg);
   -webkit-mask-image: radial-gradient(closest-side, transparent 6%, #000 30%, rgba(0, 0, 0, 0.55) 58%, transparent 78%);
   mask-image: radial-gradient(closest-side, transparent 6%, #000 30%, rgba(0, 0, 0, 0.55) 58%, transparent 78%);
-  mix-blend-mode: screen;
-  filter: blur(1.5px);
   transform: translate(-50%, -50%) scale(0.82) rotate(-3deg);
   will-change: transform, opacity;
 }
@@ -12649,22 +12578,19 @@ body.open main {
   }
 }
 
-/* Nama menghilang dari tengah: keluar seperti lembaran yang menyusut vertikal. */
+/* Nama menghilang dari tengah: transform scaleY + opacity (compositor-only). */
 @keyframes envCrestCopyOut {
   0% {
-    clip-path: inset(0 0 0 0);
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) scaleY(1);
   }
   46% {
-    clip-path: inset(18% 0 18% 0);
     opacity: 0.82;
-    transform: translateY(-4px);
+    transform: translate3d(0, -4px, 0) scaleY(0.64);
   }
   100% {
-    clip-path: inset(50% 0 50% 0);
     opacity: 0;
-    transform: translateY(-9px);
+    transform: translate3d(0, -9px, 0) scaleY(0.2);
   }
 }
 
@@ -12769,34 +12695,47 @@ body.open main {
 }
 
 /* ---------------------------------------------------------------------
-   D. Wedding Event: bingkai buku masuk dari tengah
+   D. Wedding Event: bingkai buku masuk dari tengah (transform + opacity GPU)
    --------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   #acara .evc .ev-book-frame {
-    clip-path: inset(50% 50% 50% 50%);
-    transition: clip-path 1s cubic-bezier(0.22, 0.8, 0.2, 1) 0.12s;
+    opacity: 0;
+    transform: scale(0.92);
+    transition:
+      opacity 0.72s cubic-bezier(0.22, 0.8, 0.2, 1) 0.12s,
+      transform 0.85s cubic-bezier(0.22, 0.8, 0.2, 1) 0.12s;
   }
 
   #acara .evc.is-in .ev-book-frame {
-    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: scale(1);
   }
 
   #acara .ev::before {
-    clip-path: inset(50% 50% 50% 50%);
-    transition: clip-path 1.25s cubic-bezier(0.22, 0.8, 0.2, 1) 0.28s;
+    opacity: 0;
+    transform: scale(0.94);
+    transition:
+      opacity 0.78s cubic-bezier(0.22, 0.8, 0.2, 1) 0.24s,
+      transform 0.92s cubic-bezier(0.22, 0.8, 0.2, 1) 0.24s;
   }
 
-  #acara .ev:has(.evc.is-in)::before {
-    clip-path: inset(0 0 0 0);
+  #acara .ev.book-in::before {
+    opacity: 1;
+    transform: scale(1);
   }
 
   #acara .ev::after {
-    clip-path: inset(50% 0 50% 0);
-    transition: clip-path 1.15s cubic-bezier(0.22, 0.8, 0.2, 1) 0.42s;
+    opacity: 0;
+    transform: translateX(-50%) scaleY(0.2);
+    transform-origin: 50% 50%;
+    transition:
+      opacity 0.72s cubic-bezier(0.22, 0.8, 0.2, 1) 0.34s,
+      transform 0.88s cubic-bezier(0.22, 0.8, 0.2, 1) 0.34s;
   }
 
-  #acara .ev:has(.evc.is-in)::after {
-    clip-path: inset(0 0 0 0);
+  #acara .ev.book-in::after {
+    opacity: 0.95;
+    transform: translateX(-50%) scaleY(1);
   }
 }
 
@@ -13064,13 +13003,10 @@ body.open main {
     bottom: 0;
   }
 
-  /* Di navy, bunga dibuat sedikit bercahaya; di cream, dibuat lebih pekat
-     agar aksennya terbaca tanpa mengganggu teks. */
+  /* Aksen dekorasi tanpa mix-blend-mode dan filter agar layer compositing ringan. */
   main > section > .wrap::before,
   main > section > .wrap::after {
-    opacity: 0.55;
-    mix-blend-mode: screen;
-    filter: saturate(1.15);
+    opacity: 0.48;
   }
 
   #home > .wrap::before,
@@ -13083,9 +13019,7 @@ body.open main {
   #hadiah > .wrap::after,
   #penutup > .wrap::before,
   #penutup > .wrap::after {
-    opacity: 0.6;
-    mix-blend-mode: multiply;
-    filter: saturate(1.15);
+    opacity: 0.54;
   }
 }
 
@@ -13309,8 +13243,6 @@ body.open main {
     rgba(0, 0, 0, 0.58) 62%,
     rgba(0, 0, 0, 0.2) 78%,
     transparent 90%);
-  mix-blend-mode: screen;
-  filter: blur(0.5px) saturate(1.12);
   transform: translate(-50%, -50%) scale(0.6) rotate(-5deg);
   will-change: transform, opacity;
 }
@@ -13334,7 +13266,6 @@ body.open main {
     #000 22%,
     rgba(0, 0, 0, 0.52) 56%,
     transparent 84%);
-  mix-blend-mode: screen;
   animation: envRaySpin 28s linear infinite;
 }
 
@@ -13385,7 +13316,6 @@ body.open main {
       rgba(255, 186, 116, 0.55) 46%,
       rgba(246, 158, 116, 0.2) 64%,
       rgba(246, 158, 116, 0) 78%);
-  filter: blur(5px);
 }
 
 #env.opening .env-sun {
@@ -13396,21 +13326,17 @@ body.open main {
   0% {
     opacity: 0;
     transform: translate(-50%, 36%) scale(0.86);
-    filter: blur(16px);
   }
   20% {
     opacity: 0.72;
-    filter: blur(9px);
   }
   52% {
     opacity: 1;
     transform: translate(-50%, 8%) scale(1.02);
-    filter: blur(3px);
   }
   100% {
     opacity: 1;
     transform: translate(-50%, 0) scale(1.1);
-    filter: blur(1px);
   }
 }
 
@@ -13662,24 +13588,22 @@ body.open main {
   box-shadow:
     0 0 0 3px rgba(247, 182, 202, 0.13),
     0 0 14px rgba(234, 131, 167, 0.26);
-  animation: jrDotGlow 2.7s ease-in-out infinite;
 }
 
 #cerita .jr-item.lit .jr-num::after {
   background: var(--pink-deep);
   box-shadow: 0 0 6px rgba(217, 85, 127, 0.55);
+  animation: jrDotGlow 2.7s ease-in-out infinite;
 }
 
 @keyframes jrDotGlow {
   0%, 100% {
-    box-shadow:
-      0 0 0 3px rgba(247, 182, 202, 0.13),
-      0 0 12px rgba(234, 131, 167, 0.22);
+    opacity: 0.55;
+    transform: scale(0.92);
   }
   50% {
-    box-shadow:
-      0 0 0 5px rgba(247, 182, 202, 0.06),
-      0 0 20px rgba(234, 131, 167, 0.38);
+    opacity: 0.95;
+    transform: scale(1.38);
   }
 }
 
@@ -13879,9 +13803,8 @@ body.open main {
     transform-origin: 100% 50%;
     transition:
       opacity 0.6s ease 0.08s,
-      transform 1.2s cubic-bezier(0.22, 0.75, 0.2, 1) 0.08s;
+      transform 1.05s cubic-bezier(0.22, 0.75, 0.2, 1) 0.08s;
     backface-visibility: hidden;
-    will-change: transform;
   }
 
   html.js #acara .ev .evc.reveal:last-child {
@@ -14246,11 +14169,15 @@ body.open main {
 }
 
 /* ---------------------------------------------------------------------
-   E. The Journey: garis dan titik masuk bersama, tumbuh ke bawah.
+   E. The Journey: garis tumbuh ke bawah pakai transform scaleY/opacity
    --------------------------------------------------------------------- */
-#cerita .jr.jr-in .jr-track,
+#cerita .jr.jr-in .jr-track {
+  transform-origin: top center;
+  animation: jrTrackDown 1s cubic-bezier(0.22, 0.8, 0.2, 1) both;
+}
+
 #cerita .jr.jr-in .jr-line {
-  animation: jrTrackDown 1.15s cubic-bezier(0.22, 0.8, 0.2, 1) both;
+  animation: jrLineFade 0.9s cubic-bezier(0.22, 0.8, 0.2, 1) both;
 }
 
 #cerita .jr.jr-in .jr-num {
@@ -14258,19 +14185,28 @@ body.open main {
   animation-delay: calc(0.12s + var(--d, 0ms));
 }
 
-/* Titik yang sudah terlewati tetap berpendar setelah animasi masuknya usai. */
-#cerita .jr.jr-in .jr-item.lit .jr-num {
-  animation:
-    jrDotDown 0.7s cubic-bezier(0.22, 0.8, 0.2, 1) calc(0.12s + var(--d, 0ms)) both,
-    jrDotGlow 2.7s ease-in-out 1s infinite;
+/* Titik yang sudah terlewati tetap berpendar halus lewat pseudo ::after (tanpa box-shadow animasi). */
+#cerita .jr.jr-in .jr-item.lit .jr-num::after {
+  animation: jrDotGlow 2.7s ease-in-out 0.75s infinite;
 }
 
 @keyframes jrTrackDown {
   from {
-    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+    transform: scaleY(0);
   }
   to {
-    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes jrLineFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -14286,17 +14222,16 @@ body.open main {
 }
 
 /* ---------------------------------------------------------------------
-   F. Wedding Event: halaman buku baru terbuka setelah buku terlihat penuh.
-   Tombol Google Calendar ikut center seperti kartu Akad & Tasyakuran.
+   F. Wedding Event: halaman buku terbuka lewat transform rotateY + opacity
    --------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   html.js #acara .ev:not(.book-in) .evc.reveal.is-in {
     opacity: 0;
-    transform: perspective(1200px) rotateY(58deg) translateZ(2px) scale(0.99);
+    transform: perspective(1200px) rotateY(48deg) translateZ(2px) scale(0.99);
   }
 
   html.js #acara .ev:not(.book-in) .evc.reveal.is-in:last-child {
-    transform: perspective(1200px) rotateY(-58deg) translateZ(2px) scale(0.99);
+    transform: perspective(1200px) rotateY(-48deg) translateZ(2px) scale(0.99);
   }
 
   html.js #acara .ev.book-in .evc.reveal.is-in {
@@ -14305,19 +14240,23 @@ body.open main {
   }
 
   #acara .ev::before {
-    clip-path: inset(50% 50% 50% 50%);
+    opacity: 0;
+    transform: scale(0.94);
   }
 
-  #acara .ev.book-in:has(.evc.is-in)::before {
-    clip-path: inset(0 0 0 0);
+  #acara .ev.book-in::before {
+    opacity: 1;
+    transform: scale(1);
   }
 
   #acara .ev::after {
-    clip-path: inset(50% 0 50% 0);
+    opacity: 0;
+    transform: translateX(-50%) scaleY(0.2);
   }
 
-  #acara .ev.book-in:has(.evc.is-in)::after {
-    clip-path: inset(0 0 0 0);
+  #acara .ev.book-in::after {
+    opacity: 0.95;
+    transform: translateX(-50%) scaleY(1);
   }
 }
 
@@ -14338,11 +14277,10 @@ body.open main {
 }
 
 /* ---------------------------------------------------------------------
-   G. Nama footer: wipe keluar berlawanan arah, lalu dapat diputar ulang
-   saat pengunjung kembali ke bagian penutup.
+   G. Nama footer: wipe keluar murni compositor (transform scaleX + opacity)
    --------------------------------------------------------------------- */
 .nick.reveal.nick-out .nick-wipe {
-  animation: nickWipeOut 1.05s cubic-bezier(0.5, 0.05, 0.3, 1) both;
+  animation: nickWipeOut 0.85s cubic-bezier(0.5, 0.05, 0.3, 1) both;
 }
 
 .nick.nick-out::after {
@@ -14352,13 +14290,11 @@ body.open main {
 
 @keyframes nickWipeOut {
   0% {
-    clip-path: polygon(0 0, 112% 0, 100% 100%, 0 100%);
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scaleX(1);
     opacity: 1;
   }
   100% {
-    clip-path: polygon(0 0, -2% 0, -10% 100%, 0 100%);
-    transform: translate3d(-0.05em, 0, 0);
+    transform: translate3d(-0.04em, 0, 0) scaleX(0.06);
     opacity: 0;
   }
 }
@@ -14369,12 +14305,12 @@ body.open main {
 .s-closing > .floral.flower.run .fl-in {
   transform-origin: 50% 92%;
   will-change: transform;
-  animation: closingBreeze 5.8s ease-in-out infinite both;
+  animation: closingBreeze 12s ease-in-out infinite both;
 }
 
 .s-closing > .floral.flower.run .tw1 {
   transform-origin: 58% 72%;
-  animation: closingBreezeTwist 4.9s ease-in-out infinite both;
+  animation: closingBreezeTwist 11s ease-in-out infinite both;
 }
 
 @keyframes closingBreeze {
@@ -14750,13 +14686,14 @@ html.js #cerita .jr-item.lit .jr-num::after {
 }
 
 html.js #cerita .jr-item .jr-num::after,
-html.js #cerita .jr-item.lit .jr-num::after {
+html.js #cerita .jr-item.lit .jr-num::after,
+html.js #cerita .jr-item .jr-dot::after,
+html.js #cerita .jr-item.lit .jr-dot::after {
   left: 50%;
   top: 50%;
   width: 6px;
   height: 6px;
   margin: -3px 0 0 -3px;
-  transform: none !important;
 }
 
 /* Ring ikut tersnap ke x garis yang sudah dibulatkan JS, sehingga pusat
@@ -15167,38 +15104,38 @@ body.env-entered #cover .cover-content {
 
 @keyframes envClothWeaveL {
   0% {
-    background-position: 50% 9%;
+    transform: translate3d(0, 0, 0);
     opacity: 0.2;
   }
   28% {
-    background-position: 56% 14%;
+    transform: translate3d(2%, 2%, 0);
     opacity: 0.34;
   }
   60% {
-    background-position: 62% 20%;
+    transform: translate3d(4%, 4%, 0);
     opacity: 0.26;
   }
   100% {
-    background-position: 66% 24%;
+    transform: translate3d(5%, 5%, 0);
     opacity: 0.16;
   }
 }
 
 @keyframes envClothWeaveR {
   0% {
-    background-position: 50% 9%;
+    transform: translate3d(0, 0, 0);
     opacity: 0.2;
   }
   28% {
-    background-position: 44% 14%;
+    transform: translate3d(-2%, 2%, 0);
     opacity: 0.34;
   }
   60% {
-    background-position: 38% 20%;
+    transform: translate3d(-4%, 4%, 0);
     opacity: 0.26;
   }
   100% {
-    background-position: 34% 24%;
+    transform: translate3d(-5%, 5%, 0);
     opacity: 0.16;
   }
 }
@@ -15978,7 +15915,6 @@ body.guard-pending #progress,
 body.guard-pending .fab,
 body.guard-pending main,
 body.guard-pending #stageLight,
-body.guard-pending .sakura-fall,
 body.guard-pending #petals,
 body.guard-on #curtain,
 body.guard-on #cover,
@@ -15987,7 +15923,6 @@ body.guard-on #progress,
 body.guard-on .fab,
 body.guard-on main,
 body.guard-on #stageLight,
-body.guard-on .sakura-fall,
 body.guard-on #petals {
   visibility: hidden !important;
 }
@@ -18535,7 +18470,7 @@ body.guard-on #petals {
   z-index: 0;
   background: inherit;
   border-radius: inherit;
-  animation: mempelaiSwayV10 9.2s ease-in-out infinite;
+  animation: mempelaiSwayV10 16s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -19447,13 +19382,11 @@ body.guard-on #petals {
 
 @keyframes nickWipe {
   0% {
-    clip-path: polygon(0 0, -2% 0, -10% 100%, 0 100%);
-    transform: translate3d(-0.05em, 0, 0);
-    opacity: 0.55;
+    transform: translate3d(-0.04em, 0, 0) scaleX(0.06);
+    opacity: 0;
   }
   100% {
-    clip-path: polygon(-6% -6%, 114% -6%, 108% 108%, -6% 108%);
-    transform: none;
+    transform: translate3d(0, 0, 0) scaleX(1);
     opacity: 1;
   }
 }
@@ -19905,7 +19838,1032 @@ body.guard-on #petals {
   }
 }
 
+/* =====================================================================
+   HIGH-FPS GPU COMPOSITING, CONTENT-VISIBILITY, WEDDING BOOK CONTROLS
+   & PRIORITY GUEST MODE
+   ===================================================================== */
 
+/* 1. Anchor precision & below-the-fold rendering skip (#home & #mempelai tetap langsung) */
+main > section[id] {
+  scroll-margin-top: clamp(12px, 2vh, 22px);
+}
 
+#cerita,
+#acara,
+#rsvp,
+#hadiah {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
 
+/* CLS field guards: explicit min-height for dynamically populated containers */
+#cover .cover-names {
+  min-height: clamp(8.5rem, 22vh, 13.5rem);
+}
 
+#acara .countdown {
+  min-height: clamp(72px, 11vw, 96px);
+}
+
+#acara .dt {
+  min-height: 2.2rem;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] {
+  box-sizing: border-box;
+  min-height: 196px;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .car {
+  position: relative;
+  box-sizing: border-box;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: center;
+  overflow: hidden !important;
+  padding: 0.45rem 0 3.25rem !important;
+  min-height: 156px;
+  cursor: default;
+  touch-action: pan-y;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .wish {
+  box-sizing: border-box !important;
+  grid-area: 1 / 1;
+  align-self: center;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 118px;
+  max-height: 235px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  margin: 0 !important;
+  padding: clamp(0.95rem, 2.2vw, 1.3rem) clamp(1.05rem, 2.4vw, 1.45rem) !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(26px, 0, 0) scale(0.985);
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.66s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .wish:not(.is-wish-active):not(.is-wish-leaving) {
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+  right: 0;
+  max-height: 220px;
+}
+
+#rsvp .s-wish[data-wish-deck="1"][data-wish-dir="prev"] .wish {
+  transform: translate3d(-26px, 0, 0) scale(0.985);
+}
+
+#rsvp .s-wish[data-wish-deck="1"].is-wish-shifting .wish.is-wish-active,
+#rsvp .s-wish[data-wish-deck="1"].is-wish-shifting .wish.is-wish-leaving {
+  will-change: transform, opacity;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .wish.is-wish-active {
+  position: relative;
+  z-index: 2;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .wish.is-wish-leaving {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-26px, 0, 0) scale(0.985);
+}
+
+#rsvp .s-wish[data-wish-deck="1"][data-wish-dir="prev"] .wish.is-wish-leaving {
+  transform: translate3d(26px, 0, 0) scale(0.985);
+}
+
+/* 2. Disable backdrop-filter on mobile with rich fallback surfaces */
+@media (max-width: 767.98px) {
+  #pill,
+  #acara .cd-cell,
+  #cover .guest-card,
+  #rsvp .s-wish .nav,
+  #galeri .nav {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #pill {
+    background: rgba(11, 22, 51, 0.96);
+  }
+
+  #cover .guest-card {
+    background: linear-gradient(155deg, rgba(16, 29, 64, 0.92), rgba(10, 20, 46, 0.94));
+  }
+
+  #acara .cd-cell {
+    background: linear-gradient(180deg, rgba(22, 38, 76, 0.92), rgba(11, 22, 51, 0.94));
+  }
+}
+
+/* 3. Journey Dot Pointer (.jr-dot): bentuk titik crisp, pulse GPU ::after (transform + opacity) */
+html.js #cerita .jr-num.jr-dot,
+#cerita .jr-dot {
+  border-radius: 50%;
+}
+
+html.js #cerita .jr-item .jr-num.jr-dot::after,
+html.js #cerita .jr-item .jr-dot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  border: 0;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+
+html.js #cerita .jr-item.lit .jr-num.jr-dot::after,
+html.js #cerita .jr-item.lit .jr-dot::after {
+  background: var(--pink-deep);
+  box-shadow: none !important;
+  will-change: transform, opacity;
+  animation: jrDotGlow 2.8s ease-in-out infinite !important;
+}
+
+/* 3b. Footer Couple Name Per-Letter Shape-In (#penutup #nick): locked min-height, zero CLS */
+#hadiah #penutup #nick,
+#hadiah #penutup .nick {
+  min-height: clamp(3.2rem, 8.2vw, 5.2rem);
+  line-height: 1.28 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+#hadiah #penutup .nick-shape-stage {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  max-width: 100%;
+  padding: 0.12em 0.32em;
+}
+
+#hadiah #penutup .nick-wd {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+#hadiah #penutup .nick-space {
+  display: inline-block;
+  width: 0.28em;
+}
+
+#hadiah #penutup .nick-ch {
+  display: inline-block;
+  opacity: 0;
+  letter-spacing: 0;
+  transform: translate3d(-10px, 5px, 0) scale(0.88);
+  transform-origin: 50% 65%;
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--ci, 0) * 48ms),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--ci, 0) * 48ms);
+}
+
+#hadiah #penutup .nick.is-animating-shape .nick-ch {
+  will-change: opacity, transform;
+}
+
+#hadiah #penutup .nick.is-shape-in .nick-ch {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* 4. Typography Consistency, Our Journey = Wedding Event, Countdown White Labels & Center Padding */
+main section .sec-head h2,
+main section .sec-head h2.big,
+#cerita.s-story .sec-head h2.big,
+#acara.s-event-location .sec-head h2,
+#rsvp.s-rsvp .sec-head h2,
+#hadiah.s-gift .sec-head h2 {
+  font-size: clamp(2.05rem, 1.55rem + 2.1vw, 3.2rem) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.01em;
+}
+
+main section .sec-head .lead,
+#cerita.s-story .sec-head .lead,
+#acara.s-event-location .sec-head .lead,
+#rsvp.s-rsvp .sec-head .lead,
+#hadiah.s-gift .sec-head .lead {
+  font-size: clamp(0.9rem, 0.86rem + 0.22vw, 1.02rem) !important;
+  line-height: 1.72 !important;
+}
+
+#cerita.s-story .jr-date {
+  font-size: clamp(0.68rem, 0.64rem + 0.16vw, 0.78rem) !important;
+  letter-spacing: 0.18em !important;
+}
+
+#cerita.s-story .jr-title {
+  font-size: clamp(1.16rem, 1.02rem + 1.02vw, 1.66rem) !important;
+  line-height: 1.24 !important;
+  font-weight: 600 !important;
+}
+
+#cerita.s-story .jr-panel-in p,
+#cerita.s-story .jr-full {
+  font-size: clamp(0.86rem, 0.82rem + 0.2vw, 0.96rem) !important;
+  line-height: 1.72 !important;
+}
+
+/* Countdown: hari/bulan/tahun putih #ffffff; ikon sebelah hari & angka tanggal pink */
+#acara #evDate,
+#acara .dt,
+#acara .dt span {
+  color: #ffffff !important;
+}
+
+#acara .dt .dt-fl,
+#acara .dt .dt-fl svg,
+#acara .dt b {
+  color: var(--pink-2, #f7b6ca) !important;
+}
+
+#acara .dt b {
+  border-inline-color: rgba(247, 182, 202, 0.52) !important;
+  font-weight: 600 !important;
+}
+
+#acara .cd-cell {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.38rem !important;
+  padding: clamp(0.8rem, 2.2vw, 1.08rem) clamp(0.5rem, 1.5vw, 0.85rem) !important;
+  text-align: center !important;
+}
+
+#acara .cd-cell b {
+  margin: 0 !important;
+  line-height: 1 !important;
+}
+
+#acara .cd-cell span {
+  margin: 0 !important;
+  line-height: 1.15 !important;
+  color: #ffffff !important;
+}
+
+/* RSVP Padding Center Border-Box + Smooth Transition Helper */
+#rsvp.s-rsvp .rsvp-card,
+#rsvp.s-rsvp .wrap:has(#rsvpForm:not([hidden])) .rsvp-card {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: clamp(1.5rem, 4vw, 2.25rem) !important;
+  text-align: center !important;
+}
+
+#rsvp.s-rsvp .rsvp-cta,
+#rsvp.s-rsvp .sum {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100%;
+  padding: 0 !important;
+  margin: 0 !important;
+  text-align: center !important;
+}
+
+#rsvp.s-rsvp .rsvp-cta[hidden],
+#rsvp.s-rsvp .sum[hidden],
+#rsvp.s-rsvp #rsvpForm[hidden] {
+  display: none !important;
+}
+
+#rsvp.s-rsvp #rsvpForm {
+  text-align: left;
+}
+
+#rsvp.s-rsvp #rsvpForm #msg {
+  text-align: center;
+}
+
+@media (max-width: 599.98px) {
+  #rsvp.s-rsvp .rsvp-card,
+  #rsvp.s-rsvp .wrap:has(#rsvpForm:not([hidden])) .rsvp-card {
+    padding: clamp(1.25rem, 5vw, 1.75rem) !important;
+  }
+}
+
+#rsvp.s-rsvp .rsvp-card.is-rsvp-transition {
+  position: relative !important;
+  overflow: hidden !important;
+  will-change: height;
+}
+
+/* Hapus seluruh bunga vertikal/mengambang pada Pembuka/Ayat, RSVP & Wishes, E-Gift, dan Footer */
+#home > .wrap::before,
+#home > .wrap::after,
+#rsvp > .wrap::before,
+#rsvp > .wrap::after,
+#hadiah > .wrap::before,
+#hadiah > .wrap::after,
+#penutup > .wrap::before,
+#penutup > .wrap::after,
+#home > .floral,
+#home .mini-orn,
+#rsvp > .floral,
+#hadiah > .floral,
+#hadiah #penutup > .floral,
+.s-closing > .floral {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  animation: none !important;
+}
+
+/* 5. Nav Pill Pointer & Love Icon Fix (no hover/transition-delay stick) */
+#pill .lk a {
+  transition:
+    opacity 0.28s var(--ease-out) calc(var(--nav-i, 0) * 45ms),
+    transform 0.28s var(--ease-out) calc(var(--nav-i, 0) * 45ms),
+    background-color 0.16s ease 0s,
+    color 0.16s ease 0s !important;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#pill.min .lk a {
+  transition-delay: calc((5 - var(--nav-i, 0)) * 30ms), calc((5 - var(--nav-i, 0)) * 30ms), 0s, 0s !important;
+}
+
+#pill a .ic {
+  transition: transform 0.18s ease, color 0.16s ease, opacity 0.16s ease;
+}
+
+#pill a:hover:not(.on) {
+  background: transparent;
+  color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #pill a:hover {
+    background: rgba(229, 207, 168, 0.12);
+    color: var(--gold);
+  }
+}
+
+#pill a.on,
+#pill a[aria-current="page"] {
+  background: rgba(229, 207, 168, 0.16) !important;
+  color: var(--gold) !important;
+}
+
+#pill a.on .ic,
+#pill a[aria-current="page"] .ic {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+#pill a:focus-visible {
+  outline: 2px solid var(--pink-2);
+  outline-offset: 2px;
+}
+
+/* 6. Wedding Event 2-Page Spread Book (General vs Priority), Symmetric Fonts & Page Turn */
+#acara.s-event-location .ev-book-shell {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+#acara.s-event-location .ev {
+  position: relative;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+
+#acara.s-event-location .ev-pages {
+  display: block !important;
+  width: 100%;
+  overflow: visible !important;
+  transform-style: preserve-3d;
+}
+
+#acara.s-event-location .ev.is-flipping .ev-pages {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#acara.s-event-location .ev.is-flipping .ev-spread {
+  grid-area: 1 / 1;
+}
+
+#acara.s-event-location .ev-spread {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  width: 100%;
+  transform-style: preserve-3d;
+}
+
+#acara.s-event-location .ev-spread.is-leaving-spread {
+  z-index: 4;
+  pointer-events: none;
+}
+
+#acara.s-event-location .ev-spread.is-active-spread {
+  z-index: 2;
+}
+
+#acara.s-event-location .ev-spread[hidden] {
+  display: none !important;
+}
+
+#acara.s-event-location #ev .evc {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  width: 100%;
+  min-width: 0;
+  height: auto !important;
+  min-height: clamp(295px, 35vw, 365px) !important;
+  margin: 0 !important;
+  overflow: hidden;
+  border: 0 !important;
+  background: linear-gradient(180deg, #12224c 0%, #0b1633 100%) !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+#acara.s-event-location #ev .ev-leaf--left {
+  border-right: 1px solid rgba(247, 240, 225, 0.14) !important;
+  border-radius: 14px 0 0 14px !important;
+  transform-origin: 100% 50%;
+}
+
+#acara.s-event-location #ev .ev-leaf--right {
+  border-radius: 0 14px 14px 0 !important;
+  transform-origin: 0% 50%;
+}
+
+#acara.s-event-location #ev .evc > .evb,
+#acara.s-event-location #ev .evc > .evp {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: clamp(1.2rem, 2.5vw, 1.75rem) clamp(0.75rem, 2.2vw, 1.65rem) clamp(1.25rem, 2.6vw, 1.8rem) !important;
+  border: 0 !important;
+  text-align: center !important;
+  text-shadow: none !important;
+}
+
+#acara.s-event-location #ev .evc > .evb {
+  gap: clamp(0.32rem, 0.8vw, 0.48rem) !important;
+  background:
+    radial-gradient(110% 85% at 50% 0%, rgba(247, 182, 202, 0.12), transparent 65%),
+    rgba(16, 30, 66, 0.72) !important;
+}
+
+#acara.s-event-location #ev .evc > .evp {
+  background:
+    radial-gradient(110% 85% at 50% 100%, rgba(247, 182, 202, 0.08), transparent 65%),
+    linear-gradient(180deg, rgba(16, 30, 66, 0.45) 0%, rgba(10, 20, 46, 0.92) 100%) !important;
+}
+
+#acara.s-event-location .evp-venue {
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex: 1 1 auto !important;
+  gap: clamp(0.28rem, 0.75vw, 0.42rem) !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center;
+}
+
+/* Ikon atas halaman kiri (.ev-pin) sejajar identik dengan ikon lokasi kanan (.evp-pin) */
+#acara.s-event-location .ev-pin,
+#acara.s-event-location .evp-pin {
+  box-sizing: border-box;
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 auto;
+  width: clamp(2rem, 5vw, 2.45rem) !important;
+  height: clamp(2rem, 5vw, 2.45rem) !important;
+  margin: 0 auto 0.12rem !important;
+  padding: 0 !important;
+  border: 1px solid rgba(247, 182, 202, 0.55) !important;
+  border-radius: 50% !important;
+  background: rgba(247, 182, 202, 0.1) !important;
+  color: #f7b6ca !important;
+}
+
+#acara.s-event-location .ev-pin .ic,
+#acara.s-event-location .evp-pin .ic {
+  width: 50% !important;
+  height: 50% !important;
+}
+
+/* Turunkan sedikit konten kiri Akad Nikah & Tasyakuran agar proporsional dengan tombol Simpan Jadwal */
+#acara.s-event-location .ev-eyebrow,
+#acara.s-event-location .evp-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34rem;
+  min-height: 1.4em;
+  margin: 0.2rem 0 0 !important;
+  font: 600 clamp(0.62rem, 1.4vw, 0.72rem)/1.35 var(--font-ui) !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase;
+  color: #f7b6ca !important;
+}
+
+#acara.s-event-location .ev-eyebrow {
+  padding-top: clamp(0.35rem, 1vw, 0.65rem);
+}
+
+#acara.s-event-location .evb h3,
+#acara.s-event-location .evp-place {
+  margin: 0.16rem 0 0 !important;
+  font: 600 clamp(1.22rem, 1.02rem + 1.08vw, 1.72rem)/1.2 var(--font-display) !important;
+  color: #fbf5e9 !important;
+  text-wrap: balance;
+}
+
+#acara.s-event-location .ev-date,
+#acara.s-event-location .evp-addr {
+  margin: 0.32rem auto 0 !important;
+  max-width: 34ch;
+  font: 400 clamp(0.72rem, 0.68rem + 0.24vw, 0.86rem)/1.55 var(--font-ui) !important;
+  color: rgba(251, 245, 233, 0.84) !important;
+}
+
+#acara.s-event-location .ev-date {
+  padding-bottom: clamp(0.35rem, 0.9vw, 0.65rem);
+}
+
+#acara.s-event-location .evb > .ev-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: min(100%, 11.25rem) !important;
+  margin: auto auto 0 !important;
+  padding-top: clamp(0.65rem, 1.6vw, 0.95rem) !important;
+}
+
+#acara.s-event-location .evp-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0.48rem !important;
+  width: min(100%, 21.5rem) !important;
+  margin: auto auto 0 !important;
+  padding-top: clamp(0.65rem, 1.6vw, 0.95rem) !important;
+}
+
+#acara.s-event-location .evb > .ev-actions .btn,
+#acara.s-event-location .evp-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px !important;
+  padding: 0.45rem 0.65rem !important;
+  border-radius: 999px !important;
+  font: 600 clamp(0.62rem, 1.5vw, 0.76rem)/1.2 var(--font-ui) !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+
+#acara.s-event-location .evp-actions .ev-map-btn {
+  background: transparent !important;
+  color: var(--pink-pale) !important;
+  border: 1px solid rgba(247, 182, 202, 0.66) !important;
+}
+
+#acara.s-event-location .ev-edge {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  z-index: 7;
+  width: clamp(18px, 3.6vw, 34px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.22s ease, background-color 0.22s ease;
+}
+
+#acara.s-event-location .ev-edge--prev {
+  left: 4px;
+  border-radius: 12px 0 0 12px;
+}
+
+#acara.s-event-location .ev-edge--next {
+  right: 4px;
+  border-radius: 0 12px 12px 0;
+}
+
+#acara.s-event-location .ev-edge:hover:not(:disabled),
+#acara.s-event-location .ev-edge:focus-visible:not(:disabled) {
+  background: rgba(247, 182, 202, 0.08);
+  outline: none;
+}
+
+#acara.s-event-location .ev-edge:disabled {
+  pointer-events: none;
+  opacity: 0;
+}
+
+#acara.s-event-location .ev-book-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+#acara.s-event-location .ev-book-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  min-height: 38px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(247, 182, 202, 0.45);
+  background: rgba(14, 27, 60, 0.76);
+  color: #fbf5e9;
+  font: 500 0.74rem/1 var(--font-ui);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#acara.s-event-location .ev-book-btn .ic {
+  width: 0.92rem;
+  height: 0.92rem;
+}
+
+#acara.s-event-location .ev-book-btn:hover:not(:disabled),
+#acara.s-event-location .ev-book-btn:focus-visible:not(:disabled) {
+  background: rgba(247, 182, 202, 0.14);
+  border-color: rgba(247, 182, 202, 0.85);
+  outline: none;
+}
+
+#acara.s-event-location .ev-book-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+#acara.s-event-location .ev-book-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+#acara.s-event-location .ev-book-status {
+  min-width: 2.8rem;
+  text-align: center;
+  font: 500 0.72rem/1 var(--font-ui);
+  letter-spacing: 0.14em;
+  color: rgba(247, 234, 220, 0.78);
+}
+
+#acara.s-event-location .ev-book-shell[data-single-page="true"] .ev-book-controls,
+#acara.s-event-location .ev-book-shell[data-single-page="true"] .ev-edge,
+body.is-priority-guest #acara.s-event-location .ev-book-controls,
+body.is-priority-guest #acara.s-event-location .ev-edge {
+  display: none !important;
+}
+
+/* Priority mode keeps symmetric 2-page open book (Left: Tasyakuran, Right: Roemah Kraton) */
+body.is-priority-guest #acara.s-event-location .ev {
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+body.is-priority-guest #acara.s-event-location .ev::after {
+  display: block !important;
+}
+
+body.is-priority-guest #acara.s-event-location .ev-spread {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+/* Slow, Natural & Realistic Book Open/Close (50% Viewport) & Two-Way Choreography (60/120 fps GPU) */
+@media (prefers-reduced-motion: no-preference) {
+  html.js #acara.s-event-location .ev .ev-leaf--left,
+  html.js #acara.s-event-location .ev .ev-leaf--right {
+    transition:
+      opacity 0.95s cubic-bezier(0.25, 0.85, 0.35, 1) 0.06s,
+      transform 1.32s cubic-bezier(0.25, 0.85, 0.35, 1) 0.06s;
+  }
+
+  html.js #acara.s-event-location .ev .ev-leaf--right {
+    transition-delay: 0.18s, 0.18s;
+    transition-duration: 0.95s, 1.36s;
+  }
+
+  html.js #acara.s-event-location .ev.is-book-animating .evc,
+  html.js #acara.s-event-location .ev.is-flipping .evc,
+  html.js #acara.s-event-location .ev.is-flipping .evb,
+  html.js #acara.s-event-location .ev.is-flipping .evp-venue {
+    will-change: transform, opacity;
+  }
+
+  html.js #acara.s-event-location .ev:not(.book-in) .ev-leaf--left {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(60deg) translate3d(0, 0, 2px) scale(0.982);
+  }
+
+  html.js #acara.s-event-location .ev:not(.book-in) .ev-leaf--right {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(-60deg) translate3d(0, 0, 2px) scale(0.982);
+  }
+
+  html.js #acara.s-event-location .ev.book-in .ev-leaf--left,
+  html.js #acara.s-event-location .ev.book-in .ev-leaf--right {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
+  }
+
+  #acara.s-event-location .evc.is-in .evb > * {
+    animation: none !important;
+  }
+
+  #acara.s-event-location .ev::before,
+  #acara.s-event-location .ev::after {
+    transition: opacity 0.9s cubic-bezier(0.25, 0.85, 0.35, 1), transform 1.25s cubic-bezier(0.25, 0.85, 0.35, 1);
+  }
+
+  #acara.s-event-location .ev:not(.book-in)::before {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  #acara.s-event-location .ev.book-in::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  #acara.s-event-location .ev:not(.book-in)::after {
+    opacity: 0;
+    transform: translateX(-50%) scaleY(0.2);
+  }
+
+  #acara.s-event-location .ev.book-in::after {
+    opacity: 0.95;
+    transform: translateX(-50%) scaleY(1);
+  }
+
+  /* Pindah ke Halaman 2 (next):
+     (1) Lembar kanan terangkat ke kiri (rotateY -180deg),
+     (2) Lapisan kiri halaman 1 shape-out dari kanan ke kiri,
+     (3) Isi Tasyakuran (kiri) shape-in dari kiri ke kanan, disusul blok lokasi Roemah Kraton (kanan). */
+  #acara.s-event-location .ev.is-flipping[data-flip-dir="next"] .ev-spread.is-leaving-spread .ev-leaf--right {
+    animation: bookTurnRightToLeft 1.22s cubic-bezier(0.25, 0.85, 0.35, 1) both;
+  }
+
+  #acara.s-event-location .ev.is-flipping[data-flip-dir="next"] .ev-spread.is-leaving-spread .ev-leaf--left {
+    animation: bookShapeOutRightToLeft 0.95s cubic-bezier(0.25, 0.85, 0.35, 1) 0.14s both;
+  }
+
+  #acara.s-event-location .ev.is-flipping[data-flip-dir="next"] .ev-spread.is-active-spread .ev-leaf--left .evb {
+    animation: bookContentEnterLeft 0.62s cubic-bezier(0.22, 1, 0.36, 1) 1.12s both;
+  }
+
+  #acara.s-event-location .ev.is-flipping[data-flip-dir="next"] .ev-spread.is-active-spread .ev-leaf--right .evp-venue {
+    animation: bookContentEnterRight 0.62s cubic-bezier(0.22, 1, 0.36, 1) 1.44s both;
+  }
+
+  /* Kembali ke Halaman 1 (prev):
+     (1) Lembar kiri terangkat berpindah ke sisi kanan (rotateY +180deg),
+     (2) Lembar kanan shape-out halus ke kanan,
+     (3) Setelah terbuka sempurna, masukkan lokasi KUA Tebet (kanan) disusul Akad Nikah (kiri). */
+  #acara.s-event-location .ev.is-flipping[data-flip-dir="prev"] .ev-spread.is-leaving-spread .ev-leaf--left {
+    animation: bookTurnLeftToRight 1.22s cubic-bezier(0.25, 0.85, 0.35, 1) both;
+  }
+
+  #acara.s-event-location .ev.is-flipping[data-flip-dir="prev"] .ev-spread.is-leaving-spread .ev-leaf--right {
+    animation: bookShapeOutRight 0.95s cubic-bezier(0.25, 0.85, 0.35, 1) 0.12s both;
+  }
+
+  #acara.s-event-location .ev.is-flipping[data-flip-dir="prev"] .ev-spread.is-active-spread .ev-leaf--right .evp-venue {
+    animation: bookContentEnterRight 0.62s cubic-bezier(0.22, 1, 0.36, 1) 1.12s both;
+  }
+
+  #acara.s-event-location .ev.is-flipping[data-flip-dir="prev"] .ev-spread.is-active-spread .ev-leaf--left .evb {
+    animation: bookContentEnterLeft 0.62s cubic-bezier(0.22, 1, 0.36, 1) 1.44s both;
+  }
+}
+
+@keyframes bookTurnRightToLeft {
+  0% {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translate3d(0, 0, 2px) scale(1);
+  }
+  44% {
+    opacity: 0.96;
+    transform: perspective(1600px) rotateY(-76deg) translate3d(0, 0, 14px) scale(0.992);
+  }
+  78% {
+    opacity: 0.28;
+    transform: perspective(1600px) rotateY(-148deg) translate3d(0, 0, 6px) scale(0.982);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(-180deg) translate3d(0, 0, 0) scale(0.975);
+  }
+}
+
+@keyframes bookTurnLeftToRight {
+  0% {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translate3d(0, 0, 2px) scale(1);
+  }
+  44% {
+    opacity: 0.96;
+    transform: perspective(1600px) rotateY(76deg) translate3d(0, 0, 14px) scale(0.992);
+  }
+  78% {
+    opacity: 0.28;
+    transform: perspective(1600px) rotateY(148deg) translate3d(0, 0, 6px) scale(0.982);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(180deg) translate3d(0, 0, 0) scale(0.975);
+  }
+}
+
+@keyframes bookShapeOutRightToLeft {
+  0% {
+    opacity: 1;
+    transform: perspective(1600px) translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1600px) translate3d(-24px, 0, 0) scale(0.945);
+  }
+}
+
+@keyframes bookShapeOutRight {
+  0% {
+    opacity: 1;
+    transform: perspective(1600px) translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1600px) translate3d(24px, 0, 0) scale(0.945);
+  }
+}
+
+@keyframes bookContentEnterLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-20px, 6px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bookContentEnterRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, 6px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (max-width: 639.98px) {
+  #acara.s-event-location .ev-spread {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  #acara.s-event-location #ev .evc {
+    min-height: clamp(290px, 76vw, 348px) !important;
+  }
+
+  #acara.s-event-location #ev .evc > .evb,
+  #acara.s-event-location #ev .evc > .evp {
+    padding: 0.95rem 0.54rem 1.05rem !important;
+  }
+
+  #acara.s-event-location .ev-pin,
+  #acara.s-event-location .evp-pin {
+    width: clamp(1.75rem, 6.5vw, 2.05rem) !important;
+    height: clamp(1.75rem, 6.5vw, 2.05rem) !important;
+  }
+
+  #acara.s-event-location .ev-eyebrow {
+    padding-top: 0.28rem;
+  }
+
+  #acara.s-event-location .evb h3,
+  #acara.s-event-location .evp-place {
+    font-size: clamp(1.02rem, 3.8vw, 1.28rem) !important;
+  }
+
+  #acara.s-event-location .ev-date,
+  #acara.s-event-location .evp-addr {
+    font-size: clamp(0.6rem, 2.3vw, 0.74rem) !important;
+    line-height: 1.44 !important;
+  }
+
+  #acara.s-event-location .ev-date {
+    padding-bottom: 0.28rem;
+  }
+
+  #acara.s-event-location .evb > .ev-actions,
+  #acara.s-event-location .evp-actions {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: min(100%, 10.5rem) !important;
+    gap: 0.34rem !important;
+    padding-top: 0.55rem !important;
+  }
+
+  #acara.s-event-location .evb > .ev-actions .btn,
+  #acara.s-event-location .evp-actions .btn,
+  #acara.s-event-location .evp-copy {
+    min-height: 34px !important;
+    padding: 0.34rem 0.45rem !important;
+    font-size: clamp(0.56rem, 2.4vw, 0.68rem) !important;
+  }
+}
+
+/* 7. Aksesibilitas Reduced Motion menyeluruh */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html.js main > section > .wrap,
+  html.js .reveal,
+  html.js .sec-head.reveal > *,
+  html.js .nick-wipe,
+  html.js #acara .ev .evc,
+  html.js #acara .ev .evc.reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    filter: none !important;
+  }
+
+  #hadiah #penutup .nick-wd,
+  #hadiah #penutup .nick-ch {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

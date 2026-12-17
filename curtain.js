@@ -361,75 +361,6 @@
     renderFx(tNow);
   }
 
-  /* ---------- Bunga sakura jatuh (dipicu saat welcome masuk) ----------
-     Satu elemen = satu kuntum utuh. Posisi horizontal dibagi ke beberapa
-     lajur supaya dua bunga tidak lahir di titik yang sama dan terlihat
-     bergabung. Kuntum dibuat sekali (object pool) saat halaman dimuat, lalu
-     hanya dijalankan/dijeda lewat kelas .is-on, jadi tidak ada node DOM yang
-     dibuat atau dihapus selama hujan berjalan.
-
-     Ramp-up: delay awal tiap kuntum disebar acak 0..RAMP dengan kurva
-     ease-out (1-√(1-r)), sehingga hujan mulai dari beberapa kelopak
-     lalu perlahan mencapai kepadatan normal dalam ±2 detik, bukan meledak
-     serentak. Setelah kuntum pertama jatuh, loop berjalan seperti semula. */
-  var sakuraPool = [];
-  var SAKURA_RAMP = 2.2;
-
-  function buildSakuraPool() {
-    if (sakuraPool.length) return;
-    var host = document.getElementById("sakuraFall");
-    if (!host) return;
-
-    var count = vw < 600 ? 9 : 16;
-    var lane = 92 / count;
-
-    for (var i = 0; i < count; i++) {
-      var bloom = document.createElement("span");
-      bloom.className = "sakura-petal";
-      bloom.style.left = (4 + lane * (i + 0.5) +
-        (Math.random() * lane * 0.5 - lane * 0.25)).toFixed(2) + "%";
-      bloom.style.setProperty("--sc", (0.72 + Math.random() * 0.56).toFixed(2));
-      bloom.style.setProperty("--dx", (Math.random() * 96 - 48).toFixed(0) + "px");
-      bloom.style.setProperty("--rot", (Math.random() * 520 - 200).toFixed(0) + "deg");
-
-      var dur = 7 + Math.random() * 3.8;
-      /* Sebar acak, bukan urut indeks: kalau delay mengikuti i, kelopak
-         datang sebagai gelombang kiri→kanan. r^1.25 menyebar kedatangan
-         merata dengan sedikit berat di awal (ease-out); karena tiap kuntum
-         butuh ±0.9s untuk memudar masuk, kepadatan terlihat naik halus
-         hampir sepanjang 2-3 detik. */
-      var r = Math.random();
-      var ramp = SAKURA_RAMP * Math.pow(r, 1.25);
-      bloom.style.animationDuration = dur.toFixed(2) + "s";
-      bloom.style.animationDelay =
-        (ramp + Math.random() * 0.12).toFixed(2) + "s";
-      bloom.style.animationIterationCount = "infinite";
-      host.appendChild(bloom);
-      sakuraPool.push(bloom);
-    }
-  }
-
-  function spawnSakura() {
-    var host = document.getElementById("sakuraFall");
-    if (!host || reduce()) return;
-    buildSakuraPool();
-
-    /* Ulangi dari fase delay awal setiap kali undangan dibuka lagi. */
-    for (var i = 0; i < sakuraPool.length; i++) {
-      sakuraPool[i].style.animationName = "none";
-    }
-    void host.offsetWidth;
-    for (var j = 0; j < sakuraPool.length; j++) {
-      sakuraPool[j].style.animationName = "";
-    }
-    host.classList.add("is-on");
-  }
-
-  function clearSakura() {
-    var host = document.getElementById("sakuraFall");
-    if (host) host.classList.remove("is-on");
-  }
-
   /* ---------- Kilat + welcome mengikuti progres bukaan ----------
      Kilat dipasang saat celah masih kecil (14%). Pink mulai surut di 40%,
      dan welcome baru wipe-in tepat saat tirai berada di tengah (50%).
@@ -439,15 +370,13 @@
     burstTriggered = true;
 
     if (stageLight) {
-      /* Commit dulu nilai pink dari frame drag (bisa terjadi di task yang
-         sama dengan pelepasan) supaya transisi kilat/surut punya titik awal. */
-      void stageLight.offsetWidth;
       stageLight.style.setProperty("--gap", Math.max(0, lastGap).toFixed(0) + "px");
       stageLight.style.transition = "opacity 0.24s ease";
       stageLight.style.opacity = "1";
       stageLight.classList.remove("is-flash");
-      void stageLight.offsetWidth;
-      stageLight.classList.add("is-flash");
+      requestAnimationFrame(function () {
+        if (stageLight) stageLight.classList.add("is-flash");
+      });
     }
   }
 
@@ -455,12 +384,10 @@
     if (fadeStarted || progress < LIGHT_FADE_AT) return;
     fadeStarted = true;
     if (stageLight) {
-      /* Kilat dan surut bisa jatuh di frame yang sama (drag dilepas di atas
-         40%). Commit transisi dulu supaya pink benar-benar memudar, bukan
-         langsung lompat ke 0. */
       stageLight.style.transition = "opacity 0.5s ease";
-      void stageLight.offsetWidth;
-      stageLight.style.opacity = "0";
+      requestAnimationFrame(function () {
+        if (stageLight) stageLight.style.opacity = "0";
+      });
     }
   }
 
@@ -630,7 +557,6 @@
           function (el) { el.classList.add("in"); }
         );
       } catch (err) {}
-      spawnSakura();
     });
 
     if (stageLight) {
@@ -688,8 +614,6 @@
       "env-entered", "curtain-anim", "curtain-ambient-off"
     );
     if (wasHidden) measure(true);
-
-    clearSakura();
 
     /* Ranting bingkai sampul kembali ke kondisi kuncup agar bukaan
        berikutnya tetap mekar dengan transisi, bukan muncul mendadak. */
@@ -1008,16 +932,24 @@
     fxCtx.restore();
   }
 
-  /* ---------- Loop 3D interaktif saat diam (hembusan + paralaks kursor) ---------- */
+  /* ---------- Loop 3D interaktif saat diam (hembusan + paralaks kursor, throttle ~30fps) ---------- */
+  var idleLastMs = 0;
   function startIdle() {
     if (idleRaf || reduce() || phase !== "idle" || document.hidden) return;
+    idleLastMs = 0;
     function tick(now) {
       if (phase !== "idle" || document.hidden || reduce()) {
         idleRaf = 0;
         return;
       }
-      curNx += (targetNx - curNx) * 0.085;
-      curNy += (targetNy - curNy) * 0.085;
+      if (idleLastMs && now - idleLastMs < 32) {
+        idleRaf = requestAnimationFrame(tick);
+        return;
+      }
+      idleLastMs = now;
+
+      curNx += (targetNx - curNx) * 0.11;
+      curNy += (targetNy - curNy) * 0.11;
 
       if (depthLayer) {
         depthLayer.style.transform =
@@ -1070,9 +1002,8 @@
 
   function parallax(e) {
     if (reduce() || phase !== "idle") return;
-    var r = stage.getBoundingClientRect();
-    targetNx = clamp((e.clientX - r.left) / r.width - 0.5, -0.5, 0.5);
-    targetNy = clamp((e.clientY - r.top) / r.height - 0.5, -0.5, 0.5);
+    targetNx = clamp(e.clientX / (vw || 1) - 0.5, -0.5, 0.5);
+    targetNy = clamp(e.clientY / (vh || 1) - 0.5, -0.5, 0.5);
     if (!hasPointer) {
       hasPointer = true;
       curtain.classList.add("has-pointer");
@@ -1127,14 +1058,5 @@
 
   window.openCurtain = openCurtain;
   window.closeCurtain = closeCurtain;
-
-  /* Siapkan kolam kelopak dan decode asetnya saat halaman dimuat. Dengan
-     begitu, saat welcome masuk hanya kelas .is-on yang ditambahkan: tidak
-     ada pembuatan node atau decode gambar di tengah animasi bukaan. */
-  buildSakuraPool();
-  try {
-    var sakuraImg = new Image();
-    sakuraImg.src = "assets/img/bunga-satu.webp?v=4";
-    if (sakuraImg.decode) sakuraImg.decode().catch(function () {});
-  } catch (err) {}
+  window.clearSakura = function () {};
 })();

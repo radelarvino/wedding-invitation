@@ -1,0 +1,69 @@
+{
+  "role": "Principal Front-End Motion, Architecture & Performance Engineer (Google AI Studio / Gemini Coding Specialist)",
+  "objective": "Audit dan debug bug arsitektur web serta perbaiki skor performa Chrome DevTools (INP lokal 672ms, LCP lapangan 7.70s, CLS lapangan 0.22) agar berjalan mulus dan stabil di 60–120 fps sambil menerapkan seluruh revisi visual, koreografi halaman buku dua arah yang realistis dan lambat/santai, penyesuaian padding proporsional pada Akad Nikah & Tasyakuran, rotasi Wishes setiap 6 detik, serta animasi nama kedua mempelai di footer yang timbul dari kiri ke kanan per kata secara smooth.",
+  "ai_studio_execution_protocol": {
+    "workspace_awareness": [
+      "Periksa seluruh file yang tersedia di proyek/workspace terlebih dahulu sebelum menulis perubahan agar nama class, id, data-attribute, selector CSS, dan fungsi JS selaras dengan codebase.",
+      "Utamakan perubahan terarah dan modular pada file yang relevan tanpa menulis ulang keseluruhan proyek secara membabi buta."
+    ],
+    "token_and_diff_efficiency": [
+      "Tampilkan perubahan spesifik (before/after atau diff) tanpa mengulang isi file besar yang tidak berubah.",
+      "Jangan menyisipkan komentar placeholder kosong atau menghapus logika yang sudah berjalan kecuali terbukti menyebabkan bottleneck, bug arsitektur, atau konflik."
+    ],
+    "stepwise_delivery": [
+      "Susun perbaikan secara bertahap dari dampak terbesar (debugging bug arsitektur & perbaikan INP/main-thread/render -> penghapusan blur, blend-mode, & backdrop-filter berat -> optimasi animasi/reveal/scroll/rAF/anchor/content-visibility -> koreografi buku 2 arah, padding, Wishes 6 detik, footer kiri-ke-kanan per kata, & mode tamu prioritas) agar mudah diterapkan dan diuji satu per satu di AI Studio."
+    ]
+  },
+  "architecture_debugging_and_performance": {
+    "architecture_bug_diagnostics": [
+      "Lakukan audit menyeluruh terhadap konflik state, duplikasi event listener, urutan inisialisasi (DOMContentLoaded/load/IntersectionObserver), dan blok CSS revisi yang saling menimpa pada arsitektur web.",
+      "Pastikan tidak ada race condition antara animasi buka/tutup buku berbasis scroll (50% viewport), navigasi halaman 1 ⇄ 2, transisi RSVP, content-visibility: auto, dan navigasi anchor.",
+      "Bersihkan error/hambatan sumber daya jaringan atau CSP yang tidak perlu, serta jaga agar tidak terjadi layout thrashing akibat pembacaan layout (getBoundingClientRect, offsetTop, offsetHeight) di dalam loop rAF atau handler event."
+    ],
+    "inp_and_web_vitals_fixes": {
+      "reduce_processing_delay_321ms": "Tunda tugas non-kritis di handler klik/pointer menggunakan setTimeout(..., 0) atau requestIdleCallback; jalankan hanya perubahan state/class visual utama secara sinkron.",
+      "reduce_presentation_delay_309ms": "Hapus filter: blur pada <main>, hapus mix-blend-mode pada pseudo-element penuh, nonaktifkan atau ringankan backdrop-filter di layar ponsel (<= 767px), dan terapkan content-visibility: auto beserta contain-intrinsic-size pada section di bawah fold.",
+      "improve_lcp_and_cls_field": "Kunci min-height / dimensi eksplisit pada elemen dinamis (nama mempelai di footer, kartu/tombol buku, konten Wishes, dan formulir RSVP) serta optimasi aset gambar awal untuk menekan CLS (0.22) dan LCP (7.70s)."
+    }
+  },
+  "visual_and_motion_specifications": {
+    "wedding_event_padding_and_layout": {
+      "akad_nikah_and_tasyakuran_padding": "Turunkan padding bagian/konten Akad Nikah dan Tasyakuran agar sejajar dan proporsional dengan tombol aksi (Simpan Jadwal / tombol di kolom kanan), dengan padding atas tetap selaras dengan ikon di kolom lokasi (KUA Tebet dan Roemah Kraton) serta tanpa kata 'deskripsi' tambahan.",
+      "general_and_priority_guest_rules": "Tamu umum: halaman 1 kiri Akad Nikah (tanpa tombol Maps; ikon di atas sejajar padding dengan ikon lokasi), kanan lokasi KUA Tebet; halaman 2 kiri Tasyakuran (tanpa tombol Maps; ikon di atas sejajar padding dengan ikon lokasi), kanan lokasi Roemah Kraton. Tamu prioritas (?vip=1 / ?tier=priority): sembunyikan tombol navigasi halaman, kiri Tasyakuran, kanan lokasi Roemah Kraton."
+    },
+    "two_way_book_choreography_60_120fps": {
+      "open_on_50_percent_scroll": "Buku mulai terbuka secara lambat, santai, natural, dan realistis ketika bagian buku telah memasuki 50% viewport, dan menutup kembali saat di-scroll menjauh.",
+      "forward_to_page_2_sequence": "Saat berpindah masuk ke halaman 2: (1) animasikan lembar kanan terangkat ke sebelah kiri untuk membuka lembar berikutnya secara lambat dan realistis, (2) setelah lembar terbuka sempurna, animasikan isi Tasyakuran masuk dengan halus, lalu (3) susulkan animasi blok lokasinya (Roemah Kraton).",
+      "backward_to_page_1_sequence": "Saat berpindah kembali ke halaman 1: (1) animasikan lembar kiri terangkat berpindah ke sisi kanan, (2) animasikan lembar kanan melakukan shape-out secara halus, lalu (3) setelah lembar kanan terbuka sempurna, masukkan konten mulai dari lokasi di lembar kanan (KUA Tebet) kemudian susulkan Akad Nikah di lembar kiri.",
+      "gpu_compositor_discipline": "Gunakan properti compositor (transform: translate3d / rotateY / scale dan opacity), perspective, transform-style: preserve-3d, dan backface-visibility: hidden; aktifkan will-change hanya saat transisi berlangsung lalu hapus setelah selesai agar stabil di 60 dan 120 fps."
+    },
+    "wishes_auto_rotation_6_seconds": {
+      "cadence": "Atur animasi bergesernya item/slide Wishes secara otomatis setiap 6 detik sekali (6000ms), dengan transisi geser/fade yang halus berbasis transform: translate3d() dan opacity, pause saat offscreen atau saat pengguna berinteraksi/hover/fokus, serta pembersihan timer yang aman untuk mencegah memory leak atau lompatan ganda."
+    },
+    "footer_couple_name_left_to_right_per_word": {
+      "motion_style": "Animasikan nama kedua mempelai di footer agar timbul dari kiri ke kanan per kata secara aesthetic dan smooth (setiap kata bertransisi dari kiri dengan translate3d(-16px, 0, 0) ke translate3d(0, 0, 0) + opacity/scale halus berurutan per kata).",
+      "retrigger_and_cls_safety": "Putar ulang secara halus setiap kali halaman di-scroll ke objek nama mempelai di footer (reset saat keluar viewport tanpa unobserve permanen) dengan min-height terkunci agar bebas CLS."
+    },
+    "retained_visual_and_ux_rules": [
+      "Hapus bunga kecil yang stuck di welcome page; cukup raining flower dengan siklus rendah.",
+      "Hapus bunga vertikal pada section RSVP & Wishes, Footer, E-Gift, dan Ayat.",
+      "Perbaiki pointer navigasi pada ikon love agar tidak stuck.",
+      "Samakan ukuran font heading judul, besarkan font Our Journey agar setara Wedding Event, samakan ukuran font antara Akad Nikah dan lokasinya, pusatkan padding countdown di border-box, ubah label hari/bulan/tahun countdown menjadi putih, ubah warna ikon di sebelah hari dan tanggal pada wedding event menjadi pink, serta pastikan padding dan transisi tutup formulir RSVP berjalan smooth."
+    ]
+  },
+  "verification_guide": {
+    "architecture_and_functional_check": [
+      "Pastikan tidak ada error runtime/console akibat konflik state atau event listener ganda saat buka amplop, scroll 50% buku, pindah halaman 1 ⇄ 2, rotasi Wishes tiap 6 detik, scroll ke footer, dan buka/tutup RSVP.",
+      "Pastikan urutan animasi halaman 2 (lembar kanan ke kiri -> buka lembar -> isi Tasyakuran -> lokasi) dan halaman 1 (lembar kiri ke kanan -> shape-out lembar kanan -> lokasi kanan -> Akad Nikah kiri) berjalan berurutan dan realistis."
+    ],
+    "chrome_devtools_and_mobile": [
+      "Uji langsung di tab/URL produksi (bebas overhead iframe AI Studio) dengan mode Incognito tanpa ekstensi.",
+      "Gunakan Rendering (Frame Rendering Stats & Paint flashing), Performance (CPU 4x slowdown untuk cek INP, Long Task > 50ms, dan budget frame <= 16.6ms @ 60fps / <= 8.3ms @ 120fps), dan Layers tab, serta chrome://inspect pada HP Android via USB debugging."
+    ]
+  },
+  "output_format": [
+    "1. Hasil audit bug arsitektur web, penyebab INP 672ms / LCP / CLS, dan strategi sinkronisasi animasi.",
+    "2. Potongan kode perbaikan siap pakai (before/after) untuk HTML, CSS, dan JavaScript yang mencakup seluruh spesifikasi di atas.",
+    "3. Panduan verifikasi fungsional, urutan animasi buku dua arah, rotasi Wishes 6 detik, serta pengukuran FPS 60/120 dan INP di Chrome DevTools serta perangkat mobile."
+  ]
+}

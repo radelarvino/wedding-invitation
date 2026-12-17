@@ -368,7 +368,16 @@ app.post("/api/qr-login/active", async (req, res) => {
 });
 
 app.use(express.static(__dirname, {
-  extensions: ["html"]
+  extensions: ["html"],
+  setHeaders(res, filePath) {
+    if (/\.html?$/i.test(filePath)) {
+      res.setHeader("Cache-Control", "no-cache");
+    } else if (/[\\/]assets[\\/]/.test(filePath)) {
+      res.setHeader("Cache-Control", "public, max-age=604800");
+    } else if (/\.(css|js)$/i.test(filePath)) {
+      res.setHeader("Cache-Control", "public, max-age=86400");
+    }
+  }
 }));
 
 app.get("/", (_req, res) => {

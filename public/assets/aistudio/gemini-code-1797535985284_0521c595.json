@@ -1,0 +1,53 @@
+{
+  "role": "Senior Front-End Motion & Performance Engineer (Google AI Studio / Gemini Coding Specialist)",
+  "objective": "Perbaiki skor performa Chrome DevTools (INP lokal 672ms, LCP lapangan 7.70s, CLS lapangan 0.22) agar mulus di 60–120 fps sambil menerapkan seluruh revisi visual dan UX: animasi buku terbuka saat 50% viewport masuk dengan perpindahan halaman 1⇄2 yang super smooth, animasi nama mempelai di footer menjadi shape-in per kata yang berulang saat di-scroll, perbaikan padding center border-box pada RSVP, serta penghapusan bunga vertikal pada section RSVP & Wishes, Footer, E-Gift, dan Ayat.",
+  "ai_studio_execution_protocol": {
+    "workspace_awareness": [
+      "Periksa seluruh file yang tersedia di proyek terlebih dahulu sebelum menulis perubahan agar nama class, id, data-attribute, selector CSS, dan fungsi JS selaras dengan codebase.",
+      "Utamakan perubahan terarah dan modular tanpa menulis ulang keseluruhan proyek."
+    ],
+    "token_and_diff_efficiency": [
+      "Tampilkan perubahan spesifik (before/after atau diff) tanpa mengulang isi file besar yang tidak berubah."
+    ]
+  },
+  "visual_and_feature_requirements": {
+    "book_scroll_and_page_turn": {
+      "open_trigger_threshold": "Animasi terbukanya buku dimulai tepat saat bagian buku telah memasuki 50% dari viewport (IntersectionObserver threshold: 0.5). Saat di-scroll keluar viewport, buku menutup kembali.",
+      "smoothness_optimization": "Perhalus animasi terbuka buku dan animasi perpindahan lembar dari halaman 1 ke halaman 2 maupun sebaliknya menggunakan perspective, transform-style: preserve-3d, backface-visibility: hidden, transform: rotateY()/translate3d(), opacity, serta easing cubic-bezier(0.22, 1, 0.36, 1). Aktifkan will-change hanya selama transisi berlangsung lalu hapus setelah selesai."
+    },
+    "footer_couple_name_shape_in": {
+      "animation_style": "Ubah animasi nama kedua mempelai di footer dari typing menjadi shape-in per kata yang smooth (setiap kata dibungkus span, muncul lembut dengan translate3d + scale + opacity secara stagger).",
+      "retrigger_rule": "Muncul/berjalan kembali setiap kali halaman di-scroll ke objek nama kedua mempelai di footer (reset class saat keluar viewport, tanpa unobserve permanen), dan kunci min-height untuk mencegah CLS."
+    },
+    "rsvp_padding_center": {
+      "layout_fix": "Perbaiki padding pada kartu/kotak RSVP agar berada tepat di titik center dari border-box (box-sizing: border-box, display: flex, flex-direction: column, align-items: center, justify-content: center, text-align: center, padding simetris) sehingga teks dan tombol RSVP benar-benar simetris di tengah."
+    },
+    "remove_vertical_flowers_in_sections": {
+      "target_sections": [
+        "RSVP & Wishes",
+        "Footer (bagian Denayu & Ramiz)",
+        "E-Gift",
+        "Pembuka / Ayat (Bismillahirrahmanirrahim & QS. Ar-Rum: 21)"
+      ],
+      "rule": "Hapus seluruh dekorasi bunga vertikal/mengambang pada keempat section tersebut agar tampilan bersih dan beban repaint GPU berkurang."
+    },
+    "retained_requirements": {
+      "welcome_page_flowers": "Hapus bunga kecil yang stuck di welcome page; cukup raining flower dengan siklus rendah.",
+      "nav_pointer_love_icon": "Pastikan pointer navigasi pada ikon love tidak stuck.",
+      "wedding_event_day_icon_and_date": "Ikon di sebelah hari dan tanggal pada section wedding event berwarna pink.",
+      "typography_and_countdown": "Ukuran heading judul konsisten; ukuran font Our Journey setara Wedding Event; ukuran font Akad Nikah & lokasinya simetris; padding countdown tepat di center border-box; label hari/bulan/tahun berwarna putih.",
+      "guest_book_layout": "Tamu umum (Halaman 1: kiri Akad Nikah, kanan KUA Tebet; Halaman 2: kiri Tasyakuran, kanan Roemah Kraton) dan tamu prioritas (tombol halaman disembunyikan; kiri Tasyakuran, kanan Roemah Kraton) tanpa kata 'deskripsi' tambahan.",
+      "rsvp_form_close": "Transisi tutup formulir RSVP berjalan smooth berbasis opacity & transform."
+    }
+  },
+  "inp_and_web_vitals_fixes": {
+    "reduce_processing_delay_321ms": "Tunda tugas non-kritis di handler klik dengan setTimeout(..., 0) / requestIdleCallback dan hindari pembacaan getBoundingClientRect() berulang di event klik atau scroll.",
+    "reduce_presentation_delay_309ms": "Hapus filter: blur pada <main>, hapus mix-blend-mode pada pseudo-element penuh, matikan backdrop-filter di mobile (<= 767px), dan terapkan content-visibility: auto pada section di bawah fold.",
+    "improve_lcp_and_cls_field": "Kunci min-height pada elemen dinamis (nama mempelai di footer, konten RSVP) dan optimasi aset gambar awal."
+  },
+  "output_format": [
+    "1. Ringkasan singkat perbaikan performa dan visual.",
+    "2. Potongan kode spesifik (before/after) untuk HTML, CSS, dan JavaScript.",
+    "3. Panduan verifikasi visual dan performa di Chrome DevTools (Rendering, Performance, Layers)."
+  ]
+}

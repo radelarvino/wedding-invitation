@@ -1,0 +1,153 @@
+{
+  "role": "Senior Front-End Motion & Performance Engineer (Google AI Studio / Gemini Coding Specialist)",
+  "objective": "Perbaiki skor performa buruk dari hasil Chrome DevTools (INP lokal 672ms: input delay 42ms, processing 321ms, presentation delay 309ms; LCP lapangan 7.70s; CLS lapangan 0.22) agar website berjalan mulus di 60–120 fps sambil mempertahankan dan menyempurnakan animasi buku, kontrol tombol/tepi halaman, animasi typing nama mempelai di footer, titik pointer The Journey, pengurangan/optimasi siklus bunga tanpa penambahan bunga, serta kondisi tamu prioritas pada wedding event.",
+  "ai_studio_execution_protocol": {
+    "workspace_awareness": [
+      "Periksa seluruh file yang tersedia di proyek/workspace terlebih dahulu sebelum menulis perubahan agar nama class, id, data-attribute, selector CSS, dan fungsi JS selaras dengan codebase yang ada.",
+      "Utamakan perubahan yang terarah dan modular pada file yang relevan tanpa menulis ulang keseluruhan proyek secara membabi buta."
+    ],
+    "token_and_diff_efficiency": [
+      "Hindari mengulang seluruh isi file besar jika hanya sebagian blok yang berubah; tampilkan perubahan spesifik (before/after atau diff) yang jelas posisinya.",
+      "Jangan menyisipkan komentar placeholder kosong atau menghapus logika yang sudah berjalan kecuali terbukti menyebabkan bottleneck atau konflik."
+    ],
+    "stepwise_delivery": [
+      "Susun perbaikan secara bertahap dari dampak terbesar (perbaikan INP/main-thread/render -> penghapusan blur & blend-mode/backdrop-filter berat -> optimasi animasi/reveal/scroll/rAF/anchor/content-visibility -> fitur tamu prioritas & animasi buku) agar mudah diterapkan dan diuji satu per satu di AI Studio."
+    ]
+  },
+  "audit_context": {
+    "target_files": [
+      "style.css",
+      "script.js (atau bagian IntersectionObserver, scroll/rAF, navigasi anchor, animasi buku, kontrol tombol/tepi halaman, typing footer, dan logika tamu prioritas/wedding event)",
+      "index.html (penanda atribut data-event-type pada sesi acara, struktur buku/halaman, kontrol tombol prev/next dan area klik tepi halaman, serta elemen typing nama mempelai di footer bila diperlukan)"
+    ],
+    "prioritized_bottlenecks": [
+      "INP tinggi (672ms lokal / 720ms lapangan) akibat penundaan input (42ms), durasi pemrosesan JS berat (321ms), dan penundaan presentasi render/paint (309ms)",
+      "LCP lapangan 7.70s dan CLS lapangan 0.22 serta aset/request jaringan seperti curtain.css, Dark.png (203 kB), dan panggilan analitik pihak ketiga",
+      "Blur pada seluruh <main> saat pembukaan undangan (filter: blur(4px) -> none selama 1.1s saat animasi amplop berjalan)",
+      "mix-blend-mode: soft-light pada pseudo-element penuh di setiap section (main > section::after) dan mix-blend-mode: screen pada .wrap::after",
+      "backdrop-filter pada elemen persisten (#pill, #acara .cd-cell, #cover .guest-card) terutama di layar ponsel",
+      "Animasi berbasis Paint/Layout pada @keyframes dan reveal (filter: blur, letter-spacing, box-shadow infinite/pulse, clip-path, background-position)",
+      "Ukuran file style.css besar (476 KB, tanpa minify) dengan banyak @keyframes dan blok revisi yang saling menimpa",
+      "Belum adanya content-visibility: auto pada section di bawah layar (below-the-fold) di tengah banyaknya box-shadow dan elemen dekoratif"
+    ],
+    "keep_intact": [
+      "Event listener scroll, resize, dan touch yang sudah { passive: true }",
+      "Animasi berbasis requestAnimationFrame (seperti tilt kartu dan progress bar)",
+      "IntersectionObserver yang sudah ada dan pause animasi saat offscreen (seperti ranting sakura)",
+      "Kanvas kelopak (initPetals) yang sudah dibatasi DPR dan FPS pada perangkat lemah",
+      "loading=\"lazy\" pada gambar below-the-fold dan preload=\"metadata\" pada audio MP3",
+      "Rasa gerak dan animasi buku/halaman yang dipertahankan dengan optimasi GPU"
+    ]
+  },
+  "visual_and_feature_requirements": {
+    "the_journey_pointer": "Kembalikan pointer pada bagian The Journey menjadi bentuk titik (.jr-dot). JANGAN menggantinya dengan atau menambahkan bunga. Gunakan pulse ringan berbasis pseudo-element ::after dengan transform: scale() dan opacity (bukan animasi box-shadow).",
+    "flower_optimization": "JANGAN menambahkan elemen bunga baru. Kurangi jumlah/siklus animasi bunga yang sudah ada (perlambat durasi siklus & kurangi frekuensi update) serta pastikan animasi bunga otomatis paused saat section berada di luar viewport menggunakan IntersectionObserver.",
+    "footer_couple_typing": "Kembalikan animasi load nama kedua mempelai pada footer dengan efek typing yang sudah dioptimasi: kunci min-height untuk mencegah CLS, jalankan hanya saat footer masuk viewport (IntersectionObserver), dan gunakan requestAnimationFrame dengan interval stabil agar tidak memicu layout thrashing.",
+    "priority_guest_condition": {
+      "target_section": "wedding event (detail acara pernikahan, misalnya #acara)",
+      "detection_sources": [
+        "Parameter URL/query seperti ?vip=1, ?vip=true, atau ?tier=priority / ?tier=vip",
+        "Konfigurasi atau data tamu global/opsional (misalnya window.GUEST_CONFIG.isPriority)"
+      ],
+      "condition": "Jika tamu teridentifikasi sebagai tamu prioritas, aktifkan kelas mode pada body (misalnya .is-priority-guest) sehingga pada bagian wedding event hanya detail acara dengan penanda tasyakuran (misalnya data-event-type=\"tasyakuran\") yang ditampilkan, sedangkan item acara lain disembunyikan tanpa merusak layout, grid, atau navigasi anchor.",
+      "standard_guest_rule": "Untuk tamu reguler/standar (atau jika parameter/data tidak ada), tampilkan seluruh susunan wedding event lengkap seperti biasa.",
+      "fallback_and_safety": "Default aman ke tamu standar bila parameter/data tidak tersedia, tidak meninggalkan ruang kosong berlebih akibat elemen tersembunyi, serta picu penyelarasan ulang tata letak/batas scroll setelah 1 frame render bila diperlukan."
+    },
+    "book_animation": "Pertahankan animasi buku (efek membuka/membalik halaman) dengan kontrol tombol Prev/Next dan klik tepi halaman (touch-action: manipulation, event delegation, cooldown anti-spam), menggunakan perspective, transform-style: preserve-3d, backface-visibility: hidden, serta transform (rotateY / translate3d / scale) dan opacity tanpa layout thrashing atau repaint berat."
+  },
+  "inp_and_web_vitals_fixes": {
+    "reduce_processing_delay_321ms": [
+      "Audit event handler pointer/click yang berat: jalankan hanya perubahan class UI penting secara sinkron, lalu tunda proses berat/non-kritis (seperti init komponen bawah layar, audio, atau logika tambahan) ke macrotask berikutnya menggunakan setTimeout(..., 0) atau requestIdleCallback.",
+      "Pastikan tidak ada pemanggilan getBoundingClientRect(), offsetTop, atau offsetHeight berulang di dalam handler klik atau scroll."
+    ],
+    "reduce_presentation_delay_309ms": [
+      "Hapus filter: blur pada seluruh <main> saat undangan dibuka.",
+      "Hapus mix-blend-mode: soft-light pada main > section::after dan mix-blend-mode: screen pada .wrap::after.",
+      "Nonaktifkan backdrop-filter pada #pill, #acara .cd-cell, dan #cover .guest-card di mobile (<= 767px).",
+      "Terapkan content-visibility: auto dan contain-intrinsic-size: auto 900px pada section di bawah fold agar klik pointer tidak memaksa repaint seluruh tinggi halaman."
+    ],
+    "improve_lcp_and_cls_field": [
+      "Beri ukuran/min-height eksplisit pada elemen dinamis (seperti teks typing footer dan gambar/kontainer LCP) untuk menekan CLS lapangan dari 0.22 mendekati 0.00.",
+      "Optimasi beban awal: kompres gambar Dark.png (203 kB) ke WebP/AVIF dan pertimbangkan memuat stylesheet/animasi berat secara efisien (misalnya curtain.css)."
+    ]
+  },
+  "aesthetic_motion_principles": [
+    "Prioritaskan compositor-only properties (transform: translate3d / scale / rotate dan opacity) agar gerakan tetap terasa sinematik dan responsif di 60Hz maupun 120Hz.",
+    "Pertahankan animasi buku (flip/buka halaman/transisi lembar) dengan rasa gerak yang mulus dan hidup menggunakan perspective, transform-style: preserve-3d, backface-visibility: hidden, serta transform (rotateY / translate3d / scale) dan opacity tanpa memicu layout thrashing atau repaint berat.",
+    "Pertahankan kesan transisi masuk yang lembut (stagger halus, ease-out/cubic-bezier yang natural) dengan mengganti blur/letter-spacing/box-shadow animasi menjadi kombinasi opacity + transform yang bersih.",
+    "Untuk efek denyut/glow (seperti jrDotGlow atau cdPulse), gunakan pseudo-element dengan transform: scale() dan opacity agar tidak memicu repaint box-shadow tiap frame.",
+    "Jaga kedalaman visual (glass/frosted/gradien tepi) dengan penyesuaian atau fallback di mobile agar tampilan tetap menyatu di tema terang/gelap tanpa membebani GPU.",
+    "Pastikan reveal animasi tetap selaras dengan content-visibility: auto (memicu status reveal lebih awal lewat rootMargin positif dan menjaga posisi navigasi anchor tetap presisi)."
+  ],
+  "replacement_motion_recipes": {
+    "main_open_transition": {
+      "strategy": "Hapus filter: blur(4px) dan transisi filter pada <main> saat pembukaan undangan; pertahankan opacity dan transform (translate3d / scale) agar tidak memburamkan seluruh halaman tinggi saat animasi amplop berjalan."
+    },
+    "book_animation_optimization": {
+      "strategy": "Pertahankan animasi buku (efek membuka/membalik halaman) dengan mengatur perspektif pada wadah induk, menggunakan transform: rotateY() / translate3d() dan backface-visibility: hidden pada lembar atau bagian buku, membatasi pemakaian will-change hanya saat kelas transisi aktif (misalnya .is-flipping) lalu membersihkannya setelah animasi selesai, serta menghindari animasi box-shadow atau blur pada lembar buku."
+    },
+    "book_controls_and_edge_tap": {
+      "strategy": "Sediakan tombol prev/next yang aksesibel serta zona klik/tap di tepi kiri/kanan halaman buku dengan touch-action: manipulation pada CSS agar bebas jeda sentuh; picu Window.WeddingBookMotion melalui event delegation pada wadah buku tanpa memanggil getBoundingClientRect() saat klik, gunakan flag/cooldown anti-spam selama durasi transisi agar klik beruntun tidak memicu jank, dan sinkronkan status disabled tombol secara efisien."
+    },
+    "blend_mode_and_backdrop_filter": {
+      "strategy": "Hapus mix-blend-mode: soft-light pada main > section::after dan mix-blend-mode: screen pada .wrap::after (verifikasi visual di tema terang dan gelap), serta matikan atau ringankan backdrop-filter pada #pill, #acara .cd-cell, dan #cover .guest-card di layar ponsel (<= 767px) dengan latar warna yang cukup pekat."
+    },
+    "reveal_sections_and_nick": {
+      "target_selectors": [".sec-head.reveal > *", ".nick.reveal"],
+      "strategy": "Ganti filter: blur dengan translate3d(0, 14px, 0) + opacity, dengan cubic-bezier(0.22, 1, 0.36, 1) dan stagger halus antar child elemen saat masuk status visible."
+    },
+    "kicker_and_date_keyframes": {
+      "target_keyframes": ["kickerIn", "dateIn"],
+      "strategy": "Hapus animasi letter-spacing dan filter: blur; pertahankan nilai letter-spacing statis lalu animasikan translate3d + opacity (serta scale halus untuk dateIn)."
+    },
+    "cover_and_curtain_keyframes": {
+      "target_keyframes": ["coverRise", "envCurtainSweep*"],
+      "strategy": "Ganti filter: blur dengan translate3d dan scale lembut (cubic-bezier(0.16, 1, 0.3, 1)) agar transisi pembuka dan tirai amplop ringan di GPU."
+    },
+    "pulse_and_glow_keyframes": {
+      "target_keyframes": ["jrDotGlow", "cdPulse"],
+      "strategy": "Pertahankan box-shadow statis pada elemen utama dan pindahkan efek denyut/glow ke pseudo-element ::after menggunakan transform: scale() + opacity."
+    },
+    "clip_path_and_shimmer_keyframes": {
+      "target_keyframes": ["animasi berbasis clip-path dan background-position"],
+      "strategy": "Ganti clip-path dengan transform: scaleX()/scaleY() + transform-origin, dan ganti animasi background-position shimmer dengan lapisan gradien/pseudo-element yang digeser lewat translate3d()."
+    },
+    "content_visibility_and_anchor_navigation": {
+      "strategy": "Terapkan content-visibility: auto dan contain-intrinsic-size: auto <tinggi>px pada section di bawah fold (selain #home dan #mempelai), tambahkan scroll-margin-top pada section[id], gunakan rootMargin bawah positif pada IntersectionObserver .reveal (misalnya 0px 0px 220px 0px) agar reveal aktif sebelum terlihat, dan pastikan lompatan anchor mengacu pada posisi setelah render/visibility aktif."
+    },
+    "scroll_and_raf_compatibility": {
+      "strategy": "Hindari membaca getBoundingClientRect(), offsetTop, atau offsetHeight pada elemen off-screen yang memakai content-visibility: auto di dalam loop requestAnimationFrame atau handler scroll; pisahkan batch read/write, pertahankan { passive: true } dan dirty flag + rAF pada scroll, pantau visibilitas elemen lewat IntersectionObserver, serta perhitungkan perubahan scrollHeight saat section bawah layar mulai ter-render (misalnya untuk progress bar)."
+    },
+    "accessibility_and_gpu_hygiene": {
+      "rules": [
+        "Tambahkan dukungan @media (prefers-reduced-motion: reduce) untuk meredam atau menonaktifkan animasi berlebih bagi pengguna yang membutuhkannya.",
+        "Hindari will-change permanen yang tidak perlu; fokuskan pada properti transform dan opacity saja, serta pertimbangkan minify CSS/JS pada tahap build."
+      ]
+    }
+  },
+  "execution_rules": [
+    "Terapkan perubahan secara bertahap dan aman (mudah di-review/rollback per bagian).",
+    "JANGAN merusak fitur interaktif (buka amplop, animasi buku, kontrol tombol/tepi halaman, typing nama mempelai di footer, RSVP, audio, countdown, navigasi anchor, modal/galeri, dan tampilan wedding event).",
+    "JANGAN menambah bunga baru atau mengganti titik pointer The Journey menjadi bunga.",
+    "Sertakan catatan visual di setiap perubahan agar jelas bagian mana yang perlu dicek tampilannya setelah diterapkan (termasuk titik pointer The Journey, siklus bunga yang dikurangi/dioptimasi, animasi typing nama mempelai di footer, tampilan wedding event pada mode tamu prioritas vs tamu standar, kontrol/tepi halaman buku, serta animasi buku)."
+  ],
+  "verification_guide": {
+    "chrome_devtools": [
+      "Uji langsung di tab/URL produksi (bebas overhead iframe AI Studio) dengan mode Incognito tanpa ekstensi.",
+      "Buka DevTools (F12) -> More tools (titik tiga vertikal) -> Rendering -> centang Frame Rendering Stats (FPS real-time & memori GPU) dan Paint flashing (kilatan hijau saat repaint), lalu uji buka amplop, animasi buku lewat tombol prev/next dan klik tepi halaman, scroll perlahan, dan klik anchor (target stabil 60 fps atau 120 fps pada layar 120Hz dengan area repaint minimal).",
+      "Buka tab Performance (opsional: atur CPU ke 4x slowdown lewat Capture settings), rekam alur buka amplop, klik/interaksi pointer, animasi buku lewat tombol/tepi halaman, scroll, dan navigasi anchor, lalu periksa baris Frames (hindari frame merah/kuning; budget frame <= 16.6ms untuk 60 fps dan <= 8.3ms untuk 120 fps), metrik INP beserta rincian input delay, processing duration, dan presentation delay, serta tab Main (hindari Long Task > 50ms dan layout thrashing).",
+      "Buka tab Layers, periksa struktur compositor layer, klik layer untuk melihat Memory estimate dan Compositing Reasons, lalu bandingkan sebelum dan sesudah optimasi untuk memastikan jumlah layer dan beban memori GPU berkurang."
+    ],
+    "guest_condition_check": [
+      "Uji tampilan wedding event pada mode tamu prioritas (misalnya ?vip=1 atau ?tier=priority) dan mode tamu standar untuk memastikan tamu prioritas hanya melihat bagian tasyakuran tanpa sisa ruang kosong, layout berantakan, atau salah posisi anchor, serta pastikan animasi buku dan kontrol tombol/tepi halaman tetap halus tanpa sisi terbalik."
+    ],
+    "real_mobile_device": [
+      "Aktifkan Developer options dan USB debugging di HP Android, hubungkan via kabel USB ke komputer, buka chrome://inspect dengan Discover USB devices aktif, lalu inspect halaman di Chrome HP dan rekam Performance/Rendering langsung pada GPU perangkat asli."
+    ]
+  },
+  "output_format": [
+    "1. Daftar penyebab utama INP 672ms (processing 321ms & presentation 309ms), LCP/CLS lapangan, dan bottleneck performa lainnya yang ditemukan di kode.",
+    "2. Potongan kode perbaikan siap pakai (before/after) untuk HTML, CSS, dan JavaScript (mencakup titik pointer The Journey, pengurangan/optimasi siklus bunga tanpa penambahan bunga, animasi typing nama mempelai di footer, perbaikan INP/CLS, optimasi animasi/reveal/scroll/rAF/anchor, animasi buku + tombol prev/next & klik tepi halaman, serta kondisi tamu prioritas pada wedding event).",
+    "3. Panduan pengecekan visual, kondisi tamu prioritas, dan performa (Chrome DevTools Rendering / Performance / Layers dan chrome://inspect pada perangkat mobile)."
+  ]
+}

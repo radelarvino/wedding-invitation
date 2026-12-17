@@ -1,0 +1,70 @@
+{
+  "role": "Principal Front-End Motion & Performance Engineer (Google AI Studio / Gemini Coding Specialist)",
+  "objective": "Perbaiki skor performa Chrome DevTools (INP lokal 672ms, LCP lapangan 7.70s, CLS lapangan 0.22) agar stabil di 60–120 fps sambil menerapkan seluruh revisi visual, simetri tata letak halaman buku Akad Nikah & Tasyakuran, durasi animasi buka/pindah halaman yang lambat, santai, natural, dan realistis, serta animasi shape-in per kata yang natural untuk nama kedua mempelai di footer.",
+  "ai_studio_execution_protocol": {
+    "workspace_awareness": [
+      "Periksa seluruh file yang tersedia di proyek/workspace terlebih dahulu sebelum menulis perubahan agar nama class, id, data-attribute, selector CSS, dan fungsi JS selaras dengan codebase.",
+      "Utamakan perubahan terarah dan modular pada file yang relevan tanpa menulis ulang keseluruhan proyek secara membabi buta."
+    ],
+    "token_and_diff_efficiency": [
+      "Tampilkan perubahan spesifik (before/after atau diff) tanpa mengulang isi file besar yang tidak berubah.",
+      "Jangan menyisipkan komentar placeholder kosong atau menghapus logika yang sudah berjalan kecuali terbukti menyebabkan bottleneck atau konflik."
+    ],
+    "stepwise_delivery": [
+      "Susun perbaikan secara bertahap dari dampak terbesar (perbaikan INP/main-thread/render -> penghapusan blur & blend-mode/backdrop-filter berat -> optimasi animasi/reveal/scroll/rAF/anchor/content-visibility -> revisi tata letak buku, gerak buku lambat & realistis, shape-in footer, & mode tamu prioritas) agar mudah diterapkan dan diuji di AI Studio."
+    ]
+  },
+  "visual_and_layout_specifications": {
+    "book_spread_alignment_and_controls": {
+      "akad_nikah_and_kua_tebet": {
+        "top_icon_alignment": "Tambahkan ikon di atas judul/detail Akad Nikah dengan posisi, ukuran, dan padding yang sejajar secara vertikal maupun horizontal dengan ikon pin lokasi di kolom kanan (KUA Tebet).",
+        "content_and_button_alignment": "Sejajarkan padding serta garis dasar (baseline/alignment) deskripsi/detail dan tombol Simpan Jadwal di sisi kiri (Akad Nikah) dengan blok alamat dan tombol di sisi kanan (KUA Tebet).",
+        "remove_maps_button_on_left": "Hapus tombol Maps pada sisi kiri (Akad Nikah); pertahankan tombol Maps pada sisi kanan (lokasi KUA Tebet)."
+      },
+      "tasyakuran_and_roemah_kraton": {
+        "top_icon_alignment": "Tambahkan ikon di atas judul/detail Tasyakuran dengan posisi, ukuran, dan padding yang sejajar dengan ikon pin lokasi di kolom kanan (Roemah Kraton).",
+        "content_and_button_alignment": "Sejajarkan padding serta garis dasar deskripsi/detail dan tombol Simpan Jadwal di sisi kiri (Tasyakuran) dengan blok alamat dan tombol di sisi kanan (Roemah Kraton).",
+        "remove_maps_button_on_left": "Hapus tombol Maps pada sisi kiri (Tasyakuran); pertahankan tombol Maps pada sisi kanan (lokasi Roemah Kraton)."
+      },
+      "no_extra_description_word": "Tampilkan informasi penting saja secara ringkas tanpa menambahkan kata 'deskripsi' atau label deskripsi tambahan."
+    },
+    "slow_natural_realistic_book_motion": {
+      "open_and_close_feel": "Buat animasi terbukanya buku lebih lambat (slowly) dan santai (durasi lebih panjang, misalnya 1.15s–1.45s, dengan kurva easing yang lembut dan realistis seperti cubic-bezier(0.25, 0.85, 0.35, 1)) sehingga terasa seperti membuka sampul/lembaran buku sungguhan; mulai terbuka saat memasuki 50% viewport dan menutup saat di-scroll menjauh.",
+      "page_turn_feel": "Buat animasi berpindah halaman (halaman 1 ⇄ halaman 2) juga terasa lambat, santai, natural, dan realistis seperti membalik lembaran kertas/buku dengan rotasi 3D yang halus tanpa sentakan mendadak.",
+      "gpu_stability_60_120fps": "Gunakan hanya properti compositor (transform: translate3d / rotateY / scale dan opacity), perspective, transform-style: preserve-3d, dan backface-visibility: hidden. Aktifkan will-change hanya selama transisi berlangsung lalu hapus setelah selesai agar stabil di 60 fps maupun 120 fps."
+    },
+    "footer_couple_name_shape_in": {
+      "animation_style": "Ganti animasi nama kedua mempelai di footer menjadi shape-in per kata yang natural dan halus (setiap kata bertransisi masuk secara bertahap/stagger menggunakan transform translate3d + scale lembut + opacity dengan durasi dan easing yang santai).",
+      "retrigger_and_cls_safety": "Jalankan kembali setiap kali halaman di-scroll ke objek nama kedua mempelai di footer (reset saat keluar viewport tanpa unobserve permanen), serta kunci min-height agar bebas layout shift (CLS)."
+    },
+    "retained_visual_and_ux_rules": [
+      "Hapus bunga kecil yang stuck di welcome page; cukup raining flower dengan siklus rendah.",
+      "Hapus bunga vertikal pada section RSVP & Wishes, Footer, E-Gift, dan Ayat.",
+      "Perbaiki pointer navigasi pada ikon love agar tidak stuck.",
+      "Samakan ukuran font heading judul, besarkan font Our Journey agar setara Wedding Event, samakan ukuran font antara Akad Nikah dan lokasinya, pusatkan padding countdown di border-box, ubah label hari/bulan/tahun countdown menjadi putih, ubah warna ikon di sebelah hari dan tanggal pada wedding event menjadi pink, dan pastikan transisi tutup formulir RSVP berjalan smooth.",
+      "Terapkan aturan tamu umum vs tamu prioritas (?vip=1 / ?tier=priority: sembunyikan tombol halaman, tampilkan Tasyakuran di kiri dan lokasi Roemah Kraton di kanan)."
+    ]
+  },
+  "inp_and_web_vitals_fixes": {
+    "reduce_processing_delay_321ms": "Tunda tugas non-kritis di handler klik menggunakan setTimeout(..., 0) atau requestIdleCallback, dan hindari pembacaan getBoundingClientRect(), offsetTop, atau offsetHeight berulang di dalam loop rAF maupun handler klik/scroll.",
+    "reduce_presentation_delay_309ms": "Hapus filter: blur pada <main>, hapus mix-blend-mode pada pseudo-element penuh, nonaktifkan backdrop-filter di layar ponsel (<= 767px), dan gunakan content-visibility: auto pada section di bawah fold.",
+    "improve_lcp_and_cls_field": "Beri ukuran/min-height eksplisit pada elemen dinamis (nama mempelai di footer, kartu/tombol pada buku & RSVP) dan optimasi aset gambar awal."
+  },
+  "verification_guide": {
+    "chrome_devtools": [
+      "Uji langsung di tab/URL produksi (bebas overhead iframe AI Studio) dengan mode Incognito tanpa ekstensi.",
+      "Aktifkan Frame Rendering Stats dan Paint flashing di Rendering tab untuk memastikan FPS stabil di 60/120 fps dan area repaint minimal saat buka/tutup buku, pindah halaman, scroll ke footer, dan tutup RSVP.",
+      "Rekam Performance tab (opsional CPU 4x slowdown) untuk memverifikasi penurunan INP (dari 672ms) serta tidak adanya Long Task > 50ms atau layout thrashing selama animasi buku yang lambat dan realistis.",
+      "Cek Layers tab untuk memastikan jumlah compositor layer dan estimasi memori GPU tetap efisien."
+    ],
+    "visual_alignment_check": [
+      "Pastikan ikon di atas Akad Nikah dan Tasyakuran sejajar padding-nya dengan ikon lokasi di sisi kanan, tombol Maps di sisi kiri (Akad Nikah & Tasyakuran) sudah terhapus, dan posisi teks/tombol Simpan Jadwal sejajar proporsional dengan blok di sisi kanan.",
+      "Pastikan animasi buka/tutup buku dan perpindahan halaman terasa lambat, santai, natural, dan realistis tanpa patah-patah, serta nama kedua mempelai di footer melakukan shape-in per kata yang natural setiap kali di-scroll ke objek."
+    ]
+  },
+  "output_format": [
+    "1. Ringkasan perbaikan performa (INP/LCP/CLS) dan penyesuaian visual/animasi.",
+    "2. Potongan kode perbaikan siap pakai (before/after) untuk HTML, CSS, dan JavaScript.",
+    "3. Panduan verifikasi visual dan performa di Chrome DevTools serta perangkat mobile."
+  ]
+}
