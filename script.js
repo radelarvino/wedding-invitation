@@ -526,19 +526,82 @@ function venueHTML(e) {
   </div>`;
 }
 
+function venueBookHTML(e) {
+  const i = C.locations.findIndex(l => l.event === e.name || l.id === e.type);
+  const loc = C.locations[i];
+  const mapDest = encodeURIComponent((loc && (loc.query || loc.address)) || e.location || C.venue);
+  if (!loc) {
+    return `<div class="evp-venue">
+      <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
+      <span class="evp-kicker">Lokasi</span>
+      <h4 class="evp-place">${esc(e.name)}</h4>
+    </div>`;
+  }
+  return `<div class="evp-venue">
+    <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
+    <span class="evp-kicker">Lokasi ${esc(loc.event || e.name)}</span>
+    <h4 class="evp-place">${esc(loc.place)}</h4>
+    <p class="evp-addr">${esc(loc.address)}</p>
+    <div class="evp-actions">
+      <button class="btn ghost evp-copy" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
+      <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${mapDest}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(loc.place)} di Google Maps">${ic("pin")} Maps</a>
+    </div>
+  </div>`;
+}
+
+function eventLeftLeafHTML(e, eventType) {
+  return `<article class="evc ev-leaf ev-leaf--left card" data-event-type="${esc(eventType)}">
+    <div class="evb">
+      <span class="ev-pin" aria-hidden="true">${ic("calendar")}</span>
+      <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
+      <h3>${esc(e.name)}</h3>
+      <p class="ev-date">${esc(e.label)}</p>
+      <div class="ev-actions">
+        <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
+      </div>
+    </div>
+  </article>`;
+}
+
+function eventRightLocationLeafHTML(e, eventType) {
+  return `<article class="evc ev-leaf ev-leaf--right card" data-event-type="${esc(eventType)}">
+    <div class="evp evp--page">
+      ${venueBookHTML(e)}
+    </div>
+  </article>`;
+}
+
+/**
+ * Tamu prioritas: konsep buku tetap dipakai. Satu spread terbuka, kiri Tasyakuran
+ * (jam, tanggal, Simpan Jadwal) dan kanan lokasi Roemah Kraton, tanpa navigasi halaman.
+ */
+function renderPriorityBook(evEl, tasyakuranEv) {
+  evEl.innerHTML = `<div class="ev-pages" id="evPages" data-book-mode="priority">
+    <div class="ev-spread is-active-spread" data-spread-index="0" data-event-type="tasyakuran">
+      ${eventLeftLeafHTML(tasyakuranEv, "tasyakuran")}
+      ${eventRightLocationLeafHTML(tasyakuranEv, "tasyakuran")}
+    </div>
+  </div>`;
+}
+
 /**
  * Satu buku, satu halaman: Akad Nikah (kiri) dan Tasyakuran (kanan) beserta lokasinya
  * dalam satu bingkai. Bagian atas kartu menampilkan waktu, nama acara, dan tombol
  * Maps/Simpan Jadwal; bagian bawah menampilkan lokasi dan tombol Salin alamat.
- * Tamu prioritas hanya melihat kartu Tasyakuran.
+ * Tamu prioritas memakai tampilan buku (lihat renderPriorityBook).
  */
 function renderEventPage(evEl, isPriority) {
   if (!evEl) return;
-  const evs = isPriority
-    ? [C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0]]
-    : C.events.filter(e => !e.only);
   evEl.dataset.eventMode = isPriority ? "priority" : "general";
-  evEl.innerHTML = `<div class="ev-pages" data-count="${evs.length}">${evs.map((e, i) => `<article class="evc card is-in pt-ready" data-event-type="${esc(e.type || "")}">
+  if (isPriority) {
+    renderPriorityBook(evEl, C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0]);
+    evEl.querySelectorAll(".evc").forEach(card => card.classList.add("is-in", "pt-ready"));
+    initEventPointer(evEl);
+    initEventBook(evEl);
+    return;
+  }
+  const evs = C.events.filter(e => !e.only);
+  evEl.innerHTML = `<div class="ev-pages">${evs.map((e, i) => `<article class="evc card is-in pt-ready" data-event-type="${esc(e.type || "")}">
       <div class="evb">
         <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
         <h3>${esc(e.name)}</h3>
