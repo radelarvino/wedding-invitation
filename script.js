@@ -2331,7 +2331,7 @@ function initEventPointer(scope = document) {
                   + lembar kanan shape-out, lalu KUA Tebet (kanan) masuk disusul
                   Akad Nikah (kiri). */
 const WeddingBookMotion = (() => {
-  const FLIP_COOLDOWN_MS = 2080;
+  const FLIP_COOLDOWN_MS = 1650; // cadangan; fase selesai ~1520ms (lihat bookLeafLift*/bookLeafOpen* di style.css)
   let shellEl = null;
   let evEl = null;
   let activeIndex = 0;
