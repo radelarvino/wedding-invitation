@@ -31,7 +31,7 @@
 <link rel="preload" as="image" href="assets/img/tirai_navy_desktop_1920x1080.jpg?v=1" media="(min-width: 1600px), (min-resolution: 1.01dppx)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=101">
+<link rel="stylesheet" href="style.css?v=102">
 <link rel="stylesheet" href="curtain.css?v=79">
 </head>
 <body class="locked">
@@ -272,31 +272,14 @@
   </div>
 </section>
 
-<section id="acara" class="s-event s-event-location" data-event-type="wedding-event">
+<section id="acara" class="s-event s-event-location">
   <div class="wrap">
     <header class="sec-head reveal">
       <h2>Wedding Event</h2>
     </header>
     <div id="cd" class="countdown reveal" aria-label="Hitung mundur menuju hari pernikahan"></div>
     <div class="dt reveal" id="evDate"></div>
-    <div class="ev-book-shell" id="evBookShell" data-single-page="false">
-      <div class="ev" id="ev" data-book-motion="ready">
-        <button class="ev-edge ev-edge--prev" type="button" data-book-nav="prev" aria-label="Halaman acara sebelumnya"></button>
-        <button class="ev-edge ev-edge--next" type="button" data-book-nav="next" aria-label="Halaman acara berikutnya"></button>
-        <div class="ev-pages" id="evPages"></div>
-      </div>
-      <div class="ev-book-controls" id="evBookControls" role="group" aria-label="Navigasi halaman buku acara">
-        <button class="ev-book-btn ev-book-prev" type="button" data-book-nav="prev" aria-label="Halaman acara sebelumnya">
-          <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>
-          <span>Sebelumnya</span>
-        </button>
-        <span class="ev-book-status" id="evBookStatus" aria-live="polite">1 / 2</span>
-        <button class="ev-book-btn ev-book-next" type="button" data-book-nav="next" aria-label="Halaman acara berikutnya">
-          <span>Berikutnya</span>
-          <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-        </button>
-      </div>
-    </div>
+    <div class="ev" id="ev"></div>
   </div>
 </section>
 
@@ -378,7 +361,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=1"></script>
-<script src="script.js?v=69"></script>
+<script src="script.js?v=70"></script>
 <script src="curtain.js?v=70"></script>
 </body>
 </html>

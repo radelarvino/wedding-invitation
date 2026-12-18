@@ -142,22 +142,10 @@ function syncPriorityGuestMode() {
     acaraSec.setAttribute("data-event-type", isPriority ? "tasyakuran" : "wedding-event");
   }
 
-  const shellEl = $("#evBookShell");
-  if (shellEl) {
-    shellEl.setAttribute("data-single-page", String(isPriority));
-  }
-
   const evEl = $("#ev");
-  if (evEl && typeof renderEventBook === "function") {
-    const pagesEl = evEl.querySelector("#evPages, .ev-pages");
+  if (evEl) {
     const desiredMode = isPriority ? "priority" : "general";
-    if (pagesEl && pagesEl.dataset.bookMode !== desiredMode) {
-      renderEventBook(evEl, isPriority);
-    }
-  }
-
-  if (window.WeddingBookMotion && typeof window.WeddingBookMotion.sync === "function") {
-    window.WeddingBookMotion.sync();
+    if (evEl.dataset.eventMode !== desiredMode) renderEventPage(evEl, isPriority);
   }
 
   requestAnimationFrame(() => {
@@ -525,85 +513,45 @@ function personHTML(p, i) {
  * dan tombol salin alamat. Tempat dicocokkan dengan nama acara di C.locations.
  */
 function venueHTML(e) {
-  const i = C.locations.findIndex(l => l.event === e.name || l.id === e.type);
+  const i = C.locations.findIndex(l => l.event === e.name);
   const loc = C.locations[i];
-  const mapDest = encodeURIComponent((loc && (loc.query || loc.address)) || e.location || C.venue);
   if (!loc) {
-    return `<div class="evp-venue">
-      <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
-      <span class="evp-kicker">Lokasi</span>
-      <h4 class="evp-place">${esc(e.name)}</h4>
-    </div>`;
+    return `<div class="evp-venue"><span class="evp-pin" aria-hidden="true">${ic("pin")}</span><h4 class="evp-place">${esc(e.name)}</h4></div>`;
   }
   return `<div class="evp-venue">
     <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
-    <span class="evp-kicker">Lokasi ${esc(loc.event || e.name)}</span>
     <h4 class="evp-place">${esc(loc.place)}</h4>
     <p class="evp-addr">${esc(loc.address)}</p>
-    <div class="evp-actions">
-      <button class="btn ghost evp-copy" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
-      <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${mapDest}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(loc.place)} di Google Maps">${ic("pin")} Maps</a>
-    </div>
+    <button class="btn ghost evp-copy" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
   </div>`;
 }
 
-function eventLeftLeafHTML(e, eventType) {
-  return `<article class="evc ev-leaf ev-leaf--left card" data-event-type="${esc(eventType)}">
-    <div class="evb">
-      <span class="ev-pin" aria-hidden="true">${ic("calendar")}</span>
-      <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
-      <h3>${esc(e.name)}</h3>
-      <p class="ev-date">${esc(e.label)}</p>
-      <div class="ev-actions">
-        <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
-      </div>
-    </div>
-  </article>`;
-}
-
-function eventRightLocationLeafHTML(e, eventType) {
-  return `<article class="evc ev-leaf ev-leaf--right card" data-event-type="${esc(eventType)}">
-    <div class="evp evp--page">
-      ${venueHTML(e)}
-    </div>
-  </article>`;
-}
-
-function renderEventBook(evEl, isPriority) {
+/**
+ * Satu buku, satu halaman: Akad Nikah (kiri) dan Tasyakuran (kanan) beserta lokasinya
+ * dalam satu bingkai. Bagian atas kartu menampilkan waktu, nama acara, dan tombol
+ * Maps/Simpan Jadwal; bagian bawah menampilkan lokasi dan tombol Salin alamat.
+ * Tamu prioritas hanya melihat kartu Tasyakuran.
+ */
+function renderEventPage(evEl, isPriority) {
   if (!evEl) return;
-  let pagesEl = evEl.querySelector("#evPages, .ev-pages");
-  if (!pagesEl) {
-    pagesEl = document.createElement("div");
-    pagesEl.className = "ev-pages";
-    pagesEl.id = "evPages";
-    evEl.appendChild(pagesEl);
-  }
-
-  const akadEv = C.events.find(e => e.type === "akad") || C.events[0];
-  const tasyakuranEv = C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0];
-
-  if (isPriority) {
-    pagesEl.dataset.bookMode = "priority";
-    pagesEl.innerHTML = `<div class="ev-spread is-active-spread" data-spread-index="0" data-event-type="tasyakuran">
-      ${eventLeftLeafHTML(tasyakuranEv, "tasyakuran")}
-      ${eventRightLocationLeafHTML(tasyakuranEv, "tasyakuran")}
-    </div>`;
-  } else {
-    pagesEl.dataset.bookMode = "general";
-    pagesEl.innerHTML = `
-      <div class="ev-spread is-active-spread" data-spread-index="0" data-event-type="akad">
-        ${eventLeftLeafHTML(akadEv, "akad")}
-        ${eventRightLocationLeafHTML(akadEv, "akad")}
+  const evs = isPriority
+    ? [C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0]]
+    : C.events.filter(e => !e.only);
+  evEl.dataset.eventMode = isPriority ? "priority" : "general";
+  evEl.innerHTML = `<div class="ev-pages" data-count="${evs.length}">${evs.map((e, i) => `<article class="evc card is-in pt-ready" data-event-type="${esc(e.type || "")}">
+      <div class="evb">
+        <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
+        <h3>${esc(e.name)}</h3>
+        <p class="ev-date">${esc(e.label)}</p>
+        <div class="ev-actions">
+          <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.location || C.venue)}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(e.name)} di Google Maps">${ic("pin")} Maps</a>
+          <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
+        </div>
       </div>
-      <div class="ev-spread is-resting-spread" data-spread-index="1" data-event-type="tasyakuran" hidden aria-hidden="true">
-        ${eventLeftLeafHTML(tasyakuranEv, "tasyakuran")}
-        ${eventRightLocationLeafHTML(tasyakuranEv, "tasyakuran")}
-      </div>`;
-  }
-
-  evEl.querySelectorAll(".evc").forEach(card => {
-    card.classList.add("is-in", "pt-ready");
-  });
+      <div class="evp" style="--ei:${i}">
+        ${venueHTML(e)}
+      </div>
+    </article>`).join("")}</div>`;
 
   initEventPointer(evEl);
   initEventBook(evEl);
@@ -637,7 +585,7 @@ function renderContent() {
 
   const evEl = $("#ev");
   if (evEl) {
-    renderEventBook(evEl, isPriority);
+    renderEventPage(evEl, isPriority);
   }
   syncPriorityGuestMode();
 
@@ -2330,187 +2278,11 @@ function initEventPointer(scope = document) {
    2 -> 1 (prev): Lembar kiri halaman 2 terangkat ke kanan (rotateY +180deg)
                   + lembar kanan shape-out, lalu KUA Tebet (kanan) masuk disusul
                   Akad Nikah (kiri). */
-const WeddingBookMotion = (() => {
-  const FLIP_COOLDOWN_MS = 1650; // cadangan; fase selesai ~1520ms (lihat bookLeafLift*/bookLeafOpen* di style.css)
-  let shellEl = null;
-  let evEl = null;
-  let activeIndex = 0;
-  let leavingIndex = -1;
-  let isFlipping = false;
-  let flipTimer = 0;
-
-  const getSpreads = () => {
-    if (!evEl) return [];
-    return [...evEl.querySelectorAll(".ev-spread")];
-  };
-
-  function sync() {
-    if (!evEl) evEl = $("#ev");
-    if (!shellEl) shellEl = $("#evBookShell") || (evEl && evEl.parentElement);
-    if (!evEl) return;
-
-    const spreads = getSpreads();
-    const total = spreads.length;
-    if (activeIndex >= total) activeIndex = Math.max(0, total - 1);
-
-    spreads.forEach((spread, i) => {
-      const active = i === activeIndex;
-      const leaving = isFlipping && i === leavingIndex && leavingIndex !== activeIndex;
-      const visible = active || leaving;
-      spread.classList.toggle("is-active-spread", active);
-      spread.classList.toggle("is-leaving-spread", leaving);
-      spread.classList.toggle("is-resting-spread", !visible);
-      spread.hidden = !visible;
-      spread.setAttribute("aria-hidden", String(!active));
-      spread.querySelectorAll(".evc").forEach(card => {
-        card.classList.toggle("is-active-page", active);
-        if (visible) card.classList.add("is-in", "pt-ready");
-      });
-    });
-
-    const single = total <= 1 || document.body.classList.contains("is-priority-guest");
-    if (shellEl) shellEl.setAttribute("data-single-page", String(single));
-
-    const controlsEl = $("#evBookControls");
-    if (controlsEl) controlsEl.hidden = single;
-
-    const hasPrev = !single && activeIndex > 0;
-    const hasNext = !single && activeIndex < total - 1;
-
-    const statusEl = $("#evBookStatus");
-    if (statusEl) statusEl.textContent = `${total ? activeIndex + 1 : 0} / ${total}`;
-
-    if (shellEl) {
-      shellEl.querySelectorAll('[data-book-nav="prev"]').forEach(btn => {
-        btn.disabled = !hasPrev;
-        btn.setAttribute("aria-disabled", String(!hasPrev));
-      });
-      shellEl.querySelectorAll('[data-book-nav="next"]').forEach(btn => {
-        btn.disabled = !hasNext;
-        btn.setAttribute("aria-disabled", String(!hasNext));
-      });
-    }
-  }
-
-  function finishFlip() {
-    clearTimeout(flipTimer);
-    flipTimer = 0;
-    isFlipping = false;
-    leavingIndex = -1;
-    if (evEl) {
-      evEl.classList.remove("is-flipping");
-      evEl.removeAttribute("data-flip-dir");
-    }
-    sync();
-  }
-
-  function goTo(nextIndex, dirHint) {
-    if (!evEl) evEl = $("#ev");
-    if (!evEl || isFlipping) return false;
-
-    const spreads = getSpreads();
-    if (spreads.length <= 1) {
-      sync();
-      return false;
-    }
-
-    const clamped = Math.max(0, Math.min(spreads.length - 1, nextIndex));
-    if (clamped === activeIndex) return false;
-
-    const dir = dirHint || (clamped > activeIndex ? "next" : "prev");
-    leavingIndex = activeIndex;
-    activeIndex = clamped;
-
-    if (reduceMotion) {
-      leavingIndex = -1;
-      sync();
-      return true;
-    }
-
-    isFlipping = true;
-    evEl.setAttribute("data-flip-dir", dir);
-    evEl.classList.add("is-flipping");
-    sync();
-
-    clearTimeout(flipTimer);
-    flipTimer = setTimeout(finishFlip, FLIP_COOLDOWN_MS);
-    return true;
-  }
-
-  function next() {
-    return goTo(activeIndex + 1, "next");
-  }
-
-  function prev() {
-    return goTo(activeIndex - 1, "prev");
-  }
-
-  function init(scope = document) {
-    evEl = scope && scope.matches && scope.matches(".ev")
-      ? scope
-      : (scope.querySelector && scope.querySelector(".ev")) || $("#ev");
-    if (!evEl) return;
-    shellEl = $("#evBookShell") || evEl.parentElement || evEl;
-
-    if (!shellEl.dataset.bookDelegated) {
-      shellEl.dataset.bookDelegated = "1";
-      shellEl.addEventListener("click", e => {
-        const trigger = e.target.closest("[data-book-nav]");
-        if (!trigger || !shellEl.contains(trigger) || trigger.disabled) return;
-        const nav = trigger.getAttribute("data-book-nav");
-        if (nav === "next") next();
-        else if (nav === "prev") prev();
-      });
-
-      shellEl.addEventListener("keydown", e => {
-        if (e.key === "ArrowRight") {
-          if (next()) e.preventDefault();
-        } else if (e.key === "ArrowLeft") {
-          if (prev()) e.preventDefault();
-        }
-      });
-
-      evEl.addEventListener("animationend", e => {
-        if (!isFlipping || !e.target || !e.target.classList) return;
-        const dir = evEl.getAttribute("data-flip-dir") || "next";
-        const isTrailingBeat =
-          (dir === "next" && e.animationName === "bookContentEnterRight" && e.target.classList.contains("evp-venue")) ||
-          (dir === "prev" && e.animationName === "bookContentEnterLeft" && e.target.classList.contains("evb"));
-        if (isTrailingBeat && e.target.closest(".ev-spread.is-active-spread")) {
-          finishFlip();
-        }
-      });
-    }
-
-    activeIndex = 0;
-    leavingIndex = -1;
-    clearTimeout(flipTimer);
-    flipTimer = 0;
-    isFlipping = false;
-    evEl.classList.remove("is-flipping");
-    evEl.removeAttribute("data-flip-dir");
-    sync();
-  }
-
-  return {
-    init,
-    sync,
-    next,
-    prev,
-    goTo,
-    getState: () => ({ activeIndex, isFlipping })
-  };
-})();
-window.WeddingBookMotion = WeddingBookMotion;
-
 function initEventBook(scope = document) {
   const ev = scope && scope.matches && scope.matches(".ev")
     ? scope
     : (scope.querySelector && scope.querySelector(".ev"));
-  if (!ev) return;
-
-  WeddingBookMotion.init(ev);
-  if (ev.dataset.bookWatch) return;
+  if (!ev || ev.dataset.bookWatch) return;
   ev.dataset.bookWatch = "1";
 
   if (reduceMotion || !("IntersectionObserver" in window)) {
@@ -2518,37 +2290,12 @@ function initEventBook(scope = document) {
     return;
   }
 
-  let animClearTimer = 0;
-  let currentlyOpen = ev.classList.contains("book-in");
-
-  const setBookOpen = shouldOpen => {
-    if (shouldOpen === currentlyOpen) return;
-    currentlyOpen = shouldOpen;
-    clearTimeout(animClearTimer);
-    ev.classList.add("is-book-animating");
-    ev.classList.toggle("book-in", shouldOpen);
-    animClearTimer = setTimeout(() => {
-      ev.classList.remove("is-book-animating");
-    }, 1620);
-  };
-
-  ev.addEventListener("transitionend", e => {
-    if (e.target && e.target.classList && e.target.classList.contains("ev-leaf--right") && e.propertyName === "transform") {
-      clearTimeout(animClearTimer);
-      ev.classList.remove("is-book-animating");
-    }
-  });
-
+  const threshold = Math.min(0.68, Math.max(0.28, (innerHeight * 0.68) / Math.max(1, ev.offsetHeight || 420)));
   const io = new IntersectionObserver(entries => {
-    const entry = entries[0];
-    if (!entry) return;
-    /* Animasi terbukanya buku dimulai tepat saat >= 50% elemen buku memasuki viewport; menutup saat keluar. */
-    if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
-      setBookOpen(true);
-    } else if (!entry.isIntersecting || entry.intersectionRatio <= 0.04) {
-      setBookOpen(false);
-    }
-  }, { threshold: [0, 0.04, 0.5] });
+    entries.forEach(entry => {
+      ev.classList.toggle("book-in", entry.isIntersecting);
+    });
+  }, { threshold, rootMargin: "0px 0px -4% 0px" });
   io.observe(ev);
 }
 
