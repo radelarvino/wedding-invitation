@@ -1,0 +1,469 @@
+/* =====================================================================
+   MVC Layout Overrides — v3.1.0 Wedding Event Book Parity, Badge Cleanup,
+   Nav Arrow = Pause Color Sync, White RSVP Inputs & Slim Wishes Deck
+   ===================================================================== */
+
+/* 1. Remove priority badge & single-pax restriction text from Welcome page */
+#cover #tag,
+#cover #guestNote {
+  display: none !important;
+}
+
+/* 2. Unified control icon colors: arrows = pause button across all breakpoints */
+#rsvp.s-rsvp .stage.s-wish .pp,
+#rsvp.s-rsvp .stage.s-wish .nav,
+#acara.s-event-location .ev-book-nav .ev-book-btn,
+#pillBtn {
+  color: var(--control-icon-color) !important;
+  border-color: var(--control-border-color) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish .pp:hover,
+#rsvp.s-rsvp .stage.s-wish .pp:focus-visible,
+#rsvp.s-rsvp .stage.s-wish .nav:hover,
+#rsvp.s-rsvp .stage.s-wish .nav:focus-visible,
+#acara.s-event-location .ev-book-nav .ev-book-btn:hover,
+#acara.s-event-location .ev-book-nav .ev-book-btn:focus-visible,
+#pillBtn:hover,
+#pillBtn:focus-visible {
+  color: var(--control-icon-hover-color) !important;
+  border-color: var(--control-border-hover-color) !important;
+  background: var(--control-hover-bg) !important;
+  outline: 2px solid var(--control-icon-color);
+  outline-offset: 2px;
+}
+
+#rsvp.s-rsvp .stage.s-wish .pp .ic,
+#rsvp.s-rsvp .stage.s-wish .nav .ic,
+#acara.s-event-location .ev-book-nav .ev-book-btn .ic,
+#pillBtn .ic {
+  color: inherit !important;
+  stroke: currentColor !important;
+  filter: none !important;
+}
+
+/* 3. Symmetric Wedding Event Book (high specificity overrides legacy style.css
+      rules in BOTH general and body.is-priority-guest modes) */
+html body #acara.s-event-location .ev,
+html body.is-priority-guest #acara.s-event-location .ev {
+  position: relative;
+  max-width: var(--ev-book-max-w);
+  margin-inline: auto;
+  perspective: 2000px;
+  transform-style: preserve-3d;
+}
+
+html body #acara.s-event-location .ev-pages,
+html body.is-priority-guest #acara.s-event-location .ev-pages {
+  display: block !important;
+  width: 100%;
+  overflow: visible !important;
+  transform-style: preserve-3d;
+}
+
+html body #acara.s-event-location .ev-book-spread,
+html body.is-priority-guest #acara.s-event-location .ev-book-spread {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  width: 100%;
+  align-items: stretch !important;
+  transform-style: preserve-3d;
+}
+
+html body #acara.s-event-location .ev-book-spread[hidden],
+html body.is-priority-guest #acara.s-event-location .ev-book-spread[hidden] {
+  display: none !important;
+}
+
+html body #acara.s-event-location #ev .evc,
+html body.is-priority-guest #acara.s-event-location #ev .evc {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: var(--ev-leaf-min-h) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 0 !important;
+  background: linear-gradient(180deg, #12224c 0%, #0b1633 100%) !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+html body #acara.s-event-location #ev .ev-leaf--left,
+html body.is-priority-guest #acara.s-event-location #ev .ev-leaf--left {
+  border-right: 1px solid rgba(247, 240, 225, 0.14) !important;
+  border-radius: 14px 0 0 14px !important;
+  transform-origin: 100% 50%;
+}
+
+html body #acara.s-event-location #ev .ev-leaf--right,
+html body.is-priority-guest #acara.s-event-location #ev .ev-leaf--right {
+  border-radius: 0 14px 14px 0 !important;
+  transform-origin: 0% 50%;
+}
+
+/* Identical outer padding & flex stretch on both .evb (left) and .evp (right) */
+html body #acara.s-event-location #ev .evc > .ev-leaf-inner,
+html body.is-priority-guest #acara.s-event-location #ev .evc > .ev-leaf-inner {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: var(--ev-leaf-pad-top) var(--ev-leaf-pad-x) var(--ev-leaf-pad-bottom) !important;
+  border: 0 !important;
+  gap: 0 !important;
+  text-align: center !important;
+  text-shadow: none !important;
+}
+
+html body #acara.s-event-location #ev .evc > .evb,
+html body.is-priority-guest #acara.s-event-location #ev .evc > .evb {
+  background:
+    radial-gradient(110% 85% at 50% 0%, rgba(247, 182, 202, 0.12), transparent 65%),
+    rgba(16, 30, 66, 0.72) !important;
+}
+
+html body #acara.s-event-location #ev .evc > .evp,
+html body.is-priority-guest #acara.s-event-location #ev .evc > .evp {
+  background:
+    radial-gradient(110% 85% at 50% 100%, rgba(247, 182, 202, 0.08), transparent 65%),
+    linear-gradient(180deg, rgba(16, 30, 66, 0.45) 0%, rgba(10, 20, 46, 0.92) 100%) !important;
+}
+
+/* Identical 5-row vertical grid on BOTH columns:
+   1: Icon Badge | 2: Kicker | 3: Title | 4: Detail (1fr) | 5: Actions */
+html body #acara.s-event-location #ev .ev-leaf-grid,
+html body.is-priority-guest #acara.s-event-location #ev .ev-leaf-grid {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows:
+    calc(var(--ev-badge-size) + var(--ev-badge-mb))
+    minmax(var(--ev-kicker-min-h), auto)
+    minmax(var(--ev-title-min-h), auto)
+    1fr
+    auto !important;
+  align-items: start !important;
+  justify-items: center !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  text-align: center !important;
+}
+
+/* Row 1: Top circular icon badge (44x44px, 20px SVG, 14px bottom gap) */
+html body #acara.s-event-location #ev .ev-icon-badge,
+html body.is-priority-guest #acara.s-event-location #ev .ev-icon-badge {
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center !important;
+  align-self: start !important;
+  justify-self: center !important;
+  width: var(--ev-badge-size) !important;
+  height: var(--ev-badge-size) !important;
+  margin: 0 auto var(--ev-badge-mb) !important;
+  padding: 0 !important;
+  border: 1px solid rgba(247, 182, 202, 0.55) !important;
+  border-radius: 50% !important;
+  background: rgba(247, 182, 202, 0.1) !important;
+  color: #f7b6ca !important;
+}
+
+html body #acara.s-event-location #ev .ev-icon-badge .ic,
+html body.is-priority-guest #acara.s-event-location #ev .ev-icon-badge .ic {
+  width: var(--ev-badge-svg) !important;
+  height: var(--ev-badge-svg) !important;
+  flex-shrink: 0 !important;
+}
+
+/* Row 2: Kicker / time label (identical scale, line-height, and min-height) */
+html body #acara.s-event-location #ev .ev-kicker,
+html body.is-priority-guest #acara.s-event-location #ev .ev-kicker {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  min-height: var(--ev-kicker-min-h) !important;
+  margin: 0 0 var(--ev-kicker-mb) !important;
+  padding: 0 !important;
+  font-family: var(--font-ui) !important;
+  font-size: var(--ev-kicker-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--ev-kicker-lh) !important;
+  letter-spacing: var(--ev-kicker-ls) !important;
+  text-transform: uppercase !important;
+  color: #f7b6ca !important;
+  text-align: center !important;
+  text-wrap: balance;
+}
+
+html body #acara.s-event-location #ev .ev-kicker .ic,
+html body.is-priority-guest #acara.s-event-location #ev .ev-kicker .ic {
+  width: var(--ev-inline-ic) !important;
+  height: var(--ev-inline-ic) !important;
+  flex-shrink: 0 !important;
+  vertical-align: middle !important;
+}
+
+/* Row 3: Card title (Akad Nikah / Tasyakuran / KUA Tebet / Roemah Kraton) */
+html body #acara.s-event-location #ev .ev-title,
+html body.is-priority-guest #acara.s-event-location #ev .ev-title {
+  margin: 0 0 var(--ev-title-mb) !important;
+  padding: 0 !important;
+  min-height: var(--ev-title-min-h) !important;
+  font-family: var(--font-display) !important;
+  font-size: var(--ev-title-size) !important;
+  font-weight: var(--ev-title-weight) !important;
+  line-height: var(--ev-title-lh) !important;
+  letter-spacing: normal !important;
+  color: #fbf5e9 !important;
+  text-wrap: balance;
+  text-align: center !important;
+}
+
+/* Row 4: Detail body (date / full address, flexible vertical rhythm spacer) */
+html body #acara.s-event-location #ev .ev-detail,
+html body.is-priority-guest #acara.s-event-location #ev .ev-detail {
+  align-self: start !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  max-width: var(--ev-detail-max-w) !important;
+  font-family: var(--font-ui) !important;
+  font-size: var(--ev-detail-size) !important;
+  font-weight: 400 !important;
+  line-height: var(--ev-detail-lh) !important;
+  color: rgba(251, 245, 233, 0.84) !important;
+  text-align: center !important;
+}
+
+/* Row 5: Action buttons area — identical stacked column on desktop & mobile */
+html body #acara.s-event-location #ev .ev-actions,
+html body.is-priority-guest #acara.s-event-location #ev .ev-actions,
+html body #acara.s-event-location #ev .evp-actions,
+html body.is-priority-guest #acara.s-event-location #ev .evp-actions {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  align-self: end !important;
+  width: 100% !important;
+  margin: auto 0 0 !important;
+  padding: var(--ev-action-pt) 0 0 !important;
+  gap: var(--ev-action-gap) !important;
+}
+
+/* Identical button geometry for Simpan Jadwal, Salin alamat, and Maps */
+html body #acara.s-event-location #ev .ev-btn,
+html body.is-priority-guest #acara.s-event-location #ev .ev-btn {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: var(--ev-btn-gap) !important;
+  width: 100% !important;
+  max-width: var(--ev-btn-max-w) !important;
+  min-width: 0 !important;
+  min-height: var(--ev-btn-min-h) !important;
+  margin: 0 !important;
+  padding: var(--ev-btn-pad-y) var(--ev-btn-pad-x) !important;
+  border-width: var(--ev-btn-border-w) !important;
+  border-style: solid !important;
+  border-radius: var(--ev-btn-radius) !important;
+  font-family: var(--font-ui) !important;
+  font-size: var(--ev-btn-size) !important;
+  font-weight: 600 !important;
+  line-height: var(--ev-btn-lh) !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+html body #acara.s-event-location #ev .ev-btn .ic,
+html body.is-priority-guest #acara.s-event-location #ev .ev-btn .ic {
+  width: var(--ev-inline-ic) !important;
+  height: var(--ev-inline-ic) !important;
+  flex-shrink: 0 !important;
+}
+
+html body #acara.s-event-location #ev .ev-map-btn,
+html body.is-priority-guest #acara.s-event-location #ev .ev-map-btn {
+  background: transparent !important;
+  color: var(--pink-pale) !important;
+  border-color: rgba(247, 182, 202, 0.66) !important;
+}
+
+/* Invisible parity slot matching 1 button height so Simpan Jadwal aligns with Salin alamat */
+html body #acara.s-event-location #ev .ev-btn-spacer,
+html body.is-priority-guest #acara.s-event-location #ev .ev-btn-spacer {
+  display: block !important;
+  width: 100% !important;
+  max-width: var(--ev-btn-max-w) !important;
+  height: var(--ev-btn-min-h) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Book page navigation (1 <-> 2) for General mode */
+#acara.s-event-location .ev-book-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin-top: clamp(0.85rem, 2.2vh, 1.25rem);
+}
+
+#acara.s-event-location .ev-book-nav .ev-book-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--control-border-color);
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+#acara.s-event-location .ev-book-nav .ev-book-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+#acara.s-event-location .ev-book-indicator {
+  font: 600 0.78rem/1 var(--font-ui);
+  letter-spacing: 0.14em;
+  color: rgba(251, 245, 233, 0.88);
+  min-width: 3.4rem;
+  text-align: center;
+}
+
+/* 4. RSVP Name input clean white surface & slim centered Wishes card */
+#rsvp.s-rsvp #rsvpForm input,
+#rsvp.s-rsvp #rsvpForm select,
+#rsvp.s-rsvp #rsvpForm textarea {
+  background: #ffffff !important;
+  color: #162244 !important;
+  border-color: rgba(166, 68, 106, 0.28) !important;
+}
+
+#rsvp.s-rsvp #rsvpForm input::placeholder,
+#rsvp.s-rsvp #rsvpForm textarea::placeholder {
+  color: rgba(86, 98, 122, 0.65) !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] {
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  contain: layout style;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car {
+  position: relative !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: center !important;
+  margin-inline: auto !important;
+  padding: 0.45rem 4px 2.75rem !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  scroll-snap-type: none !important;
+  overscroll-behavior-x: auto !important;
+  touch-action: pan-y !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish,
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] #wishes .wish {
+  box-sizing: border-box !important;
+  grid-area: 1 / 1 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: none !important;
+  margin: 0 !important;
+  scroll-snap-align: none !important;
+  scroll-snap-stop: normal !important;
+  text-align: left !important;
+  animation: none !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition:
+    opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish:not(.is-wish-active):not(.is-wish-leaving) {
+  position: absolute !important;
+  top: 0.45rem !important;
+  left: 4px !important;
+  right: 4px !important;
+  width: auto !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translate3d(20px, 0, 0) scale(0.985) !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"][data-wish-dir="prev"] .car > .wish:not(.is-wish-active):not(.is-wish-leaving) {
+  transform: translate3d(-20px, 0, 0) scale(0.985) !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish.is-wish-active,
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] #wishes .wish.act.is-wish-active {
+  position: relative !important;
+  z-index: 2 !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish.is-wish-leaving {
+  position: relative !important;
+  z-index: 1 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translate3d(-20px, 0, 0) scale(0.985) !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"][data-wish-dir="prev"] .car > .wish.is-wish-leaving {
+  transform: translate3d(20px, 0, 0) scale(0.985) !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"].is-wish-shifting .car > .wish.is-wish-active,
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"].is-wish-shifting .car > .wish.is-wish-leaving {
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish,
+  #rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish.is-wish-leaving,
+  #rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish:not(.is-wish-active):not(.is-wish-leaving) {
+    transform: translate3d(0, 0, 0) scale(1) !important;
+    transition: opacity 0.18s linear !important;
+  }
+}

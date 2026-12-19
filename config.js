@@ -28,6 +28,12 @@ window.WEDDING_CONFIG = {
   ]
 };
 
+/* Aktifkan mode tamu prioritas (Tasyakuran & Roemah Kraton) secara default.
+   Gunakan ?vip=0 atau ?tier=general pada URL untuk melihat versi umum. */
+window.GUEST_CONFIG = {
+  isPriority: true
+};
+
 /* Penanda bahwa JavaScript aktif — agar animasi reveal tidak menyembunyikan
    konten bila JavaScript dimatikan. */
 document.documentElement.classList.add("js");

@@ -1,0 +1,95 @@
+/* =====================================================================
+   MVC Admin Extensions — Edit wishes & Delete guest controls
+   ===================================================================== */
+
+.wish-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.wish-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  margin-left: auto;
+}
+
+.wish-status-pill {
+  font-size: 0.58rem;
+}
+
+.wish-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(23, 35, 74, 0.08);
+}
+
+.wish-edit-btn {
+  padding: 0.36rem 0.72rem;
+  font-size: 0.7rem;
+}
+
+.guest-delete-btn {
+  color: var(--pink-deep);
+  border-color: rgba(215, 92, 134, 0.28);
+}
+
+.guest-delete-btn:hover {
+  background: rgba(215, 92, 134, 0.14);
+  border-color: var(--pink-deep);
+  color: #a9325b;
+}
+
+.guest-delete-btn:disabled,
+.wish-edit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.modal-form textarea {
+  width: 100%;
+  min-height: 98px;
+  padding: 0.72rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font: 300 0.92rem/1.55 var(--font-ui);
+  resize: vertical;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.modal-form textarea:focus {
+  outline: none;
+  border-color: rgba(215, 92, 134, 0.62);
+  box-shadow: 0 0 0 3px rgba(239, 126, 164, 0.12);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #e77196 0%, #c83e6d 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+.btn-danger:hover {
+  box-shadow: 0 10px 24px rgba(200, 62, 109, 0.28) !important;
+}
+
+.wish-edit-btn:focus-visible,
+.guest-delete-btn:focus-visible,
+.btn-danger:focus-visible {
+  outline: 2px solid var(--pink-deep);
+  outline-offset: 2px;
+}
+
+.wish-char-count {
+  font-size: 0.7rem;
+  color: var(--soft);
+  text-align: right;
+  margin-top: 0.15rem;
+}

@@ -114,8 +114,25 @@ const guest = {
  * @returns {boolean}
  */
 function detectPriorityGuest() {
+  if (window.WeddingMVC && typeof window.WeddingMVC.resolveGuestMode === "function") {
+    const resolved = window.WeddingMVC.resolveGuestMode(location.search, window.GUEST_CONFIG, guest.priority);
+    if (resolved.maxPaxOverride != null) {
+      guest.maxPax = resolved.maxPaxOverride;
+    }
+    return resolved.isPriority;
+  }
   const vip = (P.get("vip") || "").trim().toLowerCase();
   const tier = (P.get("tier") || "").trim().toLowerCase();
+  if (vip === "0" || vip === "false" || tier === "general" || tier === "umum") {
+    return false;
+  }
+  const paxParam = P.get("pax");
+  if (paxParam !== null && paxParam !== "") {
+    const parsedPax = Math.floor(Number(paxParam));
+    if (Number.isFinite(parsedPax) && parsedPax >= 1) {
+      guest.maxPax = Math.min(20, parsedPax);
+    }
+  }
   const cfg = window.GUEST_CONFIG;
   return Boolean(
     guest.priority ||
@@ -405,10 +422,16 @@ function renderCover() {
   if (guestEl) guestEl.textContent = guest.name;
 
   const tagEl = $("#tag");
-  if (tagEl) tagEl.hidden = !guest.priority;
+  if (tagEl) {
+    tagEl.hidden = true;
+    tagEl.textContent = "";
+  }
 
   const guestNote = $("#guestNote");
-  if (guestNote) guestNote.textContent = guest.priority ? `Undangan berlaku untuk ${guest.maxPax} orang` : "";
+  if (guestNote) {
+    guestNote.hidden = true;
+    guestNote.textContent = "";
+  }
 
   const nickEl = $("#nick");
   if (nickEl) {
@@ -592,30 +615,27 @@ function renderPriorityBook(evEl, tasyakuranEv) {
  */
 function renderEventPage(evEl, isPriority) {
   if (!evEl) return;
-  evEl.dataset.eventMode = isPriority ? "priority" : "general";
-  if (isPriority) {
-    renderPriorityBook(evEl, C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0]);
-    evEl.querySelectorAll(".evc").forEach(card => card.classList.add("is-in", "pt-ready"));
+  if (window.WeddingMVC && typeof window.WeddingMVC.renderEventBook === "function") {
+    window.WeddingMVC.renderEventBook(evEl, {
+      isPriority,
+      events: C.events,
+      locations: C.locations,
+      venueFallback: C.venue,
+      calendarURL
+    });
     initEventPointer(evEl);
     initEventBook(evEl);
     return;
   }
-  const evs = C.events.filter(e => !e.only);
-  evEl.innerHTML = `<div class="ev-pages">${evs.map((e, i) => `<article class="evc card is-in pt-ready" data-event-type="${esc(e.type || "")}">
-      <div class="evb">
-        <div class="ev-eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(e.time)}</div>
-        <h3>${esc(e.name)}</h3>
-        <p class="ev-date">${esc(e.label)}</p>
-        <div class="ev-actions">
-          <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.location || C.venue)}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(e.name)} di Google Maps">${ic("pin")} Maps</a>
-          <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
-        </div>
-      </div>
-      <div class="evp" style="--ei:${i}">
-        ${venueHTML(e)}
-      </div>
-    </article>`).join("")}</div>`;
-
+  evEl.dataset.eventMode = isPriority ? "priority" : "general";
+  const ordered = isPriority
+    ? [C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0]]
+    : C.events.filter(e => !e.only);
+  evEl.innerHTML = `<div class="ev-pages" id="evPages" data-book-mode="${isPriority ? "priority" : "general"}">${ordered.map((evItem, idx) => `
+    <div class="ev-spread${idx === 0 ? " is-active-spread" : ""}" data-spread-index="${idx}" data-event-type="${esc(evItem.type || "")}"${idx === 0 ? "" : " hidden"}>
+      ${eventLeftLeafHTML(evItem, evItem.type || "")}
+      ${eventRightLocationLeafHTML(evItem, evItem.type || "")}
+    </div>`).join("")}</div>`;
   initEventPointer(evEl);
   initEventBook(evEl);
 }
@@ -625,6 +645,7 @@ function renderEventPage(evEl, isPriority) {
  */
 function renderContent() {
   const isPriority = detectPriorityGuest();
+  if (isPriority) guest.priority = true;
   renderCover();
 
   const pairEl = $("#pair");
@@ -782,6 +803,17 @@ function calendarURL(e) {
  * @param {HTMLElement} stage - Elemen pembungkus .stage
  */
 function initWishDeck(stage, car, count, prev, next) {
+  if (window.WeddingMVC && typeof window.WeddingMVC.createWishDeckController === "function") {
+    window.WeddingMVC.createWishDeckController({
+      stage,
+      car,
+      countEl: count,
+      prevBtn: prev,
+      nextBtn: next,
+      intervalMs: +stage.dataset.auto || 6000
+    });
+    return;
+  }
   stage.dataset.wishDeck = "1";
   const pp = stage.querySelector(".pp");
   const intervalMs = +stage.dataset.auto || 6000;
@@ -1473,6 +1505,9 @@ let myWish = null;
  * @returns {string} HTML string
  */
 function wishCard(w, i = 0) {
+  if (window.WeddingMVC && typeof window.WeddingMVC.renderWishCardHTML === "function") {
+    return window.WeddingMVC.renderWishCardHTML(w, i);
+  }
   const name = String(w.nama || "Tamu").trim();
   const initial = name.charAt(0).toUpperCase() || "?";
   return `<article class="card wish" style="--d:${Math.min(i, 8) * 45}ms">
@@ -1492,10 +1527,14 @@ function wishCard(w, i = 0) {
 function drawWishes() {
   const wishesEl = $("#wishes");
   if (!wishesEl) return;
-  const list = API
+  const rawList = API
     ? (wishes.length ? wishes : emptyWish)
     : (wishes.length ? [...wishes, ...demoWishes] : demoWishes);
-  wishesEl.innerHTML = list.map((w, i) => wishCard(w, i)).join("");
+  const list = window.WeddingMVC && typeof window.WeddingMVC.applyWishOverrides === "function"
+    ? window.WeddingMVC.applyWishOverrides(rawList)
+    : rawList;
+  const safeList = list.length ? list : emptyWish;
+  wishesEl.innerHTML = safeList.map((w, i) => wishCard(w, i)).join("");
   if (wishesEl.refresh) wishesEl.refresh();
   else if (wishesEl.mark) wishesEl.mark();
 }
@@ -1543,23 +1582,22 @@ function setupRsvpForm() {
   const n = $("#n");
   if (n) {
     n.value = guest.name === "Tamu Undangan" ? "" : guest.name;
-    n.readOnly = guest.priority;
+    n.readOnly = Boolean(KEY && guest.priority && guest.name !== "Tamu Undangan");
   }
   const max = Math.max(1, +guest.maxPax || 1);
   const j = $("#j");
-  if (j) {
-    j.innerHTML = Array.from({ length: max }, (_, i) =>
-      `<option value="${i + 1}">${i + 1} orang</option>`
-    ).join("");
-  }
   const jl = $("#jl");
-  if (jl) jl.textContent = `Jumlah tamu (maks. ${max})`;
-
   const rsvpHint = $("#rsvpHint");
-  if (rsvpHint) {
-    rsvpHint.textContent = guest.priority
-      ? `Undangan ini berlaku untuk maksimal ${max} orang. Mohon konfirmasi kehadiran Anda.`
-      : "Mohon konfirmasi kehadiran sebelum hari acara.";
+  if (window.WeddingMVC && typeof window.WeddingMVC.renderRsvpCountControl === "function") {
+    window.WeddingMVC.renderRsvpCountControl(j, jl, rsvpHint, max);
+  } else {
+    if (j) {
+      j.innerHTML = Array.from({ length: max }, (_, i) =>
+        `<option value="${i + 1}">${i + 1} orang</option>`
+      ).join("");
+    }
+    if (jl) jl.textContent = "Jumlah tamu";
+    if (rsvpHint) rsvpHint.textContent = "Mohon konfirmasi kehadiran sebelum hari acara.";
   }
   restoreRsvp();
 }
@@ -3468,8 +3506,23 @@ if (envBox && envSeal) {
 
 
 /* ====== 17. INITIALIZATION ====== */
+function waitForMVC(timeoutMs = 1500) {
+  if (window.WeddingMVC) return Promise.resolve(window.WeddingMVC);
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), timeoutMs);
+    window.addEventListener("wedding:mvc-ready", () => {
+      clearTimeout(timer);
+      resolve(window.WeddingMVC);
+    }, { once: true });
+  });
+}
+
 async function boot() {
   try {
+    const mvc = await waitForMVC();
+    if (mvc && typeof mvc.bindWishesSync === "function") {
+      mvc.bindWishesSync(() => drawWishes());
+    }
     if (!privateGate && !KEY) {
       document.body.classList.remove("guard-pending");
       renderContent();

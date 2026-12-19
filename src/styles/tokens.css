@@ -1,0 +1,77 @@
+/* =====================================================================
+   MVC Design Tokens — Shared control colors, typography & book symmetry
+   ===================================================================== */
+:root {
+  /* Unified control icon color: arrow nav buttons match pause button */
+  --control-icon-color: #a6446a;
+  --control-icon-hover-color: #8f3558;
+  --control-border-color: rgba(166, 68, 106, 0.48);
+  --control-border-hover-color: rgba(166, 68, 106, 0.85);
+  --control-hover-bg: rgba(166, 68, 106, 0.08);
+
+  /* Wedding Event book spread symmetry tokens (v3.1.0 spec) */
+  --ev-book-max-w: 960px;
+  --ev-leaf-pad-top: clamp(1.5rem, 3vw, 2.1rem);
+  --ev-leaf-pad-bottom: clamp(1.5rem, 3vw, 2.1rem);
+  --ev-leaf-pad-x: clamp(0.95rem, 2.4vw, 1.85rem);
+  --ev-leaf-min-h: clamp(360px, 38vw, 415px);
+
+  /* Top circular icon badge normalization */
+  --ev-badge-size: 44px;
+  --ev-badge-svg: 20px;
+  --ev-badge-mb: 14px;
+  --ev-inline-ic: 15px;
+
+  /* Fluid typography parity scale */
+  --ev-kicker-size: clamp(0.68rem, 1.8vw, 0.78rem);
+  --ev-kicker-lh: 1.3;
+  --ev-kicker-ls: 0.1em;
+  --ev-kicker-min-h: 1.3em;
+  --ev-kicker-mb: 6px;
+
+  --ev-title-size: clamp(1.25rem, 3.2vw, 1.6rem);
+  --ev-title-lh: 1.2;
+  --ev-title-weight: 600;
+  --ev-title-min-h: 1.2em;
+  --ev-title-mb: 10px;
+
+  --ev-detail-size: clamp(0.75rem, 1.9vw, 0.875rem);
+  --ev-detail-lh: 1.5;
+  --ev-detail-max-w: 32ch;
+
+  /* Action button proportions & stacked parity */
+  --ev-action-pt: 18px;
+  --ev-action-gap: 10px;
+  --ev-btn-max-w: 220px;
+  --ev-btn-min-h: 42px;
+  --ev-btn-pad-y: 10px;
+  --ev-btn-pad-x: 18px;
+  --ev-btn-radius: 9999px;
+  --ev-btn-border-w: 1px;
+  --ev-btn-size: clamp(0.75rem, 1.8vw, 0.85rem);
+  --ev-btn-lh: 1.2;
+  --ev-btn-gap: 8px;
+}
+
+@media (max-width: 639.98px) {
+  :root {
+    --ev-leaf-pad-top: 1.2rem;
+    --ev-leaf-pad-bottom: 1.2rem;
+    --ev-leaf-pad-x: 0.62rem;
+    --ev-leaf-min-h: clamp(340px, 84vw, 390px);
+    /* Reserve 2 lines for kicker on narrow mobile so titles always share baseline */
+    --ev-kicker-min-h: 2.6em;
+    --ev-title-min-h: 1.2em;
+    --ev-btn-pad-x: clamp(10px, 3vw, 16px);
+    --ev-btn-gap: 6px;
+  }
+}
+
+@media (max-width: 374.98px) {
+  :root {
+    --ev-leaf-pad-x: 0.45rem;
+    --ev-btn-pad-x: 8px;
+    --ev-btn-size: 0.7rem;
+    --ev-inline-ic: 14px;
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": "3.2.0",
+  "prompt_tier": "senior_web_developer_bugfix",
+  "role": "Senior Front-End Web Developer & Motion Systems Engineer",
+  "target_context": {
+    "repository": "radelarvino/wedding-invitation",
+    "branch": "main",
+    "primary_surface": "#wishes (Ucapan & Doa Restu carousel, counter 2/2, prev/next & pause controls)",
+    "visual_reference_bug": "Pada posisi akhir (2/2), border-box kartu Wishes bergeser/terpotong ke kiri atau keluar dari batas track saat auto-rotation 6 detik atau klik next terus mencoba menggeser."
+  },
+  "objective": "Perbaiki bug end-of-bounds pada border-box Wishes agar saat mencapai item terakhir (2/2) tidak terjadi potongan/clipping pada kartu maupun border-box, sambil mempertahankan rotasi 6 detik, posisi center di mobile, akses edit/hapus admin MVC, dan performa 60-120 fps.",
+  "root_cause_and_fixes": {
+    "carousel_boundary_and_wrap": {
+      "issue": "Kalkulasi index atau transform translate3d pada carousel Wishes melewati batas akhir (index >= total - 1) atau transisi keluar/masuk tidak dibatalkan saat wrap ke 0, sehingga kartu 2/2 terpotong di tepi container.",
+      "rules": [
+        "Normalisasi index secara ketat: modulo wrap ((nextIndex % total) + total) % total untuk mode loop, atau clamp + disable next bila mode non-loop.",
+        "Isolasi viewport track dengan overflow: hidden dan border-radius/box-sizing: border-box pada outer frame, lalu posisikan slide aktif tepat di center (transform: translate3d(0, 0, 0)) tanpa offset sisa dari slide sebelumnya.",
+        "Batalkan/bersihkan animasi slide keluar yang belum selesai (cancel pending rAF/timeout) sebelum memulai transisi berikutnya agar tidak terjadi overlap terpotong."
+      ]
+    },
+    "auto_rotation_6s_safety": {
+      "interval_ms": 6000,
+      "guards": [
+        "Gunakan satu timer/scheduler terpusat (clear sebelum set) dan pause otomatis saat total <= 1, tab hidden, offscreen, atau saat user melakukan hover/focus/drag.",
+        "Sinkronkan counter (misalnya 2/2) dan status tombol prev/next/pause dalam satu commit state (rsvpWishesView / wishesStoreModel)."
+      ]
+    },
+    "inp_and_layout_hygiene": {
+      "compositor_only": "Animasikan hanya transform (translate3d) dan opacity; hindari pembacaan getBoundingClientRect() atau offsetWidth berulang di dalam tick rotasi.",
+      "reduced_motion": "Hormati @media (prefers-reduced-motion: reduce) dengan crossfade singkat."
+    }
+  },
+  "mvc_integration_targets": {
+    "model": "src/models/wishesStoreModel.js (validasi total, normalisasi index, guard edit/hapus admin)",
+    "view": "src/views/rsvpWishesView.js (render 1 slide aktif center, anti-clipping track, sinkronisasi counter)",
+    "controller": "src/controllers/appController.js (scheduler 6 detik tunggal, cleanup lifecycle)"
+  },
+  "output_contract": [
+    "Diagnosis singkat penyebab potongan border-box pada slide 2/2",
+    "Patch terarah (before/after) untuk CSS dan JS carousel Wishes",
+    "Checklist uji: klik next di 2/2, tunggu 6 detik auto-rotate, edit/hapus ucapan admin, dan cek INP di DevTools"
+  ]
+}

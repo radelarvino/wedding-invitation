@@ -1,0 +1,75 @@
+{
+  "schema_version": "3.0.0",
+  "prompt_tier": "senior_web_developer_mvc",
+  "role": "Senior Front-End Web Developer & Software Architect (MVC, Motion, Accessibility & Web Vitals)",
+  "target_context": {
+    "repository": "radelarvino/wedding-invitation",
+    "branch": "main",
+    "primary_surfaces": [
+      "#cover (Welcome page & guest link badges)",
+      "#acara (Wedding Event book borderbox, Akad Nikah, Tasyakuran, KUA Tebet, Roemah Kraton)",
+      "#rsvp & #wishes (RSVP dropdown, name input, wishes feed, admin dashboard)",
+      "Audio & Navigation controls (pause button, nav arrow buttons)"
+    ],
+    "runtime_targets": "60–120 fps, INP < 200 ms, CLS = 0, responsive mobile & desktop"
+  },
+  "objective": "Eksekusi revisi UI/UX secara presisi pada borderbox Wedding Event (penempatan ikon atas, kesejajaran padding lokasi, dan tombol Simpan Jadwal), tambahkan fitur edit ucapan serta hapus peserta undangan pada akses admin, hapus teks 'Undangan Prioritas' dan keterangan 'undangan hanya berlaku untuk 1 orang', samakan warna arrow nav button dengan pause button, serta lakukan debugging dan restrukturisasi file berbasis MVC agar mudah dirawat dan dioptimalkan.",
+  "mvc_architecture_refactoring": {
+    "target_layout": {
+      "models": [
+        "src/models/guestStateModel.js (resolusi ?vip=1 / ?tier=priority / ?pax=1, normalisasi payload, aturan akses admin)",
+        "src/models/wishesStoreModel.js (CRUD ucapan, validasi edit, integrasi sinkronisasi Google Sheets/API)"
+      ],
+      "views": [
+        "src/views/eventBookView.js (render spread halaman 1 ⇄ 2, simetri padding Akad/Tasyakuran & lokasi, transisi compositor-only)",
+        "src/views/rsvpWishesView.js (dropdown RSVP, input nama putih, border-box Wishes slim & center, rotasi 6 detik)",
+        "src/views/adminPanelView.js (tabel/kartu peserta, modal/inline edit ucapan, konfirmasi hapus peserta)",
+        "src/styles/tokens.css, src/styles/layout.css, src/styles/motion.css, src/styles/admin.css"
+      ],
+      "controllers": [
+        "src/controllers/appController.js (inisialisasi tunggal, event delegation, lifecycle cleanup)",
+        "src/controllers/bookTransitionController.js (guard isTurning, anti-overlap, sinkronisasi garis tengah)",
+        "src/controllers/adminController.js (auth/guard admin, handler edit ucapan & hapus peserta dengan optimistic rollback)"
+      ]
+    },
+    "debugging_and_hygiene": [
+      "Audit duplikasi listener, konflik selector CSS lama/baru, dan race condition antar observer (scroll 50%, anchor 100dvh, Wishes 6s, footer reveal).",
+      "Pisahkan jalur kritis klik secara sinkron; tunda kerja non-kritis ke requestAnimationFrame atau setTimeout(..., 0) dan hindari getBoundingClientRect() berulang.",
+      "Hapus dead code dan komentar placeholder kosong tanpa memutus kontrak DOM yang masih dipakai."
+    ]
+  },
+  "ui_and_layout_specifications": {
+    "wedding_event_red_box_alignment": {
+      "top_icon_box": "Turunkan dan sejajarkan penempatan ikon di atas Akad Nikah serta Tasyakuran agar konsisten dengan ikon lokasi di sisi kanan.",
+      "location_padding_parity": "Samakan padding vertikal/horizontal blok lokasi (KUA Tebet & Roemah Kraton) dengan Akad Nikah dan Tasyakuran agar simetris di desktop maupun mobile.",
+      "bottom_save_schedule_box": "Ratakan posisi dan padding tombol Simpan Jadwal di area bawah dengan kolom aksi di sisi kanan (terutama sejajar dengan Salin Alamat di mobile), pertahankan penghapusan tombol Maps pada sisi kiri, dan jaga transisi halaman 1 ⇄ 2 tetap smooth tanpa memotong garis tengah."
+    },
+    "copy_and_badge_cleanup": {
+      "remove_priority_text": "Hapus atau sembunyikan tulisan 'Undangan Prioritas' pada link prioritas di welcome page.",
+      "remove_single_pax_restriction_text": "Hapus teks/keterangan 'undangan hanya berlaku untuk 1 orang' dari welcome page, kartu tamu, maupun helper RSVP; pertahankan logika 3 kondisi tamu (prioritas: Tasyakuran + Roemah Kraton; umum: Akad + KUA Tebet & Tasyakuran + Roemah Kraton; 1 pax: tetap terkunci di payload/kontrol bila dikonfigurasi tanpa menampilkan kalimat larangan tersebut)."
+    },
+    "nav_arrow_color_sync": {
+      "rule": "Samakan warna ikon arrow pada nav button (termasuk kontrol navigasi buku/section) dengan warna pause button menggunakan CSS custom property bersama (misalnya --control-icon-color) di semua breakpoint responsif."
+    }
+  },
+  "admin_capabilities": {
+    "edit_wishes": {
+      "access": "Hanya aktif saat mode/sesi admin tervalidasi",
+      "behavior": "Izinkan pengubahan teks ucapan/doa restu (dan status moderasi bila ada), simpan perubahan, perbarui daftar Wishes 6-detik secara reaktif, serta tampilkan notifikasi sukses/gagal."
+    },
+    "delete_guest_entry": {
+      "access": "Hanya aktif saat mode/sesi admin tervalidasi",
+      "behavior": "Tambahkan aksi hapus peserta undangan (RSVP/daftar tamu) dengan dialog konfirmasi eksplisit, penghapusan aman dari state & backend/sheet, dan pencegahan klik ganda."
+    }
+  },
+  "performance_and_accessibility_guardrails": {
+    "compositor_only": "Animasikan hanya transform (translate3d, rotateY, scale) dan opacity; bersihkan will-change setelah transisi selesai.",
+    "one_section_viewport": "Pertahankan framing 1 section per viewport saat navigasi anchor tanpa bocor lintas section.",
+    "reduced_motion": "Hormati @media (prefers-reduced-motion: reduce) dan sediakan focus-visible yang jelas pada tombol admin serta navigasi."
+  },
+  "output_contract": [
+    "Peta struktur folder MVC & ringkasan temuan debugging per file",
+    "Patch terarah (before/after atau diff) untuk Models, Views, Controllers, dan CSS",
+    "Checklist pengujian: kotak merah Wedding Event, warna arrow = pause, teks prioritas & 1 orang terhapus, edit ucapan & hapus peserta admin, serta INP < 200 ms"
+  ]
+}

@@ -41,10 +41,10 @@ const demoGuests = [
   { row: 9, nama: "Fajar Nugroho", max: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Hadir", jumlahKonfirmasi: 1, catatan: "" }
 ].map(g => ({ ...g, link: demoLink(g.kode, g.nama) }));
 const demoWishes = [
-  { nama: "Fajar Nugroho", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair.", waktu: "2026-12-01T20:10:00+07:00" },
-  { nama: "Keluarga Hartono", hadir: "Hadir", ucapan: "Selamat menempuh hidup baru. Semoga sakinah, mawaddah, warahmah.", waktu: "2026-11-30T13:22:00+07:00" },
-  { nama: "Siti Aminah", hadir: "Tidak dapat hadir", ucapan: "Mohon maaf belum bisa hadir. Semoga hari bahagianya penuh berkah.", waktu: "2026-11-28T09:05:00+07:00" },
-  { nama: "Rizky Pratama", hadir: "Hadir", ucapan: "Congrats Denayu & Ramiz! Sampai jumpa di hari H.", waktu: "2026-11-27T18:45:00+07:00" }
+  { id: "fajar nugroho|2026-12-01T20:10:00+07:00", nama: "Fajar Nugroho", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair.", waktu: "2026-12-01T20:10:00+07:00", status: "Tampil" },
+  { id: "keluarga hartono|2026-11-30T13:22:00+07:00", nama: "Keluarga Hartono", hadir: "Hadir", ucapan: "Selamat menempuh hidup baru. Semoga sakinah, mawaddah, warahmah.", waktu: "2026-11-30T13:22:00+07:00", status: "Tampil" },
+  { id: "siti aminah|2026-11-28T09:05:00+07:00", nama: "Siti Aminah", hadir: "Tidak dapat hadir", ucapan: "Mohon maaf belum bisa hadir. Semoga hari bahagianya penuh berkah.", waktu: "2026-11-28T09:05:00+07:00", status: "Tampil" },
+  { id: "rizky pratama|2026-11-27T18:45:00+07:00", nama: "Rizky Pratama", hadir: "Hadir", ucapan: "Congrats Denayu & Ramiz! Sampai jumpa di hari H.", waktu: "2026-11-27T18:45:00+07:00", status: "Tampil" }
 ];
 const demoAccounts = [
   { username: "moderator1", nama: "Sari Kusuma", role: "moderator", status: "Aktif", dibuat: "2026-11-20T10:00:00+07:00", terakhir: "2026-12-13T07:45:00+07:00" },
@@ -148,7 +148,9 @@ async function loadAll(silent) {
     if (isAdmin()) requests.push(apiGet("accounts"));
     const [stats, guests, wishes, accounts] = await Promise.all(requests);
     state.guests = guests || [];
-    state.wishes = wishes || [];
+    state.wishes = (wishes || []).map((w, i) =>
+      window.AdminMVC ? window.AdminMVC.normalizeWish(w, i) : w
+    );
     state.accounts = accounts || [];
     state.stats = stats || deriveStats();
     renderAll();
@@ -364,6 +366,9 @@ function renderGuests() {
     return;
   }
   $("#guestList").innerHTML = list.map(g => {
+    if (window.AdminMVC && typeof window.AdminMVC.renderAdminGuestCardHTML === "function") {
+      return window.AdminMVC.renderAdminGuestCardHTML(g, { admin: isAdmin(), waHref, fmtNum });
+    }
     const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
     const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
     const countValue = g.jumlahKonfirmasi ? fmtNum(g.jumlahKonfirmasi) + " orang" : "—";
@@ -372,7 +377,7 @@ function renderGuests() {
         <span class="guest-avatar">${esc((g.nama || "?").charAt(0).toUpperCase())}</span>
         <div class="guest-id">
           <b>${esc(g.nama)}</b>
-          <small>${esc(g.tipe || "Prioritas")} · maks. ${fmtNum(g.max)} orang${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}</small>
+          <small>${esc(g.tipe || "Prioritas")}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}</small>
         </div>
         <span class="pill ${confirmClass}">${confirmLabel}</span>
       </div>
@@ -383,6 +388,7 @@ function renderGuests() {
       <div class="guest-actions">
         <button class="btn btn-sm" type="button" data-copy="${g.row}">${ic("copy")} Salin link</button>
         <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
+        ${isAdmin() ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
       </div>
     </article>`;
   }).join("");
@@ -392,14 +398,20 @@ function renderWishes() {
     $("#wishList").innerHTML = `<div class="empty wide"><span>${ic("message")}</span><p>Belum ada ucapan yang masuk.</p></div>`;
     return;
   }
-  $("#wishList").innerHTML = state.wishes.map(w => `<article class="wish-card">
-    <div class="wish-head">
-      <span class="guest-avatar small">${esc((w.nama || "?").charAt(0).toUpperCase())}</span>
-      <div><b>${esc(w.nama)}</b><small>${fmtTime(w.waktu)}</small></div>
-      ${w.hadir === "Hadir" ? `<span class="pill ok">Hadir</span>` : ""}
-    </div>
-    <p>${esc(w.ucapan)}</p>
-  </article>`).join("");
+  $("#wishList").innerHTML = state.wishes.map((w, i) => {
+    const normalized = window.AdminMVC ? window.AdminMVC.normalizeWish(w, i) : w;
+    if (window.AdminMVC && typeof window.AdminMVC.renderAdminWishCardHTML === "function") {
+      return window.AdminMVC.renderAdminWishCardHTML(normalized, { admin: isAdmin(), fmtTime });
+    }
+    return `<article class="wish-card" data-wish-id="${esc(normalized.id || "")}">
+      <div class="wish-head">
+        <span class="guest-avatar small">${esc((normalized.nama || "?").charAt(0).toUpperCase())}</span>
+        <div><b>${esc(normalized.nama)}</b><small>${fmtTime(normalized.waktu)}</small></div>
+        ${normalized.hadir === "Hadir" ? `<span class="pill ok">Hadir</span>` : ""}
+      </div>
+      <p>${esc(normalized.ucapan)}</p>
+    </article>`;
+  }).join("");
 }
 function renderAccounts() {
   const list = state.accounts || [];
@@ -445,7 +457,92 @@ $("#guestList").addEventListener("click", async e => {
     if (!g.link) return toast("Link belum dibuat. Jalankan menu Undangan → Buat / perbarui link tamu.");
     const ok = await copyText(g.link);
     toast(ok ? "Link undangan tersalin" : "Gagal menyalin link");
+    return;
   }
+
+  const del = e.target.closest("[data-guest-delete]");
+  if (del) {
+    if (!isAdmin()) return toast("Hanya administrator yang dapat menghapus peserta.");
+    const g = findGuestByRow(del.dataset.guestDelete);
+    if (!g || !window.AdminMVC) return;
+    del.disabled = true;
+    await window.AdminMVC.removeGuest({
+      state,
+      guest: g,
+      confirmAction: (title, text, yesLabel) => confirmAction(title, text, yesLabel, true),
+      apiPost,
+      deriveStats,
+      onRender: renderAll,
+      onToast: toast,
+      onAuthError: err => { if (isAuthError(err)) logout(true); }
+    });
+    del.disabled = false;
+  }
+});
+
+function findWishById(id) {
+  return state.wishes.find((w, i) => {
+    const wid = window.AdminMVC ? window.AdminMVC.getWishId(w, i) : (w.id || "");
+    return String(wid) === String(id);
+  });
+}
+
+function openEditWishModal(wish) {
+  if (!isAdmin() || !window.AdminMVC) {
+    toast("Hanya administrator yang dapat mengubah ucapan.");
+    return;
+  }
+  const normalized = window.AdminMVC.normalizeWish(wish);
+  $("#modalCard").innerHTML = window.AdminMVC.renderEditWishModalHTML(normalized, window.AdminMVC.WISHES_MAX_LENGTH);
+  modal.showModal();
+  const textarea = $("#ewText");
+  const countEl = $("#ewCount");
+  if (textarea && countEl) {
+    const updateCount = () => {
+      countEl.textContent = `${textarea.value.length} / ${window.AdminMVC.WISHES_MAX_LENGTH}`;
+    };
+    textarea.addEventListener("input", updateCount);
+    textarea.focus();
+  }
+  $("#editWishForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const submitBtn = $("#ewSubmit");
+    const msgEl = $("#ewMsg");
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = "Menyimpan…";
+    msgEl.textContent = "";
+
+    const result = await window.AdminMVC.submitWishEdit({
+      state,
+      wish: normalized,
+      formData: {
+        ucapan: form.ucapan.value,
+        hadir: form.hadir.value,
+        status: form.status.value
+      },
+      apiPost,
+      onRender: renderAll,
+      onToast: toast,
+      onAuthError: err => { if (isAuthError(err)) logout(true); }
+    });
+
+    if (result.ok) {
+      closeModal();
+    } else {
+      msgEl.textContent = result.error || "Gagal menyimpan perubahan.";
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `${ic("check")} Simpan perubahan`;
+    }
+  });
+}
+
+$("#wishList").addEventListener("click", e => {
+  const edit = e.target.closest("[data-wish-edit]");
+  if (!edit) return;
+  if (!isAdmin()) return toast("Hanya administrator yang dapat mengubah ucapan.");
+  const wish = findWishById(edit.dataset.wishEdit);
+  if (wish) openEditWishModal(wish);
 });
 
 $("#guestSearch").addEventListener("input", e => { state.q = e.target.value; renderGuests(); });
@@ -479,7 +576,7 @@ modal.addEventListener("close", () => { $("#modalCard").innerHTML = ""; });
 function findAccount(username) {
   return state.accounts.find(a => String(a.username).toLowerCase() === String(username).toLowerCase());
 }
-function confirmAction(title, text, yesLabel) {
+function confirmAction(title, text, yesLabel, isDanger = false) {
   return new Promise(resolve => {
     let done = false;
     const finish = value => {
@@ -495,7 +592,7 @@ function confirmAction(title, text, yesLabel) {
       <p class="modal-sub">${esc(text)}</p>
       <div class="modal-actions">
         <button class="btn btn-ghost" type="button" id="confirmNo">Batal</button>
-        <button class="btn" type="button" id="confirmYes">${esc(yesLabel || "Lanjutkan")}</button>
+        <button class="btn${isDanger ? " btn-danger" : ""}" type="button" id="confirmYes">${esc(yesLabel || "Lanjutkan")}</button>
       </div>`;
     modal.showModal();
     $("#confirmNo").onclick = () => finish(false);

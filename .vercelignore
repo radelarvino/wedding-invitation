@@ -1,0 +1,10 @@
+.aistudio
+.git
+apps-script
+node_modules
+bun.lock
+server.js
+metadata.json
+README.md
+LAPORAN_REVISI.md
+public/assets/aistudio/*.json
