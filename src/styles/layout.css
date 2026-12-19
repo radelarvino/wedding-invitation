@@ -373,22 +373,91 @@ html body #acara.s-event-location #ev .ev-combined-venue {
 
 @media (max-width: 639.98px) {
   html body #acara.s-event-location #ev .ev-book-spread--combined {
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf.ev-leaf--left {
-    border-right: 0 !important;
-    border-bottom: 1px solid rgba(247, 240, 225, 0.22) !important;
-    border-radius: 14px 14px 0 0 !important;
+  html body #acara.s-event-location #ev .ev-combined-leaf {
+    min-width: 0 !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf.ev-leaf--right {
-    border-radius: 0 0 14px 14px !important;
+  html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top {
+    padding: 0.95rem 0.5rem 0.85rem !important;
   }
 
+  html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
+    padding: 0.85rem 0.5rem 0.95rem !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-icon-badge {
+    width: 36px !important;
+    height: 36px !important;
+    margin-bottom: 10px !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-icon-badge .ic {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-leaf-grid,
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-combined-venue {
+    grid-template-rows:
+      46px
+      minmax(2.5em, auto)
+      minmax(1.25em, auto)
+      1fr
+      auto !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-kicker {
+    flex-wrap: wrap !important;
+    min-height: 2.5em !important;
+    margin-bottom: 4px !important;
+    font-size: clamp(0.56rem, 2.2vw, 0.66rem) !important;
+    letter-spacing: 0.06em !important;
+    line-height: 1.25 !important;
+    gap: 4px !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-title {
+    margin-bottom: 6px !important;
+    font-size: clamp(1.05rem, 4.4vw, 1.25rem) !important;
+    line-height: 1.18 !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-detail {
+    font-size: clamp(0.64rem, 2.4vw, 0.74rem) !important;
+    line-height: 1.42 !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-actions {
+    padding-top: 12px !important;
+    gap: 7px !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
+    min-height: 36px !important;
+    padding: 7px 8px !important;
+    gap: 5px !important;
+    font-size: clamp(0.62rem, 2.4vw, 0.72rem) !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn .ic {
+    width: 13px !important;
+    height: 13px !important;
+  }
+}
+
+@media (max-width: 374.98px) {
   html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top,
   html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
-    padding-inline: clamp(1rem, 5vw, 1.5rem) !important;
+    padding-inline: 0.36rem !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
+    padding: 6px 6px !important;
+    font-size: 0.6rem !important;
+    gap: 4px !important;
   }
 }
 
