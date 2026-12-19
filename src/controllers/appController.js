@@ -12,7 +12,7 @@ import {
   normalizeWish,
   normalizeWishIndex
 } from "../models/wishesStoreModel.js?v=2";
-import { renderEventBookView } from "../views/eventBookView.js?v=2";
+import { renderEventBookView } from "../views/eventBookView.js?v=3";
 import {
   renderRsvpCountControl,
   renderWishCardHTML,

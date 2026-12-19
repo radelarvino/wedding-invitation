@@ -329,7 +329,70 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-btn-spacer {
   pointer-events: none !important;
 }
 
-/* Book page navigation (1 <-> 2) for General mode */
+/* Single-page General mode: Akad Nikah (left) & Tasyakuran (right) with locations */
+html body #acara.s-event-location #ev .ev-combined-leaf {
+  display: grid !important;
+  grid-template-rows: auto 1fr !important;
+  min-height: 0 !important;
+}
+
+html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top {
+  flex: none !important;
+  height: auto !important;
+  padding: var(--ev-leaf-pad-top) var(--ev-leaf-pad-x) clamp(1.1rem, 2.2vw, 1.5rem) !important;
+  border-bottom: 1px solid rgba(247, 240, 225, 0.14) !important;
+}
+
+html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  padding: clamp(1.1rem, 2.2vw, 1.5rem) var(--ev-leaf-pad-x) var(--ev-leaf-pad-bottom) !important;
+}
+
+html body #acara.s-event-location #ev .ev-combined-venue {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows:
+    calc(var(--ev-badge-size) + var(--ev-badge-mb))
+    minmax(var(--ev-kicker-min-h), auto)
+    minmax(var(--ev-title-min-h), auto)
+    1fr
+    auto !important;
+  align-items: start !important;
+  justify-items: center !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  text-align: center !important;
+}
+
+@media (max-width: 639.98px) {
+  html body #acara.s-event-location #ev .ev-book-spread--combined {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf.ev-leaf--left {
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(247, 240, 225, 0.22) !important;
+    border-radius: 14px 14px 0 0 !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf.ev-leaf--right {
+    border-radius: 0 0 14px 14px !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top,
+  html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
+    padding-inline: clamp(1rem, 5vw, 1.5rem) !important;
+  }
+}
+
+/* Book page navigation (1 <-> 2) for legacy fallback */
 #acara.s-event-location .ev-book-nav {
   display: flex;
   align-items: center;
