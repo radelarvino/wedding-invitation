@@ -274,7 +274,8 @@ function applyGuest(data) {
   guest.name = String(data.name).slice(0, 80);
   guest.max = Math.max(1, +data.max || 1);
   guest.maxPax = Math.max(1, +data.maxPax || 1);
-  guest.priority = true;
+  const tipeRaw = String(data.tipe || data.type || "Prioritas").trim().toLowerCase();
+  guest.priority = !(tipeRaw === "umum" || tipeRaw === "general");
   guest.rsvp = data.rsvp || null;
   if (guest.rsvp) {
     try {

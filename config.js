@@ -28,10 +28,11 @@ window.WEDDING_CONFIG = {
   ]
 };
 
-/* Aktifkan mode tamu prioritas (Tasyakuran & Roemah Kraton) secara default.
-   Gunakan ?vip=0 atau ?tier=general pada URL untuk melihat versi umum. */
+/* Default mode: tamu umum (Akad Nikah & Tasyakuran).
+   Link prioritas (?k=KODE, /prioritas, ?vip=1, atau ?tier=priority)
+   otomatis menampilkan Tasyakuran saja. */
 window.GUEST_CONFIG = {
-  isPriority: true
+  isPriority: false
 };
 
 /* Penanda bahwa JavaScript aktif — agar animasi reveal tidak menyembunyikan
