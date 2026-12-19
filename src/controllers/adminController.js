@@ -18,10 +18,11 @@ import {
   renderAdminGuestCardHTML,
   renderAdminWishCardHTML,
   renderEditWishModalHTML
-} from "../views/adminPanelView.js";
+} from "../views/adminPanelView.js?v=2";
 
 const inFlightDeletes = new Set();
 const inFlightWishEdits = new Set();
+let bulkDeleteInFlight = false;
 
 export const AdminMVC = {
   WISHES_MAX_LENGTH,
@@ -138,6 +139,108 @@ export const AdminMVC = {
       return { ok: false, error: message };
     } finally {
       inFlightDeletes.delete(key);
+    }
+  },
+
+  /**
+   * Bulk-delete multiple selected guests sequentially from highest sheet row to lowest
+   * so Google Sheets row indices never shift mid-operation. Keeps only failed rows selected.
+   */
+  async removeGuestsBulk({
+    state,
+    guests,
+    confirmAction,
+    apiPost,
+    deriveStats,
+    onRender,
+    onProgress,
+    onToast,
+    onAuthError
+  }) {
+    if (!canPerformAdminAction(state)) {
+      onToast("Hanya administrator yang dapat menghapus peserta.");
+      return { ok: false };
+    }
+    if (bulkDeleteInFlight) return { ok: false, pending: true };
+
+    const targets = [...new Map(
+      (guests || [])
+        .filter(g => g && g.row != null)
+        .map(g => [String(g.row), g])
+    ).values()].sort((a, b) => (Number(b.row) || 0) - (Number(a.row) || 0));
+
+    if (!targets.length) {
+      onToast("Pilih minimal satu peserta terlebih dahulu.");
+      return { ok: false, empty: true };
+    }
+
+    const previewNames = targets.slice(0, 3).map(g => g.nama || "Tanpa nama").join(", ");
+    const extraCount = targets.length > 3 ? ` dan ${targets.length - 3} lainnya` : "";
+    const confirmed = await confirmAction(
+      `Hapus ${targets.length} peserta terpilih?`,
+      `Data ${previewNames}${extraCount} akan dihapus dari daftar tamu dan RSVP. Tindakan ini tidak dapat dibatalkan.`,
+      `Hapus ${targets.length} peserta`
+    );
+    if (!confirmed) return { ok: false, cancelled: true };
+
+    bulkDeleteInFlight = true;
+    const deletedRows = new Set();
+    const failedRows = new Set();
+    let lastError = "";
+    let authFailed = false;
+
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        const g = targets[i];
+        const rowKey = String(g.row);
+        if (onProgress) onProgress(i + 1, targets.length, g);
+        try {
+          if (!state.demo) {
+            await apiPost({
+              action: "guestdelete",
+              row: g.row,
+              kode: g.kode || "",
+              nama: g.nama || ""
+            });
+          }
+          deletedRows.add(rowKey);
+          state.guests = state.guests.filter(item => String(item.row) !== rowKey);
+          if (state.selectedGuestRows) state.selectedGuestRows.delete(rowKey);
+        } catch (err) {
+          failedRows.add(rowKey);
+          lastError = (err && err.message) || "Gagal menghapus peserta.";
+          if (onAuthError && /sesi berakhir|sesi admin tidak valid|token tidak valid|silakan masuk kembali/i.test(lastError)) {
+            authFailed = true;
+            onAuthError(err);
+            break;
+          }
+        }
+      }
+
+      if (authFailed) {
+        for (let j = 0; j < targets.length; j++) {
+          const k = String(targets[j].row);
+          if (!deletedRows.has(k)) failedRows.add(k);
+        }
+      }
+
+      state.stats = deriveStats();
+      onRender();
+
+      if (failedRows.size === 0) {
+        onToast(`${deletedRows.size} peserta berhasil dihapus.`);
+        return { ok: true, deletedCount: deletedRows.size, failedCount: 0 };
+      }
+
+      if (deletedRows.size > 0) {
+        onToast(`${deletedRows.size} dihapus, ${failedRows.size} gagal (${lastError}).`);
+      } else {
+        onToast(lastError || "Gagal menghapus peserta terpilih.");
+      }
+      return { ok: false, deletedCount: deletedRows.size, failedCount: failedRows.size, error: lastError };
+    } finally {
+      bulkDeleteInFlight = false;
+      if (onProgress) onProgress(0, 0, null);
     }
   }
 };

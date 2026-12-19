@@ -16,14 +16,18 @@ const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`
 /**
  * Render guest cards list with admin-only delete action and no single-pax restriction copy.
  */
-export function renderAdminGuestCardHTML(g, { admin, waHref, fmtNum }) {
+export function renderAdminGuestCardHTML(g, { admin, selected = false, waHref, fmtNum }) {
   const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
   const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
   const countValue = g.jumlahKonfirmasi ? fmtNum(g.jumlahKonfirmasi) + " orang" : "—";
   const metaSub = `${esc(g.tipe || "Prioritas")}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}`;
+  const isSelected = Boolean(admin && selected);
 
-  return `<article class="guest-card" data-row="${esc(g.row)}">
+  return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${esc(g.row)}">
     <div class="guest-top">
+      ${admin ? `<label class="guest-select-wrap" title="Pilih peserta (Shift+Klik untuk rentang)">
+        <input class="guest-select-cb" type="checkbox" data-guest-select="${esc(g.row)}" aria-label="Pilih peserta ${esc(g.nama)}"${isSelected ? " checked" : ""}>
+      </label>` : ""}
       <span class="guest-avatar">${esc((g.nama || "?").charAt(0).toUpperCase())}</span>
       <div class="guest-id">
         <b>${esc(g.nama)}</b>

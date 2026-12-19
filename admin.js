@@ -20,7 +20,10 @@ const state = {
   stats: {},
   demo: false,
   filter: "all",
-  q: ""
+  q: "",
+  activeTab: "overview",
+  selectedGuestRows: new Set(),
+  lastSelectedGuestRow: null
 };
 const isAdmin = () => state.role === "admin";
 const isAuthError = err => /sesi berakhir|sesi admin tidak valid|token tidak valid|silakan masuk kembali/i.test((err && err.message) || "");
@@ -153,6 +156,7 @@ async function loadAll(silent) {
     );
     state.accounts = accounts || [];
     state.stats = stats || deriveStats();
+    pruneGuestSelection();
     renderAll();
   } catch (err) {
     toast(err.message || "Gagal memuat data.");
@@ -259,6 +263,9 @@ function logout(expired) {
   state.role = "";
   state.demo = false;
   state.accounts = [];
+  state.selectedGuestRows.clear();
+  state.lastSelectedGuestRow = null;
+  state.activeTab = "overview";
   $("#app").hidden = true;
   $("#gate").hidden = false;
   $("#logoutBtn").hidden = true;
@@ -348,9 +355,9 @@ function renderRecent() {
     <span class="count-badge">${esc(w.hadir || "Ucapan")}</span>
   </div>`).join("") : `<div class="empty"><span>${ic("message")}</span><p>Belum ada ucapan atau konfirmasi RSVP yang masuk.</p></div>`;
 }
-function renderGuests() {
+function getFilteredGuests() {
   const q = state.q.toLowerCase();
-  let list = state.guests.filter(g => {
+  return state.guests.filter(g => {
     const f = state.filter;
     if (f === "priority" && String(g.tipe).toLowerCase() === "umum") return false;
     if (f === "general" && String(g.tipe).toLowerCase() !== "umum") return false;
@@ -360,20 +367,79 @@ function renderGuests() {
     if (!q) return true;
     return [g.nama, g.kode, g.wa].some(v => String(v || "").toLowerCase().includes(q));
   });
+}
+function pruneGuestSelection() {
+  const valid = new Set(state.guests.map(g => String(g.row)));
+  for (const rowKey of [...state.selectedGuestRows]) {
+    if (!valid.has(rowKey)) state.selectedGuestRows.delete(rowKey);
+  }
+  if (state.lastSelectedGuestRow && !valid.has(String(state.lastSelectedGuestRow))) {
+    state.lastSelectedGuestRow = null;
+  }
+}
+function syncBulkBar(visibleList) {
+  const bar = $("#guestBulkBar");
+  if (!bar) return;
+  const list = visibleList || getFilteredGuests();
+  const admin = isAdmin();
+  bar.hidden = !admin || !state.guests.length;
+  if (bar.hidden) return;
+
+  pruneGuestSelection();
+  const selectedTotal = state.selectedGuestRows.size;
+  const visibleSelected = list.filter(g => state.selectedGuestRows.has(String(g.row))).length;
+  const allVisibleSelected = list.length > 0 && visibleSelected === list.length;
+
+  const selectAllCb = $("#guestSelectAll");
+  if (selectAllCb) {
+    selectAllCb.checked = allVisibleSelected;
+    selectAllCb.indeterminate = visibleSelected > 0 && visibleSelected < list.length;
+    selectAllCb.disabled = list.length === 0;
+  }
+  const selectAllLabel = $("#guestSelectAllLabel");
+  if (selectAllLabel) {
+    selectAllLabel.textContent = list.length ? `Pilih semua (${fmtNum(list.length)})` : "Pilih semua";
+  }
+
+  const countEl = $("#guestSelectedCount");
+  if (countEl) {
+    countEl.hidden = selectedTotal === 0;
+    countEl.textContent = `${fmtNum(selectedTotal)} dipilih`;
+  }
+
+  const actionsEl = $("#guestBulkActions");
+  if (actionsEl) actionsEl.hidden = selectedTotal === 0;
+
+  const delLabel = $("#guestBulkDeleteLabel");
+  if (delLabel) {
+    delLabel.textContent = selectedTotal > 0 ? `Hapus terpilih (${fmtNum(selectedTotal)})` : "Hapus terpilih";
+  }
+
+  bar.classList.toggle("is-active", selectedTotal > 0);
+}
+function renderGuests() {
+  const list = getFilteredGuests();
+  pruneGuestSelection();
+  syncBulkBar(list);
   $("#guestCount").textContent = `${fmtNum(list.length)} dari ${fmtNum(state.guests.length)} tamu ditampilkan`;
   if (!list.length) {
     $("#guestList").innerHTML = `<div class="empty wide"><span>${ic("search")}</span><p>Tidak ada tamu yang cocok dengan pencarian atau filter ini.</p></div>`;
     return;
   }
+  const admin = isAdmin();
   $("#guestList").innerHTML = list.map(g => {
+    const isSelected = admin && state.selectedGuestRows.has(String(g.row));
     if (window.AdminMVC && typeof window.AdminMVC.renderAdminGuestCardHTML === "function") {
-      return window.AdminMVC.renderAdminGuestCardHTML(g, { admin: isAdmin(), waHref, fmtNum });
+      return window.AdminMVC.renderAdminGuestCardHTML(g, { admin, selected: isSelected, waHref, fmtNum });
     }
     const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
     const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
     const countValue = g.jumlahKonfirmasi ? fmtNum(g.jumlahKonfirmasi) + " orang" : "—";
-    return `<article class="guest-card" data-row="${g.row}">
+    return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${g.row}">
       <div class="guest-top">
+        ${admin ? `<label class="guest-select-wrap" title="Pilih peserta (Shift+Klik untuk rentang)">
+          <input class="guest-select-cb" type="checkbox" data-guest-select="${esc(g.row)}" aria-label="Pilih peserta ${esc(g.nama)}"${isSelected ? " checked" : ""}>
+        </label>` : ""}
         <span class="guest-avatar">${esc((g.nama || "?").charAt(0).toUpperCase())}</span>
         <div class="guest-id">
           <b>${esc(g.nama)}</b>
@@ -388,7 +454,7 @@ function renderGuests() {
       <div class="guest-actions">
         <button class="btn btn-sm" type="button" data-copy="${g.row}">${ic("copy")} Salin link</button>
         <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
-        ${isAdmin() ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
+        ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
       </div>
     </article>`;
   }).join("");
@@ -449,7 +515,81 @@ function findGuestByRow(row) {
   return state.guests.find(g => String(g.row) === String(row));
 }
 
+async function handleGuestBulkDelete() {
+  if (!isAdmin()) return toast("Hanya administrator yang dapat menghapus peserta.");
+  pruneGuestSelection();
+  const targets = state.guests.filter(g => state.selectedGuestRows.has(String(g.row)));
+  if (!targets.length) return toast("Pilih minimal satu peserta terlebih dahulu.");
+  if (!window.AdminMVC || typeof window.AdminMVC.removeGuestsBulk !== "function") {
+    return toast("Fitur hapus massal belum siap. Muat ulang halaman.");
+  }
+
+  const bulkBtn = $("#guestBulkDeleteBtn");
+  const clearBtn = $("#guestClearSelectionBtn");
+  const delLabel = $("#guestBulkDeleteLabel");
+
+  if (bulkBtn) bulkBtn.disabled = true;
+  if (clearBtn) clearBtn.disabled = true;
+
+  await window.AdminMVC.removeGuestsBulk({
+    state,
+    guests: targets,
+    confirmAction: (title, text, yesLabel) => confirmAction(title, text, yesLabel, true),
+    apiPost,
+    deriveStats,
+    onRender: renderAll,
+    onProgress: (done, total) => {
+      if (delLabel && total > 0) delLabel.textContent = `Menghapus ${done}/${total}…`;
+    },
+    onToast: toast,
+    onAuthError: err => { if (isAuthError(err)) logout(true); }
+  });
+
+  if (bulkBtn) bulkBtn.disabled = false;
+  if (clearBtn) clearBtn.disabled = false;
+  syncBulkBar();
+}
+
 $("#guestList").addEventListener("click", async e => {
+  const cb = e.target.closest("[data-guest-select]");
+  if (cb) {
+    if (!isAdmin()) {
+      cb.checked = false;
+      return toast("Hanya administrator yang dapat memilih peserta.");
+    }
+    const rowKey = String(cb.dataset.guestSelect);
+    const list = getFilteredGuests();
+    const shouldCheck = cb.checked;
+
+    if (e.shiftKey && state.lastSelectedGuestRow != null) {
+      const aIdx = list.findIndex(g => String(g.row) === String(state.lastSelectedGuestRow));
+      const bIdx = list.findIndex(g => String(g.row) === rowKey);
+      if (aIdx !== -1 && bIdx !== -1) {
+        const [start, end] = aIdx < bIdx ? [aIdx, bIdx] : [bIdx, aIdx];
+        for (let i = start; i <= end; i++) {
+          const rk = String(list[i].row);
+          if (shouldCheck) state.selectedGuestRows.add(rk);
+          else state.selectedGuestRows.delete(rk);
+        }
+      } else if (shouldCheck) {
+        state.selectedGuestRows.add(rowKey);
+      } else {
+        state.selectedGuestRows.delete(rowKey);
+      }
+      state.lastSelectedGuestRow = rowKey;
+      renderGuests();
+      return;
+    }
+
+    if (shouldCheck) state.selectedGuestRows.add(rowKey);
+    else state.selectedGuestRows.delete(rowKey);
+    state.lastSelectedGuestRow = rowKey;
+    const card = cb.closest(".guest-card");
+    if (card) card.classList.toggle("is-selected", shouldCheck);
+    syncBulkBar(list);
+    return;
+  }
+
   const copy = e.target.closest("[data-copy]");
   if (copy) {
     const g = findGuestByRow(copy.dataset.copy);
@@ -466,7 +606,7 @@ $("#guestList").addEventListener("click", async e => {
     const g = findGuestByRow(del.dataset.guestDelete);
     if (!g || !window.AdminMVC) return;
     del.disabled = true;
-    await window.AdminMVC.removeGuest({
+    const res = await window.AdminMVC.removeGuest({
       state,
       guest: g,
       confirmAction: (title, text, yesLabel) => confirmAction(title, text, yesLabel, true),
@@ -476,7 +616,68 @@ $("#guestList").addEventListener("click", async e => {
       onToast: toast,
       onAuthError: err => { if (isAuthError(err)) logout(true); }
     });
+    if (res && res.ok) state.selectedGuestRows.delete(String(g.row));
     del.disabled = false;
+    syncBulkBar();
+  }
+});
+
+if ($("#guestSelectAll")) {
+  $("#guestSelectAll").addEventListener("change", e => {
+    if (!isAdmin()) return;
+    const list = getFilteredGuests();
+    if (e.target.checked) {
+      list.forEach(g => state.selectedGuestRows.add(String(g.row)));
+    } else {
+      list.forEach(g => state.selectedGuestRows.delete(String(g.row)));
+    }
+    state.lastSelectedGuestRow = null;
+    renderGuests();
+  });
+}
+
+if ($("#guestClearSelectionBtn")) {
+  $("#guestClearSelectionBtn").addEventListener("click", () => {
+    state.selectedGuestRows.clear();
+    state.lastSelectedGuestRow = null;
+    renderGuests();
+  });
+}
+
+if ($("#guestBulkDeleteBtn")) {
+  $("#guestBulkDeleteBtn").addEventListener("click", handleGuestBulkDelete);
+}
+
+// Keyboard shortcuts for bulk guest management (Admin + Daftar tamu tab only)
+document.addEventListener("keydown", e => {
+  if (!isAdmin() || state.activeTab !== "guests" || $("#app").hidden) return;
+  if ($("#modal") && $("#modal").open) return;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+  if (tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable)) {
+    return;
+  }
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+    const list = getFilteredGuests();
+    if (!list.length) return;
+    e.preventDefault();
+    list.forEach(g => state.selectedGuestRows.add(String(g.row)));
+    renderGuests();
+    toast(`${fmtNum(state.selectedGuestRows.size)} peserta dipilih`);
+    return;
+  }
+
+  if (e.key === "Escape" && state.selectedGuestRows.size > 0) {
+    e.preventDefault();
+    state.selectedGuestRows.clear();
+    state.lastSelectedGuestRow = null;
+    renderGuests();
+    return;
+  }
+
+  if ((e.key === "Delete" || e.key === "Backspace") && state.selectedGuestRows.size > 0) {
+    e.preventDefault();
+    handleGuestBulkDelete();
   }
 });
 
@@ -557,8 +758,10 @@ $("#guestFilters").addEventListener("click", e => {
 /* ---------- tabs ---------- */
 function openTab(name) {
   if (name === "accounts" && !isAdmin()) return;
+  state.activeTab = name;
   $$(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
   $$(".panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + name));
+  if (name === "guests") syncBulkBar();
 }
 $$(".tab").forEach(t => t.addEventListener("click", () => openTab(t.dataset.tab)));
 document.addEventListener("click", e => {
