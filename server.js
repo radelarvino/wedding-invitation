@@ -27,6 +27,18 @@ app.get("/admin", (_req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
+app.get("/umum", (req, res) => {
+  const params = new URLSearchParams(req.query);
+  params.set("vip", "0");
+  res.redirect(307, `/?${params.toString()}`);
+});
+
+app.get("/prioritas", (req, res) => {
+  const params = new URLSearchParams(req.query);
+  params.set("vip", "1");
+  res.redirect(307, `/?${params.toString()}`);
+});
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server listening on http://0.0.0.0:${PORT}`);
 });
