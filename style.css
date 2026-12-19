@@ -20631,3 +20631,155 @@ body.is-priority-guest #acara.s-event-location .ev-spread {
 
 }
 
+
+/* =====================================================================
+   REVISI V15 — Fit satu layar, nav transparan, pause tanpa shadow,
+   kartu ucapan ramping.
+   ===================================================================== */
+
+/* REQ-01/03: setiap halaman minimal satu layar penuh (dvh dengan fallback),
+   Wedding Event ditengahkan sehingga section berikutnya tidak mengintip.
+   Penyebab: #acara.s-event-location memakai min-height:auto + display:block. */
+main > section {
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+}
+
+#acara.s-event-location {
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  padding-top: clamp(1.4rem, 4.2vh, 3rem);
+  padding-bottom: clamp(1.8rem, 5vh, 3.4rem);
+}
+
+#acara.s-event-location > .wrap {
+  width: 100%;
+}
+
+/* Hindari ruang kosong berlebih: jarak vertikal mengikuti tinggi layar. */
+#mempelai,
+#rsvp,
+#hadiah {
+  padding-top: clamp(1.4rem, 4.2vh, 3rem);
+  padding-bottom: clamp(1.8rem, 5vh, 3.4rem);
+  box-sizing: border-box;
+}
+
+@media (max-height: 760px) {
+  #acara.s-event-location .dt { margin-bottom: clamp(0.5rem, 1.6vh, 1rem); }
+  #acara.s-event-location #ev .evc { min-height: clamp(300px, 46vh, 360px) !important; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Layar pendek: biarkan isi mengalir natural (scroll terkontrol), tanpa terpotong. */
+  main > section,
+  #acara.s-event-location {
+    min-height: 100dvh;
+    justify-content: flex-start;
+  }
+}
+
+/* REQ-02: tombol panah nav transparan; menu terbuka tetap berlatar gelap. */
+#pill,
+#pill.min,
+#pillBtn {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#pill:not(.min) {
+  background: transparent !important;
+}
+
+#pillBtn {
+  color: #f7f0e1;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+#pillBtn:hover {
+  background: rgba(247, 182, 202, 0.14) !important;
+}
+
+#pillBtn:active {
+  background: rgba(247, 182, 202, 0.24) !important;
+  transform: scale(0.94);
+}
+
+#pillBtn:focus-visible {
+  outline: 2px solid #f7b6ca;
+  outline-offset: 3px;
+}
+
+#pill {
+  inset-inline-start: max(0.75rem, env(safe-area-inset-left));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767.98px) {
+  #pill,
+  #pill.min {
+    background: transparent !important;
+  }
+}
+
+/* REQ-04: kartu ucapan kembali ramping seperti versi lama. */
+#rsvp .s-wish[data-wish-deck="1"] {
+  min-height: 0;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .car {
+  min-height: 0;
+  padding: 0.2rem 0 2.6rem !important;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .wish {
+  box-sizing: border-box !important;
+  min-height: 0;
+  max-height: 210px;
+  padding: 0.8rem 0.95rem !important;
+  border-radius: 13px;
+  line-height: 1.35;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .wish .wish-top {
+  margin-bottom: 0.4rem;
+  line-height: 1.25;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .wish p {
+  line-height: 1.5;
+}
+
+#rsvp .s-wish[data-wish-deck="1"] .wish:not(.is-wish-active):not(.is-wish-leaving) {
+  top: 0.2rem;
+}
+
+/* REQ-05: tombol pause/musik tanpa shadow & tanpa cincin denyut. */
+#audioBtn,
+.fab,
+.pp,
+#audioBtn:hover,
+#audioBtn:active,
+#audioBtn:focus-visible,
+#audioBtn.playing {
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+.fab .ic,
+.pp .ic,
+#audioBtn .ic {
+  filter: none !important;
+}
+
+#audioBtn.playing::after {
+  content: none !important;
+  animation: none !important;
+}
