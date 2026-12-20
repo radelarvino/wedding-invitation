@@ -932,48 +932,55 @@
     fxCtx.restore();
   }
 
-  /* ---------- Loop 3D interaktif saat diam (hembusan + paralaks kursor, throttle ~30fps) ---------- */
+  /* ---------- Loop 3D interaktif saat diam (sinkron native vsync 60–240fps, dt-based) ---------- */
   var idleLastMs = 0;
+  var prevDrawNx = 99;
+  var prevDrawNy = 99;
   function startIdle() {
     if (idleRaf || reduce() || phase !== "idle" || document.hidden) return;
     idleLastMs = 0;
+    prevDrawNx = 99;
+    prevDrawNy = 99;
     function tick(now) {
       if (phase !== "idle" || document.hidden || reduce()) {
         idleRaf = 0;
         return;
       }
-      if (idleLastMs && now - idleLastMs < 32) {
-        idleRaf = requestAnimationFrame(tick);
-        return;
-      }
+      var dt = idleLastMs ? clamp((now - idleLastMs) * 0.001, 0.001, 0.05) : 0.0166667;
       idleLastMs = now;
 
-      curNx += (targetNx - curNx) * 0.11;
-      curNy += (targetNy - curNy) * 0.11;
+      /* Exponential damping independen FPS (setara ~0.11 per frame di 60Hz) */
+      var k = 1 - Math.exp(-7.2 * dt);
+      curNx += (targetNx - curNx) * k;
+      curNy += (targetNy - curNy) * k;
 
-      if (depthLayer) {
-        depthLayer.style.transform =
-          "translate3d(" + (curNx * 18).toFixed(2) + "px," +
-          (curNy * 12).toFixed(2) + "px,0) rotateY(" +
-          (curNx * 3.5).toFixed(2) + "deg) rotateX(" +
-          (-curNy * 2.5).toFixed(2) + "deg)";
-      }
-      if (spotlight && hasPointer) {
-        var sx = (curNx + 0.5) * vw;
-        var sy = (curNy + 0.5) * vh;
-        spotlight.style.transform =
-          "translate3d(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px,0)";
-      }
-      var tiltTarget = loveMode ? loveWrap : mono;
-      if (tiltTarget) {
-        tiltTarget.style.transform =
-          "translate3d(-50%, -50%, 30px) rotateY(" +
-          (curNx * 14).toFixed(2) + "deg) rotateX(" +
-          (-curNy * 11).toFixed(2) + "deg)";
-      }
-      if (monoGlint && hasPointer) {
-        monoGlint.style.setProperty("--gx", ((curNx + 0.5) * 100).toFixed(1) + "%");
-        monoGlint.style.setProperty("--gy", ((curNy + 0.5) * 100).toFixed(1) + "%");
+      if (Math.abs(curNx - prevDrawNx) > 0.0004 || Math.abs(curNy - prevDrawNy) > 0.0004) {
+        prevDrawNx = curNx;
+        prevDrawNy = curNy;
+        if (depthLayer) {
+          depthLayer.style.transform =
+            "translate3d(" + (curNx * 18).toFixed(2) + "px," +
+            (curNy * 12).toFixed(2) + "px,0) rotateY(" +
+            (curNx * 3.5).toFixed(2) + "deg) rotateX(" +
+            (-curNy * 2.5).toFixed(2) + "deg)";
+        }
+        if (spotlight && hasPointer) {
+          var sx = (curNx + 0.5) * vw;
+          var sy = (curNy + 0.5) * vh;
+          spotlight.style.transform =
+            "translate3d(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px,0)";
+        }
+        var tiltTarget = loveMode ? loveWrap : mono;
+        if (tiltTarget) {
+          tiltTarget.style.transform =
+            "translate3d(-50%, -50%, 30px) rotateY(" +
+            (curNx * 14).toFixed(2) + "deg) rotateX(" +
+            (-curNy * 11).toFixed(2) + "deg)";
+        }
+        if (monoGlint && hasPointer) {
+          monoGlint.style.setProperty("--gx", ((curNx + 0.5) * 100).toFixed(1) + "%");
+          monoGlint.style.setProperty("--gy", ((curNy + 0.5) * 100).toFixed(1) + "%");
+        }
       }
 
       render(0, now * 0.001);

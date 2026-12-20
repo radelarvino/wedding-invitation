@@ -3845,6 +3845,8 @@ main {
   height: 100%;
   z-index: 39;
   pointer-events: none;
+  contain: strict;
+  transform: translate3d(0, 0, 0);
 }
 
 body.locked #petals {

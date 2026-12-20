@@ -2696,18 +2696,18 @@ function initFloral() {
 
 
 /* ====== 12c. HUJAN BUNGA SAKURA ======
-   Satu sprite dari assets/img/bunga-satu.webp?v=4 — bentuknya sama dengan bunga
-   yang dipakai di bagian Mempelai. Tiap bunga turun sendiri-sendiri dengan
-   jeda, pelan, dan lembut; tidak ada kelompok yang jatuh bersamaan.
-   Kanvas tetap ringan karena hanya satu gambar yang digambar berulang. */
+   Hujan bunga & kelopak sakura kecil yang estetik namun sangat ringan di CPU.
+   Semua bentuk (kuntum bunga dari assets/img/bunga-satu.webp, kelopak bertakik
+   3 nuansa pink, dan serpihan jauh) diraster sekali ke kanvas sprite kecil,
+   lalu digambar ulang dengan setTransform tanpa save/restore atau shadowBlur. */
 function initPetals() {
   const cv = $("#petals");
   if (!cv || reduceMotion) return;
-  const ctx = cv.getContext("2d");
+  const ctx = cv.getContext("2d", { alpha: true });
   if (!ctx) return;
 
   const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 4) <= 2;
-  const DPR = Math.min(devicePixelRatio || 1, lowEnd ? 1 : 1.25);
+  let DPR = Math.min(devicePixelRatio || 1, lowEnd ? 1 : 1.25);
   let W = innerWidth, H = innerHeight;
   let sized = false;
   const resize = () => {
@@ -2716,6 +2716,7 @@ function initPetals() {
     sized = true;
     W = innerWidth;
     H = innerHeight;
+    DPR = Math.min(devicePixelRatio || 1, lowEnd ? 1 : 1.25);
     cv.width = Math.round(W * DPR);
     cv.height = Math.round(H * DPR);
   };
@@ -2724,76 +2725,192 @@ function initPetals() {
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  /* Satu bunga digambar ke kanvas kecil supaya SVG tidak diraster ulang
-     setiap frame. 96 px cukup tajam untuk ukuran tampil maksimal ~46 px. */
+  /* Sprite 1: kuntum bunga sakura 5 kelopak (48px tajam untuk ukuran tampil 10–22px). */
   const ART = "assets/img/bunga-satu.webp?v=4";
-  const SPRITE_PX = 96;
-  const makeSprite = img => {
+  const BLOSSOM_PX = 48;
+  const makeBlossomSprite = img => {
     const s = document.createElement("canvas");
-    s.width = s.height = SPRITE_PX;
+    s.width = s.height = BLOSSOM_PX;
     const g = s.getContext("2d");
     if (img && img.naturalWidth) {
-      g.drawImage(img, 0, 0, SPRITE_PX, SPRITE_PX);
+      g.drawImage(img, 0, 0, BLOSSOM_PX, BLOSSOM_PX);
       return s;
     }
-    /* Cadangan bila SVG gagal dimuat: lima kelopak sederhana. */
-    g.translate(SPRITE_PX / 2, SPRITE_PX / 2);
-    g.fillStyle = "#f7b6ca";
-    g.strokeStyle = "#e4779d";
-    g.lineWidth = 0.8;
+    const cx = BLOSSOM_PX / 2;
+    g.translate(cx, cx);
+    const grd = g.createRadialGradient(0, -4, 1, 0, -10, 12);
+    grd.addColorStop(0, "#fce4ec");
+    grd.addColorStop(0.55, "#f7b2c8");
+    grd.addColorStop(1, "#e87ea2");
+    g.fillStyle = grd;
     for (let i = 0; i < 5; i++) {
       g.save();
       g.rotate((Math.PI * 2 * i) / 5);
       g.beginPath();
-      g.ellipse(0, -18, 8, 18, 0, 0, Math.PI * 2);
+      g.moveTo(0, -1);
+      g.bezierCurveTo(-7, -6, -9, -15, -3.5, -18.5);
+      g.lineTo(0, -15.5);
+      g.lineTo(3.5, -18.5);
+      g.bezierCurveTo(9, -15, 7, -6, 0, -1);
+      g.closePath();
       g.fill();
-      g.stroke();
       g.restore();
     }
-    g.fillStyle = "#f8ddb7";
+    g.fillStyle = "#f9e3be";
     g.beginPath();
-    g.arc(0, 0, 6, 0, Math.PI * 2);
+    g.arc(0, 0, 3.2, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#d9557f";
+    for (let i = 0; i < 5; i++) {
+      const a = (Math.PI * 2 * i) / 5 - 0.3;
+      g.beginPath();
+      g.arc(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0.9, 0, Math.PI * 2);
+      g.fill();
+    }
+    return s;
+  };
+
+  /* Sprite 2: kelopak sakura tunggal bertakik (3 nuansa pink lembut, diraster sekali). */
+  const PETAL_PX = 28;
+  const makePetalSprite = (tip, mid, base) => {
+    const s = document.createElement("canvas");
+    s.width = s.height = PETAL_PX;
+    const g = s.getContext("2d");
+    const cx = PETAL_PX / 2;
+    const cy = PETAL_PX / 2;
+    const grd = g.createLinearGradient(cx, 3, cx, PETAL_PX - 3);
+    grd.addColorStop(0, tip);
+    grd.addColorStop(0.55, mid);
+    grd.addColorStop(1, base);
+    g.fillStyle = grd;
+    g.beginPath();
+    g.moveTo(cx, PETAL_PX - 4);
+    g.bezierCurveTo(cx - 10, cy + 5, cx - 10.5, cy - 8, cx - 3.6, 4.2);
+    g.quadraticCurveTo(cx - 1.2, 5.2, cx, 7.6);
+    g.quadraticCurveTo(cx + 1.2, 5.2, cx + 3.6, 4.2);
+    g.bezierCurveTo(cx + 10.5, cy - 8, cx + 10, cy + 5, cx, PETAL_PX - 4);
+    g.closePath();
+    g.fill();
+    /* Highlight halus di pangkal kelopak agar terasa ringan & bercahaya */
+    g.fillStyle = "rgba(255,255,255,0.28)";
+    g.beginPath();
+    g.ellipse(cx - 2, cy - 1.5, 1.8, 4.4, -0.22, 0, Math.PI * 2);
     g.fill();
     return s;
   };
 
-  /* Sedikit bunga besar saja dengan siklus rendah agar mulus 60-120fps tanpa membebani GPU. */
-  const small = W < 600;
-  const N = Math.max(2, Math.round(small ? 2 : lowEnd ? 3 : 4));
+  /* Sprite 3: serpihan kelopak jauh (bokeh mini tanpa filter blur runtime). */
+  const DUST_PX = 16;
+  const makeDustSprite = () => {
+    const s = document.createElement("canvas");
+    s.width = s.height = DUST_PX;
+    const g = s.getContext("2d");
+    const c = DUST_PX / 2;
+    const grd = g.createRadialGradient(c, c, 0.5, c, c, c);
+    grd.addColorStop(0, "rgba(255,232,240,0.95)");
+    grd.addColorStop(0.45, "rgba(247,178,200,0.55)");
+    grd.addColorStop(1, "rgba(247,178,200,0)");
+    g.fillStyle = grd;
+    g.beginPath();
+    g.arc(c, c, c, 0, Math.PI * 2);
+    g.fill();
+    return s;
+  };
 
-  const reset = (p, initial) => {
-    const z = Math.random();                        /* 0 = jauh, 1 = dekat */
+  let blossomSprite = makeBlossomSprite(null);
+  const petalSprites = [
+    makePetalSprite("#fff0f5", "#f9c6d6", "#ea86a8"),
+    makePetalSprite("#fde4ee", "#f4a7c2", "#de6f95"),
+    makePetalSprite("#fff6f9", "#fbd5e2", "#ef9ab7")
+  ];
+  const dustSprite = makeDustSprite();
+
+  const small = W < 600;
+  /* Jumlah partikel lumayan deras namun tetap hemat CPU berkat sprite offscreen. */
+  const N = lowEnd ? (small ? 28 : 40) : (small ? 48 : 78);
+
+  /* kind: 0 = kuntum bunga kecil, 1 = kelopak tunggal, 2 = serpihan bokeh jauh */
+  const pickKind = i => {
+    const mod = i % 10;
+    if (mod === 0 || mod === 3 || mod === 6) return 0; /* ~30% kuntum sakura kecil */
+    if (mod === 8 || mod === 9) return 2;              /* ~20% serpihan bokeh lembut (set 15-20%) */
+    return 1;                                          /* ~50% kelopak sakura jatuh */
+  };
+
+  const reset = (p, initial, idx) => {
+    const kind = p.kind !== undefined ? p.kind : pickKind(idx);
+    const z = kind === 2 ? rand(0.08, 0.42) : rand(0.2, 1); /* 0 = jauh, 1 = dekat */
+    p.kind = kind;
     p.z = z;
-    p.size = 24 + z * 22 + rand(0, 6);              /* lebar kanvas sprite */
-    p.x = rand(-50, W + 50);
-    p.y = initial ? rand(-H * 0.2, H * 0.9) : -p.size - rand(0, 90);
-    p.vy = 13 + z * 12 + rand(0, 5);                /* siklus rendah: jatuh pelan & lembut */
-    p.sway = 12 + z * 16;
-    p.swayFreq = rand(0.18, 0.38);
+    p.spriteIdx = Math.floor(rand(0, petalSprites.length));
+
+    if (kind === 0) {
+      p.size = 11 + z * 12 + rand(0, 2.5);    /* kuntum kecil: ~13–25.5px */
+      p.vy = 38 + z * 42 + rand(0, 12);
+      p.sway = 18 + z * 22;
+      p.swayFreq = rand(0.45, 0.82);
+      p.rotSpd = rand(-0.85, 0.85);
+      p.flipFreq = rand(0.85, 1.55);
+      p.alpha = 0.6 + z * 0.3;
+    } else if (kind === 1) {
+      p.size = 7 + z * 9 + rand(0, 2);        /* kelopak mini: ~8.8–18px */
+      p.vy = 48 + z * 56 + rand(0, 18);
+      p.sway = 20 + z * 30;
+      p.swayFreq = rand(0.68, 1.25);
+      p.rotSpd = rand(-1.7, 1.7);
+      p.flipFreq = rand(1.4, 2.65);
+      p.alpha = 0.5 + z * 0.4;
+    } else {
+      p.size = 4.5 + z * 6.5;                 /* bokeh jauh: ~5–7.5px */
+      p.vy = 26 + z * 28 + rand(0, 8);
+      p.sway = 12 + z * 15;
+      p.swayFreq = rand(0.36, 0.68);
+      p.rotSpd = 0;
+      p.flipFreq = rand(0.5, 0.95);
+      p.alpha = 0.35 + z * 0.36;
+    }
+
+    p.x = rand(-40, W + 30);
+    p.y = initial ? rand(-H * 0.15, H * 0.98) : -p.size - rand(4, H * 0.18);
+    p.driftBias = rand(-6, 12);
     p.phase = rand(0, Math.PI * 2);
     p.rot = rand(0, Math.PI * 2);
-    p.rotSpd = rand(-0.15, 0.15);
-    p.flipFreq = rand(0.32, 0.72);
     p.flipPhase = rand(0, Math.PI * 2);
-    p.alpha = 0.62 + z * 0.28;
-    p.age = 0;
-    p.active = initial;
-    p.wait = initial ? 0 : rand(2.4, 5.4);
+    p.wobbleAmp = rand(0.08, 0.24);
+    p.age = initial ? rand(0.6, 2.2) : 0;
+    p.active = true;
+    p.wait = initial ? 0 : rand(0.05, 0.65);
   };
 
   const ps = Array.from({ length: N }, (_, i) => {
     const p = {};
-    reset(p, false);
-    p.wait = 0.55 + i * rand(1.4, 2.5);
+    reset(p, true, i);
     return p;
   });
 
-  let sprite = makeSprite(null);
+  /* Kelompokkan indeks per jenis sprite agar GPU texture cache tetap hangat */
+  const dustIndices = [];
+  const petalIndices = [];
+  const blossomIndices = [];
+  for (let i = 0; i < ps.length; i++) {
+    const k = ps[i].kind;
+    if (k === 2) dustIndices.push(i);
+    else if (k === 1) petalIndices.push(i);
+    else blossomIndices.push(i);
+  }
+  const drawOrder = dustIndices.concat(petalIndices, blossomIndices);
+
   let t = 0;
   let last = 0;
   let raf = 0;
   let isOffscreen = false;
-  const minFrameMs = lowEnd || small ? 36 : 28;
+  /* Adaptive EMA frame guard: sinkron native vsync 60–240fps tanpa skip frame.
+     Bila perangkat sempat kewalahan (>22ms/frame), jumlah partikel yang digambar
+     diturunkan halus agar tetap stabil, lalu pulih otomatis saat frame lega. */
+  let emaMs = 16.6;
+  let activeCount = N;
+  const minCount = Math.max(18, Math.round(N * 0.65));
+  let adaptCooldown = 0;
 
   const isAmbientBlocked = () => (
     document.hidden ||
@@ -2827,58 +2944,110 @@ function initPetals() {
     raf = 0;
     if (isAmbientBlocked()) return;
 
-    const gap = now - last;
-    if (last && gap < minFrameMs) {
-      raf = requestAnimationFrame(frame);
-      return;
-    }
-    const dt = last ? Math.min(0.05, gap / 1000) : 0.016;
+    const rawGap = last ? now - last : 16.6667;
     last = now;
+    /* Clamped delta-time agar kecepatan konstan di 60Hz, 90Hz, 120Hz, 144Hz, hingga 240Hz */
+    const dt = rawGap > 0 ? (rawGap < 50 ? rawGap * 0.001 : 0.05) : 0.0166667;
     t += dt;
 
-    /* Hembusan angin sangat halus; ayunan bunga yang utama. */
-    const gust = Math.max(0, Math.sin(t * 0.23) * Math.sin(t * 0.11 + 0.8));
-    const drift = 4 + gust * 8;
-
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    ctx.globalCompositeOperation = "source-over";
-
-    for (let i = 0; i < ps.length; i++) {
-      const p = ps[i];
-
-      if (!p.active) {
-        p.wait -= dt;
-        if (p.wait > 0) continue;
-        reset(p, true);
+    /* Pantau frame time rata-rata (hanya saat tab aktif & bukan lonjakan awal) */
+    if (rawGap > 0 && rawGap < 120) {
+      emaMs += (rawGap - emaMs) * 0.08;
+      adaptCooldown += dt;
+      if (adaptCooldown >= 0.45) {
+        adaptCooldown = 0;
+        if (emaMs > 22 && activeCount > minCount) {
+          activeCount = Math.max(minCount, activeCount - 4);
+        } else if (emaMs < 14 && activeCount < N) {
+          activeCount = Math.min(N, activeCount + 2);
+        }
       }
+    }
 
+    /* Angin lembut dengan hembusan berkala berbasis waktu nyata (bukan jumlah frame). */
+    const gustWave = Math.sin(t * 0.28) * 0.6 + Math.sin(t * 0.13 + 1.1) * 0.4;
+    const wind = 14 + (gustWave > -0.35 ? gustWave : -0.35) * 28;
+    const wPad = W + 50;
+    const hPad = H + 30;
+    const dpr = DPR;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+
+    let prevAlpha = -1;
+    for (let o = 0; o < drawOrder.length; o++) {
+      const idx = drawOrder[o];
+      if (idx >= activeCount) continue;
+      const p = ps[idx];
+
+      const depthFactor = 0.45 + p.z * 0.65;
       p.age += dt;
       p.y += p.vy * dt;
-      p.x += drift * (0.4 + p.z * 0.6) * dt;
+      p.x += (wind * depthFactor + p.driftBias) * dt;
       p.rot += p.rotSpd * dt;
 
-      if (p.y > H + p.size + 60 || p.x > W + 120) {
-        p.active = false;
-        p.wait = rand(2.4, 5.4);
+      if (p.y > hPad + p.size) {
+        reset(p, false, idx);
+        continue;
+      }
+      if (p.x > wPad) p.x = -36;
+      else if (p.x < -50) p.x = W + 36;
+
+      const swayPhase = t * p.swayFreq + p.phase;
+      const drawX = p.x + Math.sin(swayPhase) * p.sway;
+      const fadeIn = p.age < 1.1 ? p.age * 0.909 : 1;
+      const outSpan = H + p.size - p.y;
+      const fadeOut = outSpan < 110 ? (outSpan > 0 ? outSpan * 0.00909 : 0) : 1;
+      let a = p.alpha * fadeIn * fadeOut;
+      if (a <= 0.01) continue;
+
+      const half = p.size * 0.5;
+      if (p.kind === 2) {
+        a *= 0.82 + 0.18 * Math.sin(t * p.flipFreq + p.flipPhase);
+        if (Math.abs(a - prevAlpha) > 0.015) {
+          ctx.globalAlpha = a;
+          prevAlpha = a;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, dpr * drawX, dpr * p.y);
+        ctx.drawImage(dustSprite, -half, -half, p.size, p.size);
         continue;
       }
 
-      const flip = Math.sin(t * p.flipFreq + p.flipPhase);
-      const sway = Math.sin(t * p.swayFreq + p.phase) * p.sway;
-      const fadeIn = Math.min(1, p.age / 1.8);
-      const fadeOut = Math.min(1, Math.max(0, (H + p.size - p.y) / 140));
-      const a = p.alpha * fadeIn * fadeOut;
-      if (a <= 0.01) continue;
+      if (Math.abs(a - prevAlpha) > 0.015) {
+        ctx.globalAlpha = a;
+        prevAlpha = a;
+      }
 
-      const c = Math.cos(p.rot);
-      const s = Math.sin(p.rot);
-      const sy = 0.62 + 0.38 * Math.abs(flip);       /* bunga sedikit berputar balik */
-      ctx.globalAlpha = a;
-      ctx.setTransform(DPR * c, DPR * s, -DPR * s * sy, DPR * c * sy,
-        DPR * (p.x + sway), DPR * p.y);
-      ctx.drawImage(sprite, -p.size / 2, -p.size / 2, p.size, p.size);
+      const flip = Math.sin(t * p.flipFreq + p.flipPhase);
+      const angle = p.rot + Math.cos(swayPhase) * p.wobbleAmp;
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const absFlip = flip < 0 ? -flip : flip;
+      let sx, sy, sprite;
+      if (p.kind === 1) {
+        sx = 0.48 + 0.52 * absFlip;
+        const f2 = Math.cos(t * p.flipFreq * 0.7 + p.phase);
+        sy = 0.62 + 0.38 * (f2 < 0 ? -f2 : f2);
+        sprite = petalSprites[p.spriteIdx];
+      } else {
+        sx = 0.76 + 0.24 * absFlip;
+        sy = sx;
+        sprite = blossomSprite;
+      }
+
+      const dcx = dpr * c;
+      const dsx = dpr * s;
+      ctx.setTransform(
+        dcx * sx,
+        dsx * sx,
+        -dsx * sy,
+        dcx * sy,
+        dpr * drawX,
+        dpr * p.y
+      );
+      ctx.drawImage(sprite, -half, -half, p.size, p.size);
     }
+
     ctx.globalAlpha = 1;
     raf = requestAnimationFrame(frame);
   };
@@ -2897,18 +3066,15 @@ function initPetals() {
     }, { threshold: 0 }).observe(cv);
   }
 
-  const begin = img => {
-    sprite = makeSprite(img);
-    ps.forEach((p, i) => {
-      p.wait = 0.35 + i * rand(1.1, 2.2);
-    });
-    syncPlayback();
-  };
+  /* Jalankan segera dengan sprite cadangan agar hujan sakura tampil mulus sejak awal,
+     lalu ganti kuntum bunga secara halus begitu gambar asli selesai dimuat. */
+  syncPlayback();
 
   const img = new Image();
   img.decoding = "async";
-  img.onload = () => whenIdle(() => begin(img));
-  img.onerror = () => begin(null);
+  img.onload = () => whenIdle(() => {
+    blossomSprite = makeBlossomSprite(img);
+  });
   img.src = ART;
 }
 initPetals();
@@ -3220,7 +3386,7 @@ function createSakuraWave(band) {
   if (!ctx || !window.fetch) return null;
 
   let img = null, base = null, dpr = 1;
-  let ready = false, active = false, raf = 0, resizeTimer = 0, lastDrawMs = 0;
+  let ready = false, active = false, raf = 0, resizeTimer = 0;
 
   const loadImage = () => fetch(SRC)
     .then(r => { if (!r.ok) throw new Error("svg"); return r.text(); })
@@ -3229,8 +3395,8 @@ function createSakuraWave(band) {
       const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
       return new Promise((res, rej) => {
         const im = new Image();
-        im.onload = () => res(im);
-        im.onerror = rej;
+        im.onload = () => { URL.revokeObjectURL(url); res(im); };
+        im.onerror = err => { URL.revokeObjectURL(url); rej(err); };
         im.src = url;
       });
     });
@@ -3295,10 +3461,8 @@ function createSakuraWave(band) {
   function frame(now) {
     raf = 0;
     if (!active || document.hidden) return;
-    if (!lastDrawMs || now - lastDrawMs >= 32) {
-      lastDrawMs = now;
-      draw(now / 1000, false);
-    }
+    /* Sinkron native vsync 60–240fps: gerak berbasis waktu nyata (now / 1000) */
+    draw(now * 0.001, false);
     raf = requestAnimationFrame(frame);
   }
 
