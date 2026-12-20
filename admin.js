@@ -20,7 +20,10 @@ const state = {
   stats: {},
   demo: false,
   filter: "all",
+  sort: "default",
   q: "",
+  wishFilter: "all",
+  wishQ: "",
   activeTab: "overview",
   selectedGuestRows: new Set(),
   lastSelectedGuestRow: null
@@ -80,13 +83,49 @@ function fmtTime(value) {
   return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(d);
 }
 function fmtNum(n) { return (+n || 0).toLocaleString("id-ID"); }
-function waHref(g) {
+function waMessage(g) {
   const link = g.link || "";
-  const msg = `Assalamu'alaikum ${g.nama}, kami mengundang Anda untuk hadir di pernikahan Denayu & Ramiz. Berikut tautan undangannya: ${link}`;
+  return `Assalamu'alaikum ${g.nama}, kami mengundang Anda untuk hadir di pernikahan Denayu & Ramiz. Berikut tautan undangannya: ${link}`;
+}
+function waHref(g) {
+  const msg = waMessage(g);
   let n = String(g.wa || "").replace(/\D/g, "");
   if (n.startsWith("0")) n = "62" + n.slice(1);
   if (n.startsWith("8")) n = "62" + n;
   return n ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+}
+function csvCell(value) {
+  let s = String(value == null ? "" : value).replace(/\r?\n/g, " ");
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+function exportGuestsCsv() {
+  const list = getFilteredGuests();
+  if (!list.length) return toast("Tidak ada data tamu untuk diekspor.");
+  const headers = ["Nama", "Tipe", "Kode", "Kapasitas", "Status Konfirmasi", "Jumlah Hadir", "WhatsApp", "Catatan", "Link Undangan"];
+  const rows = list.map(g => [
+    g.nama,
+    g.tipe || "Prioritas",
+    g.kode || "",
+    +g.max || 1,
+    g.konfirmasi || "Belum",
+    +g.jumlahKonfirmasi || 0,
+    g.wa || "",
+    g.catatan || "",
+    g.link || ""
+  ].map(csvCell).join(","));
+  const csv = "\uFEFF" + [headers.map(csvCell).join(","), ...rows].join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `daftar-tamu-denayu-ramiz-${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`${fmtNum(list.length)} data tamu diekspor ke CSV.`);
 }
 function deriveStats() {
   const g = state.guests;
@@ -356,8 +395,8 @@ function renderRecent() {
   </div>`).join("") : `<div class="empty"><span>${ic("message")}</span><p>Belum ada ucapan atau konfirmasi RSVP yang masuk.</p></div>`;
 }
 function getFilteredGuests() {
-  const q = state.q.toLowerCase();
-  return state.guests.filter(g => {
+  const q = state.q.trim().toLowerCase();
+  const filtered = state.guests.filter(g => {
     const f = state.filter;
     if (f === "priority" && String(g.tipe).toLowerCase() === "umum") return false;
     if (f === "general" && String(g.tipe).toLowerCase() !== "umum") return false;
@@ -365,8 +404,34 @@ function getFilteredGuests() {
     if (f === "declined" && g.konfirmasi !== "Tidak dapat hadir") return false;
     if (f === "unconfirmed" && (g.konfirmasi === "Hadir" || g.konfirmasi === "Tidak dapat hadir")) return false;
     if (!q) return true;
-    return [g.nama, g.kode, g.wa].some(v => String(v || "").toLowerCase().includes(q));
+    return [g.nama, g.kode, g.wa, g.catatan].some(v => String(v || "").toLowerCase().includes(q));
   });
+  const mode = state.sort || "default";
+  if (mode === "default") return filtered;
+  const rankConfirmed = g => g.konfirmasi === "Hadir" ? 0 : g.konfirmasi === "Belum" || !g.konfirmasi ? 1 : 2;
+  const rankPending = g => g.konfirmasi === "Hadir" ? 1 : g.konfirmasi === "Tidak dapat hadir" ? 2 : 0;
+  return [...filtered].sort((a, b) => {
+    if (mode === "name-asc") return String(a.nama || "").localeCompare(String(b.nama || ""), "id");
+    if (mode === "name-desc") return String(b.nama || "").localeCompare(String(a.nama || ""), "id");
+    if (mode === "status-confirmed") return rankConfirmed(a) - rankConfirmed(b) || String(a.nama || "").localeCompare(String(b.nama || ""), "id");
+    if (mode === "status-pending") return rankPending(a) - rankPending(b) || String(a.nama || "").localeCompare(String(b.nama || ""), "id");
+    if (mode === "max-desc") return (+b.max || 1) - (+a.max || 1) || String(a.nama || "").localeCompare(String(b.nama || ""), "id");
+    return 0;
+  });
+}
+function getFilteredWishes() {
+  const q = state.wishQ.trim().toLowerCase();
+  const f = state.wishFilter || "all";
+  return state.wishes
+    .map((w, i) => (window.AdminMVC ? window.AdminMVC.normalizeWish(w, i) : w))
+    .filter(w => {
+      if (f === "visible" && w.status === "Disembunyikan") return false;
+      if (f === "hidden" && w.status !== "Disembunyikan") return false;
+      if (f === "confirmed" && w.hadir !== "Hadir") return false;
+      if (f === "declined" && w.hadir !== "Tidak dapat hadir") return false;
+      if (!q) return true;
+      return [w.nama, w.ucapan].some(v => String(v || "").toLowerCase().includes(q));
+    });
 }
 function pruneGuestSelection() {
   const valid = new Set(state.guests.map(g => String(g.row)));
@@ -460,12 +525,20 @@ function renderGuests() {
   }).join("");
 }
 function renderWishes() {
+  const list = getFilteredWishes();
+  const countEl = $("#wishCount");
+  if (countEl) {
+    countEl.textContent = `${fmtNum(list.length)} dari ${fmtNum(state.wishes.length)} ucapan ditampilkan`;
+  }
   if (!state.wishes.length) {
     $("#wishList").innerHTML = `<div class="empty wide"><span>${ic("message")}</span><p>Belum ada ucapan yang masuk.</p></div>`;
     return;
   }
-  $("#wishList").innerHTML = state.wishes.map((w, i) => {
-    const normalized = window.AdminMVC ? window.AdminMVC.normalizeWish(w, i) : w;
+  if (!list.length) {
+    $("#wishList").innerHTML = `<div class="empty wide"><span>${ic("search")}</span><p>Tidak ada ucapan yang cocok dengan pencarian atau filter ini.</p></div>`;
+    return;
+  }
+  $("#wishList").innerHTML = list.map(normalized => {
     if (window.AdminMVC && typeof window.AdminMVC.renderAdminWishCardHTML === "function") {
       return window.AdminMVC.renderAdminWishCardHTML(normalized, { admin: isAdmin(), fmtTime });
     }
@@ -600,6 +673,16 @@ $("#guestList").addEventListener("click", async e => {
     return;
   }
 
+  const copyMsg = e.target.closest("[data-copy-msg]");
+  if (copyMsg) {
+    const g = findGuestByRow(copyMsg.dataset.copyMsg);
+    if (!g) return;
+    if (!g.link) return toast("Link belum dibuat. Jalankan menu Undangan → Buat / perbarui link tamu.");
+    const ok = await copyText(waMessage(g));
+    toast(ok ? "Pesan undangan WhatsApp tersalin" : "Gagal menyalin pesan");
+    return;
+  }
+
   const del = e.target.closest("[data-guest-delete]");
   if (del) {
     if (!isAdmin()) return toast("Hanya administrator yang dapat menghapus peserta.");
@@ -641,6 +724,17 @@ if ($("#guestClearSelectionBtn")) {
     state.selectedGuestRows.clear();
     state.lastSelectedGuestRow = null;
     renderGuests();
+  });
+}
+
+if ($("#guestBulkCopyBtn")) {
+  $("#guestBulkCopyBtn").addEventListener("click", async () => {
+    pruneGuestSelection();
+    const targets = state.guests.filter(g => state.selectedGuestRows.has(String(g.row)) && g.link);
+    if (!targets.length) return toast("Belum ada link tamu terpilih untuk disalin.");
+    const text = targets.map(g => `${g.nama}: ${g.link}`).join("\n");
+    const ok = await copyText(text);
+    toast(ok ? `${fmtNum(targets.length)} link undangan tersalin.` : "Gagal menyalin link.");
   });
 }
 
@@ -747,6 +841,9 @@ $("#wishList").addEventListener("click", e => {
 });
 
 $("#guestSearch").addEventListener("input", e => { state.q = e.target.value; renderGuests(); });
+if ($("#guestSort")) {
+  $("#guestSort").addEventListener("change", e => { state.sort = e.target.value; renderGuests(); });
+}
 $("#guestFilters").addEventListener("click", e => {
   const chip = e.target.closest("[data-filter]");
   if (!chip) return;
@@ -754,6 +851,18 @@ $("#guestFilters").addEventListener("click", e => {
   $$("#guestFilters .chip").forEach(c => c.classList.toggle("on", c === chip));
   renderGuests();
 });
+if ($("#wishSearch")) {
+  $("#wishSearch").addEventListener("input", e => { state.wishQ = e.target.value; renderWishes(); });
+}
+if ($("#wishFilters")) {
+  $("#wishFilters").addEventListener("click", e => {
+    const chip = e.target.closest("[data-wish-filter]");
+    if (!chip) return;
+    state.wishFilter = chip.dataset.wishFilter;
+    $$("#wishFilters .chip").forEach(c => c.classList.toggle("on", c === chip));
+    renderWishes();
+  });
+}
 
 /* ---------- tabs ---------- */
 function openTab(name) {
@@ -982,6 +1091,7 @@ document.addEventListener("click", e => {
 
 /* ---------- tombol global ---------- */
 $("#addGuestBtn").onclick = openAddGuest;
+if ($("#exportCsvBtn")) $("#exportCsvBtn").onclick = exportGuestsCsv;
 $("#refreshBtn").onclick = async () => {
   if (state.demo) { state.stats = deriveStats(); renderAll(); toast("Data demo dimuat ulang."); return; }
   await loadAll();

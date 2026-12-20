@@ -18,7 +18,7 @@ import {
   renderAdminGuestCardHTML,
   renderAdminWishCardHTML,
   renderEditWishModalHTML
-} from "../views/adminPanelView.js?v=2";
+} from "../views/adminPanelView.js?v=3";
 
 const inFlightDeletes = new Set();
 const inFlightWishEdits = new Set();

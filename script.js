@@ -2739,9 +2739,8 @@ function initFloral() {
 
 
 /* ====== 12c. HUJAN BUNGA SAKURA ======
-   Hujan bunga & kelopak sakura kecil yang estetik namun sangat ringan di CPU.
-   Semua bentuk (kuntum bunga dari assets/img/bunga-satu.webp, kelopak bertakik
-   3 nuansa pink, dan serpihan jauh) diraster sekali ke kanvas sprite kecil,
+   Hujan bunga sakura kecil (5 kelopak dari assets/img/bunga-satu.webp) saja,
+   tanpa bentuk love/kelopak tunggal. Satu sprite diraster sekali ke kanvas kecil
    lalu digambar ulang dengan setTransform tanpa save/restore atau shadowBlur. */
 function initPetals() {
   const cv = $("#petals");
@@ -2843,103 +2842,19 @@ function initPetals() {
     return s;
   };
 
-  /* Sprite 2: kelopak sakura tunggal bertakik (3 nuansa pink lembut, diraster sekali). */
-  const PETAL_PX = 28;
-  const makePetalSprite = (tip, mid, base) => {
-    const s = document.createElement("canvas");
-    s.width = s.height = PETAL_PX;
-    const g = s.getContext("2d");
-    const cx = PETAL_PX / 2;
-    const cy = PETAL_PX / 2;
-    const grd = g.createLinearGradient(cx, 3, cx, PETAL_PX - 3);
-    grd.addColorStop(0, tip);
-    grd.addColorStop(0.55, mid);
-    grd.addColorStop(1, base);
-    g.fillStyle = grd;
-    g.beginPath();
-    g.moveTo(cx, PETAL_PX - 4);
-    g.bezierCurveTo(cx - 10, cy + 5, cx - 10.5, cy - 8, cx - 3.6, 4.2);
-    g.quadraticCurveTo(cx - 1.2, 5.2, cx, 7.6);
-    g.quadraticCurveTo(cx + 1.2, 5.2, cx + 3.6, 4.2);
-    g.bezierCurveTo(cx + 10.5, cy - 8, cx + 10, cy + 5, cx, PETAL_PX - 4);
-    g.closePath();
-    g.fill();
-    /* Highlight halus di pangkal kelopak agar terasa ringan & bercahaya */
-    g.fillStyle = "rgba(255,255,255,0.28)";
-    g.beginPath();
-    g.ellipse(cx - 2, cy - 1.5, 1.8, 4.4, -0.22, 0, Math.PI * 2);
-    g.fill();
-    return s;
-  };
-
-  /* Sprite 3: serpihan kelopak jauh (bokeh mini tanpa filter blur runtime). */
-  const DUST_PX = 16;
-  const makeDustSprite = () => {
-    const s = document.createElement("canvas");
-    s.width = s.height = DUST_PX;
-    const g = s.getContext("2d");
-    const c = DUST_PX / 2;
-    const grd = g.createRadialGradient(c, c, 0.5, c, c, c);
-    grd.addColorStop(0, "rgba(255,232,240,0.95)");
-    grd.addColorStop(0.45, "rgba(247,178,200,0.55)");
-    grd.addColorStop(1, "rgba(247,178,200,0)");
-    g.fillStyle = grd;
-    g.beginPath();
-    g.arc(c, c, c, 0, Math.PI * 2);
-    g.fill();
-    return s;
-  };
-
   let blossomSprite = makeBlossomSprite(null);
-  const petalSprites = [
-    makePetalSprite("#fff0f5", "#f9c6d6", "#ea86a8"),
-    makePetalSprite("#fde4ee", "#f4a7c2", "#de6f95"),
-    makePetalSprite("#fff6f9", "#fbd5e2", "#ef9ab7")
-  ];
-  const dustSprite = makeDustSprite();
 
-  /* Pool penuh dialokasikan sekali; jumlah aktif menyesuaikan otomatis di semua ukuran layar. */
-
-  /* kind: 0 = kuntum bunga kecil, 1 = kelopak tunggal, 2 = serpihan bokeh jauh */
-  const pickKind = i => {
-    const mod = i % 10;
-    if (mod === 0 || mod === 3 || mod === 6) return 0; /* ~30% kuntum sakura kecil */
-    if (mod === 8 || mod === 9) return 2;              /* ~20% serpihan bokeh lembut (set 15-20%) */
-    return 1;                                          /* ~50% kelopak sakura jatuh */
-  };
-
-  const reset = (p, initial, idx) => {
-    const kind = p.kind !== undefined ? p.kind : pickKind(idx);
-    const z = kind === 2 ? rand(0.08, 0.42) : rand(0.2, 1); /* 0 = jauh, 1 = dekat */
-    p.kind = kind;
+  /* Semua partikel adalah kuntum bunga sakura 5 kelopak dengan variasi kedalaman (z). */
+  const reset = (p, initial) => {
+    const z = rand(0.15, 1); /* 0 = jauh/kecil, 1 = dekat/lebih jelas */
     p.z = z;
-    p.spriteIdx = Math.floor(rand(0, petalSprites.length));
-
-    if (kind === 0) {
-      p.size = 11 + z * 12 + rand(0, 2.5);    /* kuntum kecil: ~13–25.5px */
-      p.vy = 38 + z * 42 + rand(0, 12);
-      p.sway = 18 + z * 22;
-      p.swayFreq = rand(0.45, 0.82);
-      p.rotSpd = rand(-0.85, 0.85);
-      p.flipFreq = rand(0.85, 1.55);
-      p.alpha = 0.6 + z * 0.3;
-    } else if (kind === 1) {
-      p.size = 7 + z * 9 + rand(0, 2);        /* kelopak mini: ~8.8–18px */
-      p.vy = 48 + z * 56 + rand(0, 18);
-      p.sway = 20 + z * 30;
-      p.swayFreq = rand(0.68, 1.25);
-      p.rotSpd = rand(-1.7, 1.7);
-      p.flipFreq = rand(1.4, 2.65);
-      p.alpha = 0.5 + z * 0.4;
-    } else {
-      p.size = 4.5 + z * 6.5;                 /* bokeh jauh: ~5–7.5px */
-      p.vy = 26 + z * 28 + rand(0, 8);
-      p.sway = 12 + z * 15;
-      p.swayFreq = rand(0.36, 0.68);
-      p.rotSpd = 0;
-      p.flipFreq = rand(0.5, 0.95);
-      p.alpha = 0.35 + z * 0.36;
-    }
+    p.size = 8.5 + z * 13.5 + rand(0, 2);       /* bunga sakura kecil: ~10.5–24px */
+    p.vy = 32 + z * 46 + rand(0, 14);
+    p.sway = 14 + z * 24;
+    p.swayFreq = rand(0.42, 0.86);
+    p.rotSpd = rand(-0.95, 0.95);
+    p.flipFreq = rand(0.8, 1.5);
+    p.alpha = 0.36 + z * 0.54;
 
     p.x = rand(-40, W + 30);
     p.y = initial ? rand(-H * 0.15, H * 0.98) : -p.size - rand(4, H * 0.18);
@@ -2953,23 +2868,11 @@ function initPetals() {
     p.wait = initial ? 0 : rand(0.05, 0.65);
   };
 
-  ps = Array.from({ length: MAX_N }, (_, i) => {
+  ps = Array.from({ length: MAX_N }, () => {
     const p = {};
-    reset(p, true, i);
+    reset(p, true);
     return p;
   });
-
-  /* Kelompokkan indeks per jenis sprite agar GPU texture cache tetap hangat */
-  const dustIndices = [];
-  const petalIndices = [];
-  const blossomIndices = [];
-  for (let i = 0; i < ps.length; i++) {
-    const k = ps[i].kind;
-    if (k === 2) dustIndices.push(i);
-    else if (k === 1) petalIndices.push(i);
-    else blossomIndices.push(i);
-  }
-  const drawOrder = dustIndices.concat(petalIndices, blossomIndices);
 
   let t = 0;
   let last = 0;
@@ -2984,7 +2887,7 @@ function initPetals() {
   let rainStarted = false;
   const resetFromTop = () => {
     for (let i = 0; i < ps.length; i++) {
-      reset(ps[i], false, i);
+      reset(ps[i], false);
       ps[i].y = -ps[i].size - rand(0, H * 1.15);
       ps[i].age = 0;
     }
@@ -3076,10 +2979,9 @@ function initPetals() {
     ctx.clearRect(0, 0, cv.width, cv.height);
 
     let prevAlpha = -1;
-    for (let o = 0; o < drawOrder.length; o++) {
-      const idx = drawOrder[o];
-      if (idx >= activeCount) continue;
-      const p = ps[idx];
+    const drawCount = activeCount < ps.length ? activeCount : ps.length;
+    for (let i = 0; i < drawCount; i++) {
+      const p = ps[i];
 
       const depthFactor = 0.45 + p.z * 0.65;
       p.age += dt;
@@ -3088,7 +2990,7 @@ function initPetals() {
       p.rot += p.rotSpd * dt;
 
       if (p.y > hPad + p.size) {
-        reset(p, false, idx);
+        reset(p, false);
         continue;
       }
       if (p.x > wPad) p.x = -36;
@@ -3099,54 +3001,33 @@ function initPetals() {
       const fadeIn = p.age < 1.1 ? p.age * 0.909 : 1;
       const outSpan = H + p.size - p.y;
       const fadeOut = outSpan < 110 ? (outSpan > 0 ? outSpan * 0.00909 : 0) : 1;
-      let a = p.alpha * fadeIn * fadeOut;
+      const a = p.alpha * fadeIn * fadeOut;
       if (a <= 0.01) continue;
-
-      const half = p.size * 0.5;
-      if (p.kind === 2) {
-        a *= 0.82 + 0.18 * Math.sin(t * p.flipFreq + p.flipPhase);
-        if (Math.abs(a - prevAlpha) > 0.015) {
-          ctx.globalAlpha = a;
-          prevAlpha = a;
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, dpr * drawX, dpr * p.y);
-        ctx.drawImage(dustSprite, -half, -half, p.size, p.size);
-        continue;
-      }
 
       if (Math.abs(a - prevAlpha) > 0.015) {
         ctx.globalAlpha = a;
         prevAlpha = a;
       }
 
+      const half = p.size * 0.5;
       const flip = Math.sin(t * p.flipFreq + p.flipPhase);
       const angle = p.rot + Math.cos(swayPhase) * p.wobbleAmp;
       const c = Math.cos(angle);
       const s = Math.sin(angle);
       const absFlip = flip < 0 ? -flip : flip;
-      let sx, sy, sprite;
-      if (p.kind === 1) {
-        sx = 0.48 + 0.52 * absFlip;
-        const f2 = Math.cos(t * p.flipFreq * 0.7 + p.phase);
-        sy = 0.62 + 0.38 * (f2 < 0 ? -f2 : f2);
-        sprite = petalSprites[p.spriteIdx];
-      } else {
-        sx = 0.76 + 0.24 * absFlip;
-        sy = sx;
-        sprite = blossomSprite;
-      }
+      const scale = 0.76 + 0.24 * absFlip;
+      const dcx = dpr * c * scale;
+      const dsx = dpr * s * scale;
 
-      const dcx = dpr * c;
-      const dsx = dpr * s;
       ctx.setTransform(
-        dcx * sx,
-        dsx * sx,
-        -dsx * sy,
-        dcx * sy,
+        dcx,
+        dsx,
+        -dsx,
+        dcx,
         dpr * drawX,
         dpr * p.y
       );
-      ctx.drawImage(sprite, -half, -half, p.size, p.size);
+      ctx.drawImage(blossomSprite, -half, -half, p.size, p.size);
     }
 
     ctx.globalAlpha = 1;

@@ -19,8 +19,10 @@ const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`
 export function renderAdminGuestCardHTML(g, { admin, selected = false, waHref, fmtNum }) {
   const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
   const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
-  const countValue = g.jumlahKonfirmasi ? fmtNum(g.jumlahKonfirmasi) + " orang" : "—";
+  const maxPax = +g.max || 1;
+  const countValue = g.jumlahKonfirmasi ? `${fmtNum(g.jumlahKonfirmasi)} / ${fmtNum(maxPax)} orang` : `Maks. ${fmtNum(maxPax)} orang`;
   const metaSub = `${esc(g.tipe || "Prioritas")}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}`;
+  const noteText = String(g.catatan || "").trim();
   const isSelected = Boolean(admin && selected);
 
   return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${esc(g.row)}">
@@ -39,9 +41,11 @@ export function renderAdminGuestCardHTML(g, { admin, selected = false, waHref, f
       <div><small>Tipe</small><span>${esc(g.tipe || "Prioritas")}</span></div>
       <div><small>Konfirmasi tamu</small><span>${countValue}</span></div>
     </div>
+    ${noteText ? `<p class="guest-note"><small>Catatan:</small> ${esc(noteText)}</p>` : ""}
     <div class="guest-actions">
       <button class="btn btn-sm" type="button" data-copy="${esc(g.row)}">${ic("copy")} Salin link</button>
-      <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
+      <button class="btn btn-sm btn-ghost" type="button" data-copy-msg="${esc(g.row)}" title="Salin teks undangan WhatsApp">${ic("message")} Pesan WA</button>
+      <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} Kirim WA</a>
       ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
     </div>
   </article>`;
