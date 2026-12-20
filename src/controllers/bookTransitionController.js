@@ -96,16 +96,23 @@ export function createBookTransitionController(container, { reduceMotion = false
   container.addEventListener("click", onClick);
   syncControls(getSpreads().length);
 
+  const destroy = () => {
+    clearTimeout(outTimer);
+    clearTimeout(inTimer);
+    outTimer = 0;
+    inTimer = 0;
+    container.removeEventListener("click", onClick);
+    window.removeEventListener("pagehide", destroy);
+    getSpreads().forEach(cleanupClasses);
+    isTurning = false;
+  };
+
+  window.addEventListener("pagehide", destroy, { once: true });
+
   return {
     sync() {
       syncControls(getSpreads().length);
     },
-    destroy() {
-      clearTimeout(outTimer);
-      clearTimeout(inTimer);
-      container.removeEventListener("click", onClick);
-      getSpreads().forEach(cleanupClasses);
-      isTurning = false;
-    }
+    destroy
   };
 }

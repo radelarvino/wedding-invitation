@@ -26,7 +26,7 @@ import {
   renderWishCardHTML,
   syncWishDeckView
 } from "../views/rsvpWishesView.js?v=2";
-import { createBookTransitionController } from "./bookTransitionController.js";
+import { createBookTransitionController } from "./bookTransitionController.js?v=2";
 
 let activeBookController = null;
 let activeWishDeckController = null;
@@ -258,6 +258,7 @@ function createWishDeckController({ stage, car, countEl, prevBtn, nextBtn, inter
     car.removeEventListener("pointercancel", onPointerCancel);
     if (pp) pp.removeEventListener("click", onPauseClick);
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pagehide", destroy);
   };
 
   window.addEventListener("pagehide", destroy, { once: true });

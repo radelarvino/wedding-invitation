@@ -303,9 +303,15 @@ html body.is-priority-guest #acara.s-event-location #ev .evp-actions {
   gap: var(--ev-action-gap) !important;
 }
 
-/* Identical button geometry for Simpan Jadwal, Salin alamat, and Maps */
+/* Identical button geometry & inner colors for Simpan Jadwal, Salin alamat, and Maps */
 html body #acara.s-event-location #ev .ev-btn,
-html body.is-priority-guest #acara.s-event-location #ev .ev-btn {
+html body.is-priority-guest #acara.s-event-location #ev .ev-btn,
+html body #acara.s-event-location #ev .ev-actions .btn.ghost,
+html body.is-priority-guest #acara.s-event-location #ev .ev-actions .btn.ghost,
+html body #acara.s-event-location #ev .evp-copy,
+html body.is-priority-guest #acara.s-event-location #ev .evp-copy,
+html body #acara.s-event-location #ev .ev-map-btn,
+html body.is-priority-guest #acara.s-event-location #ev .ev-map-btn {
   box-sizing: border-box !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -317,8 +323,12 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-btn {
   min-height: var(--ev-btn-min-h) !important;
   margin: 0 !important;
   padding: var(--ev-btn-pad-y) var(--ev-btn-pad-x) !important;
+  background: var(--ev-btn-bg) !important;
+  background-image: none !important;
+  color: var(--ev-btn-color) !important;
   border-width: var(--ev-btn-border-w) !important;
   border-style: solid !important;
+  border-color: var(--ev-btn-border) !important;
   border-radius: var(--ev-btn-radius) !important;
   font-family: var(--font-ui) !important;
   font-size: var(--ev-btn-size) !important;
@@ -328,6 +338,7 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-btn {
   text-align: center !important;
   box-shadow: none !important;
   text-shadow: none !important;
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease !important;
 }
 
 html body #acara.s-event-location #ev .ev-btn .ic,
@@ -335,16 +346,39 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-btn .ic {
   width: var(--ev-inline-ic) !important;
   height: var(--ev-inline-ic) !important;
   flex-shrink: 0 !important;
+  color: currentColor !important;
+  stroke: currentColor !important;
 }
 
-html body #acara.s-event-location #ev .ev-map-btn,
-html body.is-priority-guest #acara.s-event-location #ev .ev-map-btn {
-  background: transparent !important;
-  color: var(--pink-pale) !important;
-  border-color: rgba(247, 182, 202, 0.66) !important;
+html body #acara.s-event-location #ev .ev-btn:hover,
+html body #acara.s-event-location #ev .ev-btn:focus-visible,
+html body.is-priority-guest #acara.s-event-location #ev .ev-btn:hover,
+html body.is-priority-guest #acara.s-event-location #ev .ev-btn:focus-visible,
+html body #acara.s-event-location #ev .evp-copy:hover,
+html body #acara.s-event-location #ev .evp-copy:focus-visible,
+html body.is-priority-guest #acara.s-event-location #ev .evp-copy:hover,
+html body.is-priority-guest #acara.s-event-location #ev .evp-copy:focus-visible,
+html body #acara.s-event-location #ev .ev-map-btn:hover,
+html body #acara.s-event-location #ev .ev-map-btn:focus-visible,
+html body.is-priority-guest #acara.s-event-location #ev .ev-map-btn:hover,
+html body.is-priority-guest #acara.s-event-location #ev .ev-map-btn:focus-visible {
+  background: var(--ev-btn-bg-hover) !important;
+  color: var(--ev-btn-color-hover) !important;
+  border-color: var(--ev-btn-border-hover) !important;
 }
 
-/* Invisible parity slot matching 1 button height so Simpan Jadwal aligns with Salin alamat */
+html body #acara.s-event-location #ev .ev-btn:active,
+html body.is-priority-guest #acara.s-event-location #ev .ev-btn:active,
+html body #acara.s-event-location #ev .evp-copy:active,
+html body.is-priority-guest #acara.s-event-location #ev .evp-copy:active,
+html body #acara.s-event-location #ev .ev-map-btn:active,
+html body.is-priority-guest #acara.s-event-location #ev .ev-map-btn:active {
+  background: var(--ev-btn-bg-active) !important;
+  color: var(--ev-btn-color-hover) !important;
+  border-color: var(--ev-btn-border-hover) !important;
+}
+
+/* Invisible parity slot matching 1 button height for legacy/fallback spreads */
 html body #acara.s-event-location #ev .ev-btn-spacer,
 html body.is-priority-guest #acara.s-event-location #ev .ev-btn-spacer {
   display: block !important;
@@ -353,6 +387,18 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-btn-spacer {
   height: var(--ev-btn-min-h) !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+/* Single-event left leaf: center Simpan Jadwal vertically between Salin alamat & Maps */
+html body #acara.s-event-location #ev .ev-book-spread--single-event .ev-leaf--left .ev-actions,
+html body.is-priority-guest #acara.s-event-location #ev .ev-book-spread--single-event .ev-leaf--left .ev-actions {
+  min-height: calc(var(--ev-action-pt) + var(--ev-btn-min-h) * 2 + var(--ev-action-gap)) !important;
+  justify-content: center !important;
+}
+
+html body #acara.s-event-location #ev .ev-book-spread--single-event .ev-leaf--left .ev-actions .ev-btn-spacer,
+html body.is-priority-guest #acara.s-event-location #ev .ev-book-spread--single-event .ev-leaf--left .ev-actions .ev-btn-spacer {
+  display: none !important;
 }
 
 /* Priority mode: 2-column open book on desktop & mobile

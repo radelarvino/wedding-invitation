@@ -1,0 +1,57 @@
+{
+  "schema_version": "4.1.0",
+  "mode": "optimization_qa_standard",
+  "lock_design": true,
+  "target": "wedding-invitation",
+  "standards": {
+    "web_vitals": {
+      "inp_ms": "< 200",
+      "cls": 0,
+      "lcp_s": "<= 2.5"
+    },
+    "frame_pacing": {
+      "target_fps": [60, 120, 240],
+      "frame_budget_ms": {
+        "60fps": 16.67,
+        "120fps": 8.33,
+        "240fps": 4.17
+      },
+      "long_task_threshold_ms": 50
+    }
+  },
+  "viewports": [
+    {
+      "name": "mobile",
+      "size": "393x852",
+      "cpu_throttling": "4x_slowdown",
+      "checks": ["nav_tap", "rsvp_toggle", "book_interaction", "wishes_end_bounds"]
+    },
+    {
+      "name": "tablet",
+      "size": "768x1024",
+      "cpu_throttling": "4x_slowdown",
+      "checks": ["scroll_retrigger_acara", "arrow_pause_color_sync"]
+    },
+    {
+      "name": "desktop",
+      "size": "1280x720",
+      "cpu_throttling": "none",
+      "checks": ["prev_next_book", "footer_flowers_render", "admin_actions"]
+    },
+    {
+      "name": "high_refresh_baseline",
+      "size": "1920x1080",
+      "cpu_throttling": "none",
+      "checks": ["raf_delta_p95", "layer_cleanup", "zero_layout_thrashing"]
+    }
+  ],
+  "audit_rules": {
+    "no_forced_layout": ["getBoundingClientRect", "offsetTop", "offsetHeight", "offsetWidth", "scrollHeight"],
+    "compositor_only": ["transform", "opacity"],
+    "single_scheduler": ["wishes_6000ms_rotation", "observer_cleanup"]
+  },
+  "open_checks": [
+    "preview_vs_main_build_source",
+    "patch_priority_js_scheduler_vs_css_containment"
+  ]
+}

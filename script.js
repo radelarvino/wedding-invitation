@@ -220,6 +220,18 @@ const whenIdle = fn => ("requestIdleCallback" in window
   : setTimeout(fn, 120));
 const afterPaint = fn => requestAnimationFrame(() => setTimeout(fn, 0));
 
+/* Registrasi terpusat observer & cleanup agar tidak ada listener/timer bocor saat pagehide. */
+const trackedObservers = new Set();
+const trackedCleanups = new Set();
+const trackObserver = obs => { if (obs) trackedObservers.add(obs); return obs; };
+const trackCleanup = fn => { if (typeof fn === "function") trackedCleanups.add(fn); return fn; };
+window.addEventListener("pagehide", () => {
+  trackedObservers.forEach(obs => { try { obs.disconnect(); } catch (_) {} });
+  trackedObservers.clear();
+  trackedCleanups.forEach(fn => { try { fn(); } catch (_) {} });
+  trackedCleanups.clear();
+}, { once: true });
+
 /**
  * Menampilkan pesan toast sementara di bagian bawah layar
  * @param {string} text - Teks pesan
@@ -400,9 +412,14 @@ function showGuard(reason) {
 
 
 /* ====== 4. CONTENT RENDERING ====== */
-const coverLetters = (text, offset) => [...text].map((ch, i) =>
-  `<span class="l" aria-hidden="true" style="--k:${i + offset}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`
-).join("");
+const coverLetters = (text, offset, dir = 1) => {
+  const chars = [...text];
+  const len = chars.length;
+  return chars.map((ch, i) => {
+    const dist = dir < 0 ? (len - i) : (i + 1);
+    return `<span class="l" aria-hidden="true" style="--k:${i + offset};--dist:${dist};--dir:${dir}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`;
+  }).join("");
+};
 
 /**
  * Merender informasi pada layar sampul (cover)
@@ -413,9 +430,9 @@ function renderCover() {
   if (opNames) {
     opNames.setAttribute("aria-label", `${a.nick} & ${b.nick}`);
     opNames.innerHTML =
-      `<span class="nm">${coverLetters(a.nick, 0)}</span>` +
-      `<span class="am l" aria-hidden="true" style="--k:${a.nick.length}">&amp;</span>` +
-      `<span class="nm">${coverLetters(b.nick, a.nick.length + 1)}</span>`;
+      `<span class="nm">${coverLetters(a.nick, 0, -1)}</span>` +
+      `<span class="am l" aria-hidden="true" style="--k:${a.nick.length};--dist:0;--dir:0">&amp;</span>` +
+      `<span class="nm">${coverLetters(b.nick, a.nick.length + 1, 1)}</span>`;
     opNames.classList.add("ready");
   }
 
@@ -906,6 +923,8 @@ function initWishDeck(stage, car, count, prev, next) {
   const clearTimers = () => {
     clearTimeout(autoTimer);
     autoTimer = 0;
+    clearTimeout(leavingTimer);
+    leavingTimer = 0;
   };
 
   const applyClasses = (nextIdx, prevIdx, dir) => {
@@ -1040,19 +1059,22 @@ function initWishDeck(stage, car, count, prev, next) {
   }
 
   if ("IntersectionObserver" in window) {
-    new IntersectionObserver(es => {
+    trackObserver(new IntersectionObserver(es => {
       visible = Boolean(es[0] && es[0].isIntersecting);
       if (visible) arm();
       else clearTimers();
-    }, { threshold: 0.12 }).observe(stage);
+    }, { threshold: 0.12 })).observe(stage);
   }
 
-  document.addEventListener("visibilitychange", () => {
+  const onVisibilityChange = () => {
     if (document.hidden) clearTimers();
     else arm();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  trackCleanup(() => {
+    clearTimers();
+    document.removeEventListener("visibilitychange", onVisibilityChange);
   });
-
-  window.addEventListener("pagehide", clearTimers);
 
   car.mark();
 }
@@ -1176,9 +1198,14 @@ function initStage(stage) {
     jumpTimer = setTimeout(recenter, 260);
   }, { passive: true });
 
+  let resizeRaf = 0;
   addEventListener("resize", () => {
-    measurePositions();
-    car.mark && car.mark();
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      measurePositions();
+      car.mark && car.mark();
+    });
   }, { passive: true });
 
   stage.addEventListener("click", e => {
@@ -1201,7 +1228,7 @@ function initStage(stage) {
   if (ms && !reduceMotion) {
     let paused = false;
     let visible = true;
-    new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(stage);
+    trackObserver(new IntersectionObserver(es => { visible = es[0].isIntersecting; })).observe(stage);
 
     if (pp) {
       pp.onclick = () => {
@@ -1227,6 +1254,7 @@ function initStage(stage) {
         arm();
       }
     };
+    trackCleanup(() => { clearTimeout(autoTimer); if (resizeRaf) cancelAnimationFrame(resizeRaf); });
     ["pointerdown", "wheel", "keydown", "touchstart"].forEach(ev => stage.addEventListener(ev, arm, { passive: true }));
     arm();
   }
@@ -1297,18 +1325,18 @@ function initTimeline() {
   layoutTimeline();
   queue();
 
-  new IntersectionObserver(es => {
+  trackObserver(new IntersectionObserver(es => {
     TL.active = es[0].isIntersecting;
     /* Saat bagian masuk layar, ukur ulang posisinya: gambar di atasnya bisa
        saja baru selesai dimuat dan menggeser halaman. */
     if (TL.active) layoutTimeline();
     queue(); /* satu pembaruan terakhir saat keluar layar agar garis berakhir di posisi yang benar */
-  }, { rootMargin: "160px 0px" }).observe(el);
+  }, { rootMargin: "160px 0px" })).observe(el);
 
   addEventListener("scroll", () => { if (TL.active) queue(); }, { passive: true });
 
   if ("ResizeObserver" in window) {
-    new ResizeObserver(() => { layoutTimeline(); queue(); }).observe(el);
+    trackObserver(new ResizeObserver(() => { layoutTimeline(); queue(); })).observe(el);
   } else {
     addEventListener("resize", () => { layoutTimeline(); queue(); }, { passive: true });
   }
@@ -1360,7 +1388,7 @@ function initJourney() {
    Posisi dihitung dari titik baris yang sebenarnya, jadi tetap sejajar di
    ponsel, tablet, dan desktop. */
 const JR_STOPS = [[217, 85, 127], [234, 131, 167], [229, 207, 168]];
-const JL = { el: null, track: null, line: null, items: [], offs: [], lit: [], top: 0, len: 1, docTop: 0, active: false, raf: 0, lastP: -1 };
+const JL = { el: null, track: null, line: null, items: [], offs: [], lit: [], top: 0, len: 1, docTop: 0, docTopMeasured: false, active: false, raf: 0, lastP: -1 };
 
 /**
  * Mencampur warna palet deep pink → pink → champagne cream sesuai progres scroll.
@@ -1410,15 +1438,18 @@ function layoutJourneyLine() {
   t.items = [...t.el.querySelectorAll(".jr-item")];
   if (!t.items.length) return;
 
-  /* Batch seluruh pembacaan geometri sebelum penulisan gaya agar tidak memicu layout thrashing. */
+  /* Batch seluruh pembacaan geometri & gaya sebelum penulisan agar nol layout thrashing. */
   const dpr = window.devicePixelRatio || 1;
   const prevSnap = parseFloat(t.el.style.getPropertyValue("--jr-snap")) || 0;
   const jrRect = t.el.getBoundingClientRect();
-  const pts = t.items.map(it => {
+  const rawRects = t.items.map(it => {
     const num = it.querySelector(".jr-dot, .jr-num");
-    const r = (num || it).getBoundingClientRect();
+    return (num || it).getBoundingClientRect();
+  });
+  const transforms = t.items.map(it => getComputedStyle(it).transform);
+  const pts = rawRects.map((r, i) => {
     let dx = 0, dy = 0;
-    const tr = getComputedStyle(it).transform;
+    const tr = transforms[i];
     if (tr && tr !== "none") {
       try {
         const m = new DOMMatrixReadOnly(tr);
@@ -1439,6 +1470,7 @@ function layoutJourneyLine() {
   t.len = Math.max(1, pts[pts.length - 1].y - t.top);
   t.offs = pts.map(p => p.y - t.top);
   t.docTop = jrRect.top + scrollY;
+  t.docTopMeasured = true;
 
   /* Batch seluruh penulisan gaya setelah pembacaan selesai. */
   t.el.style.setProperty("--jr-snap", `${(x - rawX).toFixed(3)}px`);
@@ -1468,7 +1500,10 @@ function updateJourneyLine() {
   if (!t.el || !t.items.length) return;
 
   /* Gunakan docTop yang telah diukur di layoutJourneyLine agar scroll rAF bebas layout thrashing. */
-  if (!t.docTop) t.docTop = t.el.getBoundingClientRect().top + scrollY;
+  if (!t.docTopMeasured) {
+    t.docTop = t.el.getBoundingClientRect().top + scrollY;
+    t.docTopMeasured = true;
+  }
   const y = innerHeight * 0.62 - (t.docTop - scrollY + t.top);
   const p = Math.min(1, Math.max(0, y / t.len));
 
@@ -1510,11 +1545,11 @@ function initJourneyLine() {
   layoutJourneyLine();
   queue();
 
-  new IntersectionObserver(es => {
+  trackObserver(new IntersectionObserver(es => {
     JL.active = es[0].isIntersecting;
     if (JL.active) layoutJourneyLine();
     queue();
-  }, { rootMargin: "160px 0px" }).observe(JL.el);
+  }, { rootMargin: "160px 0px" })).observe(JL.el);
 
   /* Animasi masuk: rel dan titik tumbuh ke bawah, hanya satu kali saat
      bagian pertama kali terlihat. Kelas tidak dilepas lagi, jadi saat
@@ -1525,12 +1560,12 @@ function initJourneyLine() {
     if (reduceMotion) {
       JL.el.classList.add("jr-in");
     } else {
-      const entrance = new IntersectionObserver(es => {
+      const entrance = trackObserver(new IntersectionObserver(es => {
         if (es.some(en => en.isIntersecting)) {
           JL.el.classList.add("jr-in");
           entrance.disconnect();
         }
-      }, { threshold: 0.22 });
+      }, { threshold: 0.22 }));
       entrance.observe(JL.el);
     }
   }
@@ -1538,7 +1573,7 @@ function initJourneyLine() {
   addEventListener("scroll", () => { if (JL.active) queue(); }, { passive: true });
 
   if ("ResizeObserver" in window) {
-    new ResizeObserver(() => { layoutJourneyLine(); queue(); }).observe(JL.el);
+    trackObserver(new ResizeObserver(() => { layoutJourneyLine(); queue(); })).observe(JL.el);
   } else {
     addEventListener("resize", () => { layoutJourneyLine(); queue(); }, { passive: true });
   }
@@ -2311,19 +2346,26 @@ function initTilt(scope = document) {
     el.dataset.tilt = "1";
     let rect = null;
     let tiltRaf = 0;
+    let lastX = 0;
+    let lastY = 0;
+    const invalidate = () => { rect = null; };
+    addEventListener("scroll", invalidate, { passive: true });
+    addEventListener("resize", invalidate, { passive: true });
 
     el.addEventListener("pointerenter", () => {
       rect = el.getBoundingClientRect();
     }, { passive: true });
 
     el.addEventListener("pointermove", e => {
-      if (!rect) rect = el.getBoundingClientRect();
+      lastX = e.clientX;
+      lastY = e.clientY;
       if (tiltRaf) return;
 
       tiltRaf = requestAnimationFrame(() => {
         tiltRaf = 0;
-        const x = (e.clientX - rect.left) / rect.width - 0.5;
-        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        if (!rect) rect = el.getBoundingClientRect();
+        const x = (lastX - rect.left) / (rect.width || 1) - 0.5;
+        const y = (lastY - rect.top) / (rect.height || 1) - 0.5;
         const rx = (-y * 12).toFixed(2);
         const ry = (x * 12).toFixed(2);
         const mx = ((x + 0.5) * 100).toFixed(1) + "%";
@@ -2477,7 +2519,7 @@ function initEventBook(scope = document) {
     return;
   }
 
-  const io = new IntersectionObserver(entries => {
+  const io = trackObserver(new IntersectionObserver(entries => {
     const entry = entries[entries.length - 1];
     if (!entry) return;
     if (entry.isIntersecting && entry.intersectionRatio >= 0.16) {
@@ -2485,8 +2527,9 @@ function initEventBook(scope = document) {
     } else if (!entry.isIntersecting || entry.intersectionRatio <= 0.01) {
       setBookState(ev, false);
     }
-  }, { threshold: [0, 0.16], rootMargin: "-4% 0px -4% 0px" });
+  }, { threshold: [0, 0.16], rootMargin: "-4% 0px -4% 0px" }));
   io.observe(ev);
+  trackCleanup(() => clearTimeout(bookAnimTimer));
 }
 
 /* ====== 12b. AKSEN BUNGA SAKURA ======
@@ -2707,21 +2750,51 @@ function initPetals() {
   if (!ctx) return;
 
   const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 4) <= 2;
+  const MAX_N = lowEnd ? 40 : 78;
+  const computeTargetCount = (w, h) => {
+    if (w < 420) return lowEnd ? 24 : 40;               /* ponsel kecil */
+    if (w < 600) return lowEnd ? 28 : 48;               /* ponsel standar */
+    if (h < 520 && w < 920) return lowEnd ? 26 : 44;    /* ponsel lanskap */
+    if (w < 1024) return lowEnd ? 34 : 62;              /* tablet */
+    return MAX_N;                                       /* desktop / layar lebar */
+  };
+
   let DPR = Math.min(devicePixelRatio || 1, lowEnd ? 1 : 1.25);
   let W = innerWidth, H = innerHeight;
+  let targetN = computeTargetCount(W, H);
+  let activeCount = targetN;
+  let minCount = Math.max(16, Math.round(targetN * 0.65));
   let sized = false;
+  let ps = null;
+
   const resize = () => {
+    const nextW = innerWidth;
+    const nextH = innerHeight;
     /* Abaikan perubahan tinggi kecil (bilah alamat ponsel naik-turun) agar kanvas tidak dialokasikan ulang */
-    if (sized && W === innerWidth && Math.abs(H - innerHeight) < 120) return;
+    if (sized && W === nextW && Math.abs(H - nextH) < 120) return;
+    const prevW = W || nextW;
     sized = true;
-    W = innerWidth;
-    H = innerHeight;
+    W = nextW;
+    H = nextH;
     DPR = Math.min(devicePixelRatio || 1, lowEnd ? 1 : 1.25);
     cv.width = Math.round(W * DPR);
     cv.height = Math.round(H * DPR);
+    targetN = computeTargetCount(W, H);
+    minCount = Math.max(16, Math.round(targetN * 0.65));
+    activeCount = targetN;
+    if (ps && prevW > 0 && prevW !== W) {
+      const ratio = W / prevW;
+      for (let i = 0; i < ps.length; i++) {
+        ps[i].x *= ratio;
+        if (ps[i].x < -40 || ps[i].x > W + 40) {
+          ps[i].x = Math.random() * W;
+        }
+      }
+    }
   };
   resize();
   addEventListener("resize", resize, { passive: true });
+  addEventListener("orientationchange", resize, { passive: true });
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -2825,9 +2898,7 @@ function initPetals() {
   ];
   const dustSprite = makeDustSprite();
 
-  const small = W < 600;
-  /* Jumlah partikel lumayan deras namun tetap hemat CPU berkat sprite offscreen. */
-  const N = lowEnd ? (small ? 28 : 40) : (small ? 48 : 78);
+  /* Pool penuh dialokasikan sekali; jumlah aktif menyesuaikan otomatis di semua ukuran layar. */
 
   /* kind: 0 = kuntum bunga kecil, 1 = kelopak tunggal, 2 = serpihan bokeh jauh */
   const pickKind = i => {
@@ -2882,7 +2953,7 @@ function initPetals() {
     p.wait = initial ? 0 : rand(0.05, 0.65);
   };
 
-  const ps = Array.from({ length: N }, (_, i) => {
+  ps = Array.from({ length: MAX_N }, (_, i) => {
     const p = {};
     reset(p, true, i);
     return p;
@@ -2908,28 +2979,55 @@ function initPetals() {
      Bila perangkat sempat kewalahan (>22ms/frame), jumlah partikel yang digambar
      diturunkan halus agar tetap stabil, lalu pulih otomatis saat frame lega. */
   let emaMs = 16.6;
-  let activeCount = N;
-  const minCount = Math.max(18, Math.round(N * 0.65));
   let adaptCooldown = 0;
 
-  const isAmbientBlocked = () => (
-    document.hidden ||
-    isOffscreen ||
-    document.body.classList.contains("curtain-ambient-off") ||
-    document.body.classList.contains("curtain-hold") ||
-    document.body.classList.contains("guard-pending") ||
-    document.body.classList.contains("guard-on")
-  );
+  let rainStarted = false;
+  const resetFromTop = () => {
+    for (let i = 0; i < ps.length; i++) {
+      reset(ps[i], false, i);
+      ps[i].y = -ps[i].size - rand(0, H * 1.15);
+      ps[i].age = 0;
+    }
+  };
+
+  const clearCanvas = () => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+  };
+
+  const hasCurtain = Boolean(document.getElementById("curtain"));
+  const isAmbientBlocked = () => {
+    const b = document.body.classList;
+    const welcomeReady = b.contains("petals-ready") || b.contains("open") || !hasCurtain;
+    return (
+      document.hidden ||
+      isOffscreen ||
+      !welcomeReady ||
+      b.contains("curtain-ambient-off") ||
+      b.contains("curtain-hold") ||
+      b.contains("guard-pending") ||
+      b.contains("guard-on")
+    );
+  };
 
   const halt = () => {
     if (raf) {
       cancelAnimationFrame(raf);
       raf = 0;
     }
+    clearCanvas();
+    const b = document.body.classList;
+    if (!b.contains("petals-ready") && !b.contains("open")) {
+      rainStarted = false;
+    }
   };
 
   const run = () => {
     if (!raf && !isAmbientBlocked()) {
+      if (!rainStarted) {
+        rainStarted = true;
+        resetFromTop();
+      }
       last = 0;
       raf = requestAnimationFrame(frame);
     }
@@ -2942,7 +3040,10 @@ function initPetals() {
 
   const frame = now => {
     raf = 0;
-    if (isAmbientBlocked()) return;
+    if (isAmbientBlocked()) {
+      clearCanvas();
+      return;
+    }
 
     const rawGap = last ? now - last : 16.6667;
     last = now;
@@ -2958,8 +3059,8 @@ function initPetals() {
         adaptCooldown = 0;
         if (emaMs > 22 && activeCount > minCount) {
           activeCount = Math.max(minCount, activeCount - 4);
-        } else if (emaMs < 14 && activeCount < N) {
-          activeCount = Math.min(N, activeCount + 2);
+        } else if (emaMs < 14 && activeCount < targetN) {
+          activeCount = Math.min(targetN, activeCount + 2);
         }
       }
     }
@@ -3054,17 +3155,21 @@ function initPetals() {
 
   document.addEventListener("visibilitychange", syncPlayback);
   if ("MutationObserver" in window) {
-    new MutationObserver(syncPlayback).observe(document.body, {
+    trackObserver(new MutationObserver(syncPlayback)).observe(document.body, {
       attributes: true,
       attributeFilter: ["class"]
     });
   }
   if ("IntersectionObserver" in window) {
-    new IntersectionObserver(entries => {
+    trackObserver(new IntersectionObserver(entries => {
       isOffscreen = Boolean(entries[0] && !entries[0].isIntersecting);
       syncPlayback();
-    }, { threshold: 0 }).observe(cv);
+    }, { threshold: 0 })).observe(cv);
   }
+  trackCleanup(() => {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    document.removeEventListener("visibilitychange", syncPlayback);
+  });
 
   /* Jalankan segera dengan sprite cadangan agar hujan sakura tampil mulus sejak awal,
      lalu ganti kuntum bunga secara halus begitu gambar asli selesai dimuat. */
@@ -3353,11 +3458,11 @@ const mempelaiBand = document.querySelector("#mempelai > .sakura-branches");
 if (mempelaiBand && "IntersectionObserver" in window) {
   mempelaiBand.classList.add("is-paused");
   const sakuraWave = createSakuraWave(mempelaiBand);
-  new IntersectionObserver(entries => {
+  trackObserver(new IntersectionObserver(entries => {
     const visible = entries[0].isIntersecting;
     mempelaiBand.classList.toggle("is-paused", !visible);
     if (sakuraWave) sakuraWave.setActive(visible);
-  }, { rootMargin: "120px 0px", threshold: 0 }).observe(mempelaiBand);
+  }, { rootMargin: "120px 0px", threshold: 0 })).observe(mempelaiBand);
 }
 
 /* Ranting sakura footer Mempelai yang bergerak seperti tertiup angin.
@@ -3483,13 +3588,17 @@ function createSakuraWave(band) {
   }).catch(() => { /* cadangan: animasi CSS lama */ });
 
   if ("ResizeObserver" in window) {
-    new ResizeObserver(() => {
+    trackObserver(new ResizeObserver(() => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         if (ready && build()) draw(performance.now() / 1000, reduceMotion);
       }, 120);
-    }).observe(band);
+    })).observe(band);
   }
+  trackCleanup(() => {
+    clearTimeout(resizeTimer);
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  });
 
   return {
     setActive(v) {
@@ -3577,11 +3686,11 @@ function returnToCover() {
   // Gulir ke puncak layar
   window.scrollTo(0, 0);
 
-  // Animasi ulang konten cover
-  cover.querySelectorAll(".anim, .cover-names .l, .cover-kicker .orn").forEach(el => {
-    el.style.animation = "none";
-    void el.offsetWidth;
-    el.style.animation = "";
+  // Animasi ulang konten cover tanpa memicu forced reflow per elemen
+  const coverAnims = [...cover.querySelectorAll(".anim, .cover-names .l, .cover-kicker .orn")];
+  coverAnims.forEach(el => { el.style.animation = "none"; });
+  requestAnimationFrame(() => {
+    coverAnims.forEach(el => { el.style.animation = ""; });
   });
 
   // Bersihkan kelas returning setelah animasi selesai
@@ -3604,28 +3713,40 @@ function returnToCover() {
 const progressBar = $("#progress i");
 const progressEl = $("#progress");
 let progressRaf = 0;
+let progressMax = 0;
+
+function measureProgressMax() {
+  const h = document.documentElement;
+  progressMax = Math.max(0, h.scrollHeight - h.clientHeight);
+}
 
 /**
- * Memperbarui posisi indikator progress scroll di bagian atas layar
+ * Memperbarui posisi indikator progress scroll di bagian atas layar (zero layout read saat scroll)
  */
 function updateProgress() {
   progressRaf = 0;
-  const h = document.documentElement;
-  const max = h.scrollHeight - h.clientHeight;
-  const value = max > 0 ? Math.min(1, h.scrollTop / max) : 0;
+  const st = document.documentElement.scrollTop || window.scrollY || 0;
+  const value = progressMax > 0 ? Math.min(1, st / progressMax) : 0;
   if (progressBar) progressBar.style.transform = `scaleX(${value})`;
-  if (progressEl) progressEl.classList.toggle("show", isOpen() && h.scrollTop > 20);
+  if (progressEl) progressEl.classList.toggle("show", isOpen() && st > 20);
 }
 
 const queueProgress = () => {
   progressRaf = progressRaf || requestAnimationFrame(updateProgress);
 };
 
+const onProgressLayoutChange = () => {
+  measureProgressMax();
+  queueProgress();
+};
+
+measureProgressMax();
 addEventListener("scroll", queueProgress, { passive: true });
-addEventListener("resize", queueProgress, { passive: true });
+addEventListener("resize", onProgressLayoutChange, { passive: true });
+addEventListener("orientationchange", onProgressLayoutChange, { passive: true });
 if ("ResizeObserver" in window) {
   const mainEl = document.querySelector("main");
-  if (mainEl) new ResizeObserver(queueProgress).observe(mainEl);
+  if (mainEl) trackObserver(new ResizeObserver(onProgressLayoutChange)).observe(mainEl);
 }
 
 
@@ -3700,16 +3821,22 @@ function initEnvDepth() {
     envBox.style.setProperty("--env-my", my.toFixed(3));
   };
 
+  let envRect = null;
+  const invalidateEnvRect = () => { envRect = null; };
+  addEventListener("resize", invalidateEnvRect, { passive: true });
+  addEventListener("scroll", invalidateEnvRect, { passive: true });
+
   const aim = (e) => {
     if (envelopeOpened) return;
-    const r = envBox.getBoundingClientRect();
-    mx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
-    my = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+    if (!envRect) envRect = envBox.getBoundingClientRect();
+    mx = Math.max(-1, Math.min(1, ((e.clientX - envRect.left) / (envRect.width || 1) - 0.5) * 2));
+    my = Math.max(-1, Math.min(1, ((e.clientY - envRect.top) / (envRect.height || 1) - 0.5) * 2));
     if (!raf) raf = requestAnimationFrame(paint);
   };
 
   envBox.addEventListener("pointermove", aim, { passive: true });
   envBox.addEventListener("pointerleave", () => {
+    envRect = null;
     mx = 0;
     my = 0;
     if (!raf) raf = requestAnimationFrame(paint);
@@ -3729,11 +3856,19 @@ function syncCrestSplit() {
   const sr = envSeal.getBoundingClientRect();
   if (!left || !right || !sr.width || !sr.height) return;
 
-  [left, right].forEach(curtain => {
-    const cr = curtain.getBoundingClientRect();
+  /* Batch seluruh pembacaan geometri sebelum penulisan custom properties. */
+  const curtains = [left, right];
+  const measures = curtains.map(curtain => ({
+    curtain,
+    cr: curtain.getBoundingClientRect(),
+    ow: curtain.offsetWidth || 1,
+    oh: curtain.offsetHeight || 1
+  }));
+
+  measures.forEach(({ curtain, cr, ow, oh }) => {
     if (!cr.width || !cr.height) return;
-    const sx = cr.width / (curtain.offsetWidth || 1);
-    const sy = cr.height / (curtain.offsetHeight || 1);
+    const sx = cr.width / ow;
+    const sy = cr.height / oh;
     const w = sr.width / sx;
     const h = sr.height / sy;
     const cx = (sr.left + sr.width / 2 - cr.left) / sx;

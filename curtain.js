@@ -64,6 +64,7 @@
   var fadeTimer = 0;
   var hideTimer = 0;
   var doneTimer = 0;
+  var petalsTimer = 0;
   var phase = "idle";     // idle | drag | anim | open
   var startX = 0;
   var startY = 0;
@@ -85,7 +86,7 @@
   var hasPointer = false;
   var idleRaf = 0;
   var fxDpr = 1;
-  var fxLastMs = 0;
+  var fxLastSec = 0;
   var fxVisible = true;
   var seamCenter = vw / 2;
   var motes = [];
@@ -569,6 +570,13 @@
       }
     }
     focusOpenButton();
+
+    /* Turunkan hujan sakura setelah animasi welcome page selesai masuk (~1.25s). */
+    if (petalsTimer) window.clearTimeout(petalsTimer);
+    petalsTimer = window.setTimeout(function () {
+      petalsTimer = 0;
+      document.body.classList.add("petals-ready");
+    }, reduce() ? 0 : 1280);
   }
 
   function focusOpenButton() {
@@ -609,9 +617,13 @@
     curtain.style.pointerEvents = "";
     stage.setAttribute("tabindex", "0");
     curtain.classList.remove("is-leaving", "is-moving", "is-live");
+    if (petalsTimer) {
+      window.clearTimeout(petalsTimer);
+      petalsTimer = 0;
+    }
     document.body.classList.remove(
       "curtain-reveal", "curtain-text", "curtain-done", "welcome-in",
-      "env-entered", "curtain-anim", "curtain-ambient-off"
+      "env-entered", "curtain-anim", "curtain-ambient-off", "petals-ready"
     );
     if (wasHidden) measure(true);
 
@@ -871,23 +883,25 @@
     var w = fxCanvas.width;
     var h = fxCanvas.height;
 
-    /* Debu bergerak lambat: 30 fps sudah mulus dan menghemat separuh
-       anggaran canvas saat bukaan. */
-    var nowMs = tSec * 1000;
-    if (nowMs - fxLastMs < 30) return;
-    fxLastMs = nowMs;
-
     if (p >= 0.98) {
       if (fxVisible) {
+        fxCtx.setTransform(1, 0, 0, 1, 0, 0);
         fxCtx.clearRect(0, 0, w, h);
         fxVisible = false;
       }
+      fxLastSec = tSec;
       return;
     }
+
+    /* Delta-time berbasis waktu nyata (sinkron native vsync 60–240 fps tanpa cap paksa) */
+    var dt = fxLastSec ? clamp(tSec - fxLastSec, 0.001, 0.05) : 0.0166667;
+    fxLastSec = tSec;
+    var dtScale = dt * 60;
+
     fxVisible = true;
+    fxCtx.setTransform(1, 0, 0, 1, 0, 0);
     fxCtx.clearRect(0, 0, w, h);
-    fxCtx.save();
-    fxCtx.scale(fxDpr, fxDpr);
+    fxCtx.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
 
     /* 1. Berkas cahaya celah anamorfik saat kain mulai tersingkap */
     if (lastGap > 1 && p < 0.75) {
@@ -899,18 +913,21 @@
       grad.addColorStop(0.5, "rgba(255, 252, 248, " + (0.72 * beamAlpha).toFixed(3) + ")");
       grad.addColorStop(0.62, "rgba(255, 214, 226, " + (0.28 * beamAlpha).toFixed(3) + ")");
       grad.addColorStop(1, "rgba(255, 224, 232, 0)");
+      fxCtx.globalAlpha = 1;
       fxCtx.fillStyle = grad;
       fxCtx.fillRect(seamCenter - beamW, 0, beamW * 2, vh);
     }
 
-    /* 2. Partikel debu panggung & bokeh champagne-blush */
+    /* 2. Partikel debu panggung & bokeh champagne-blush (tanpa alokasi string per frame) */
     var wake = p > 0.02 ? (1 + p * 6.5) : 1;
     var fadeOut = 1 - clamp((p - 0.72) / 0.26, 0, 1);
+    var halfVw = vw * 0.5;
+    var prevWarm = -1;
     for (var i = 0; i < motes.length; i++) {
       var m = motes[i];
-      var pushX = p > 0.02 ? (m.x < vw * 0.5 ? -1 : 1) * p * 1.4 * m.z : 0;
-      m.x += (m.vx + Math.sin(tSec * 0.8 + m.ph) * 0.16) * m.z + pushX;
-      m.y += m.vy * wake * m.z;
+      var pushX = p > 0.02 ? (m.x < halfVw ? -1 : 1) * p * 1.4 * m.z : 0;
+      m.x += ((m.vx + Math.sin(tSec * 0.8 + m.ph) * 0.16) * m.z + pushX) * dtScale;
+      m.y += m.vy * wake * m.z * dtScale;
 
       if (m.y < -12) { m.y = vh + 12; m.x = Math.random() * vw; }
       if (m.x < -12) m.x = vw + 12;
@@ -920,16 +937,19 @@
       var alpha = (0.14 + 0.32 * m.z) * pulse * fadeOut;
       if (alpha <= 0.01) continue;
 
+      var isWarm = m.warm ? 1 : 0;
+      if (isWarm !== prevWarm) {
+        fxCtx.fillStyle = isWarm ? "#fcf0e4" : "#f8c8d6";
+        prevWarm = isWarm;
+      }
+      fxCtx.globalAlpha = alpha;
       var rad = m.r * (0.75 + 0.6 * m.z);
       fxCtx.beginPath();
       fxCtx.arc(m.x, m.y, rad, 0, Math.PI * 2);
-      fxCtx.fillStyle = m.warm
-        ? "rgba(252, 240, 228, " + alpha.toFixed(3) + ")"
-        : "rgba(248, 200, 214, " + alpha.toFixed(3) + ")";
       fxCtx.fill();
     }
 
-    fxCtx.restore();
+    fxCtx.globalAlpha = 1;
   }
 
   /* ---------- Loop 3D interaktif saat diam (sinkron native vsync 60–240fps, dt-based) ---------- */
@@ -1038,6 +1058,12 @@
   });
 
   window.addEventListener("resize", function () {
+    /* Abaikan perubahan tinggi kecil (bilah alamat ponsel) agar tidak memicu alokasi ulang canvas */
+    if (window.innerWidth === vw && Math.abs(window.innerHeight - vh) < 120) return;
+    initMotes();
+    measure();
+  }, { passive: true });
+  window.addEventListener("orientationchange", function () {
     initMotes();
     measure();
   }, { passive: true });

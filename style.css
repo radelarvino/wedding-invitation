@@ -716,6 +716,8 @@ body.curtain-done .cover-frame .cf {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
   padding: 1px;
   border-radius: inherit;
   background: linear-gradient(135deg,
@@ -3847,6 +3849,12 @@ main {
   pointer-events: none;
   contain: strict;
   transform: translate3d(0, 0, 0);
+  transition: opacity 0.45s ease;
+}
+
+body:not(.petals-ready):not(.open) #petals {
+  opacity: 0 !important;
+  visibility: hidden !important;
 }
 
 body.locked #petals {
@@ -14408,26 +14416,20 @@ body.open main {
    teks dan ikonnya yang diberi navy agar menyatu dengan sampul.
    --------------------------------------------------------------------- */
 #cover #openBtn.btn-open {
-  border-color: rgba(255, 225, 234, 0.68);
+  border-color: rgba(217, 92, 135, 0.45);
   background: linear-gradient(135deg, #f9adc3 0%, #f18aae 44%, #d95c87 100%);
   color: var(--navy);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.22);
-  box-shadow:
-    0 16px 30px -14px rgba(217, 92, 135, 0.72),
-    0 0 26px rgba(239, 126, 164, 0.3),
-    inset 0 1px 0 rgba(255, 248, 244, 0.52),
-    inset 0 -2px 10px rgba(150, 32, 72, 0.2);
+  text-shadow: none;
+  box-shadow: 0 12px 24px -14px rgba(138, 25, 59, 0.55);
 }
 
 #cover #openBtn.btn-open:hover,
 #cover #openBtn.btn-open:focus-visible {
   background: linear-gradient(135deg, #ffe1ea 0%, #f9adc3 46%, #ef7ea4 100%);
-  border-color: rgba(255, 240, 246, 0.82);
+  border-color: rgba(239, 126, 164, 0.65);
   color: var(--navy);
-  box-shadow:
-    0 18px 34px -14px rgba(217, 92, 135, 0.78),
-    0 0 34px rgba(249, 173, 195, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  text-shadow: none;
+  box-shadow: 0 14px 28px -14px rgba(138, 25, 59, 0.65);
 }
 
 /* Kilau putih bawaan .btn tidak dipakai pada tombol pembuka. */
@@ -14991,10 +14993,7 @@ body.env-open:not(.env-entered) #cover .cover-content {
 
 #cover #openBtn.btn-open:active {
   transform: translateY(0) scale(0.985);
-  box-shadow:
-    0 10px 22px -12px rgba(217, 92, 135, 0.72),
-    0 0 22px rgba(239, 126, 164, 0.26),
-    inset 0 2px 10px rgba(150, 32, 72, 0.24);
+  box-shadow: 0 8px 18px -12px rgba(138, 25, 59, 0.62);
 }
 
 /* Saat tirai sudah pergi, biarkan sampul memakai transisi aslinya. */
@@ -19553,10 +19552,18 @@ body.guard-on #petals {
 }
 
 #cover .guest-card {
+  box-sizing: border-box !important;
   width: min(100%, 410px) !important;
   max-width: 100% !important;
   margin: 0 !important;
   padding: clamp(0.85rem, 2.2vh, 1.2rem) clamp(1rem, 3vw, 1.5rem) !important;
+  border: 1px solid rgba(247, 182, 202, 0.62) !important;
+  background-clip: padding-box !important;
+}
+
+#cover .guest-card::after {
+  content: none !important;
+  display: none !important;
 }
 
 #cover .guest-card + #openBtn.btn-open,

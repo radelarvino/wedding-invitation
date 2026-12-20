@@ -1072,25 +1072,54 @@ body:not(.curtain-done) #cover > .floral .fl-in {
 }
 
 /* ---------- Halaman sambutan di belakang ----------
-   Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, isi
-   sampul masuk dengan transisi opacity + transform. Tidak ada clip-path
-   atau visibility yang dihidupkan di tengah animasi, jadi tidak ada kedip
-   dan tidak ada repaint besar saat kain masih bergerak. */
+   Welcome menunggu di balik cahaya pink. Begitu tirai mencapai tengah, seluruh
+   elemen membuka (shape-in) simetris dari tengah (center) mengurai ke kiri dan
+   kanan secara bersamaan di semua ukuran layar responsif. */
 body.curtain-anim:not(.welcome-in) #cover .cover-content {
   opacity: 1;
   pointer-events: none;
 }
 
-/* Semua item disembunyikan rapi selama kain bergerak. Animasi lama dijeda
-   oleh style.css; di sini animasinya dimatikan agar transisi kita yang
-   berlaku, bukan keyframe yang tertahan di 0%. Awalan html menaikkan
-   prioritas agar aturan kunci .curtain-done di bawah tidak menimpanya. */
-html body.curtain-anim:not(.welcome-in) #cover .cover-content > *,
-html body.curtain-anim:not(.welcome-in) #cover .cover-names .l,
+/* Kondisi awal tertutup rapat di sumbu tengah sebelum .welcome-in dipasang. */
+html body.curtain-anim:not(.welcome-in) #cover .cover-content > * {
+  animation: none !important;
+  opacity: 0 !important;
+  clip-path: inset(-14% 50% -14% 50%) !important;
+  -webkit-clip-path: inset(-14% 50% -14% 50%) !important;
+  transform: translate3d(0, 0, 0) scaleX(0.92) !important;
+  transform-origin: 50% 50% !important;
+  transition: none !important;
+}
+
+html body.curtain-anim:not(.welcome-in) #cover .cover-content > .guest-card {
+  clip-path: inset(-6px 50% -6px 50%) !important;
+  -webkit-clip-path: inset(-6px 50% -6px 50%) !important;
+}
+
+html body.curtain-anim:not(.welcome-in) #cover .cover-content > .btn-open {
+  clip-path: inset(-6px 50% -6px 50%) !important;
+  -webkit-clip-path: inset(-6px 50% -6px 50%) !important;
+}
+
+html body.curtain-anim:not(.welcome-in) #cover .cover-names {
+  clip-path: inset(-18% 50% -18% 50%) !important;
+  -webkit-clip-path: inset(-18% 50% -18% 50%) !important;
+  transform: translate3d(0, 0, 0) scaleX(0.94) !important;
+}
+
+html body.curtain-anim:not(.welcome-in) #cover .cover-names .l {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: translate3d(calc(var(--dir, 0) * -12px), 0, 0) scale(0.88) !important;
+  transform-origin: 50% 50% !important;
+  transition: none !important;
+}
+
 html body.curtain-anim:not(.welcome-in) #cover .cover-kicker .orn {
   animation: none !important;
   opacity: 0 !important;
-  transform: translate3d(0, 14px, 0) !important;
+  transform: scaleX(0) !important;
+  transform-origin: 50% 50% !important;
   transition: none !important;
 }
 
@@ -1100,37 +1129,74 @@ body.welcome-in #cover .cover-content {
   pointer-events: auto;
 }
 
-/* Masuk berurutan: tiap baris turun tipis sambil memudar. Hanya opacity
-   dan transform yang berubah, sehingga tetap mulus di ponsel kelas menengah. */
+/* Shape-in mengurai dari tengah ke kiri & kanan secara bersamaan. */
 body.welcome-in #cover .cover-content > * {
   animation: none !important;
   opacity: 1 !important;
-  transform: none !important;
+  clip-path: inset(-14% -8% -14% -8%) !important;
+  -webkit-clip-path: inset(-14% -8% -14% -8%) !important;
+  transform: translate3d(0, 0, 0) scaleX(1) !important;
+  transform-origin: 50% 50% !important;
   transition:
-    opacity 0.62s ease,
-    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(0.06s + var(--i, 0) * 60ms);
+    opacity 0.56s ease,
+    clip-path 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-clip-path 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(0.05s + var(--i, 0) * 55ms);
 }
 
-/* Huruf nama memakai transisi sendiri supaya tidak menunggu paksa dari
-   aturan .curtain-done (yang dulu membuat nama muncul mendadak). */
+body.welcome-in #cover .cover-content > .guest-card {
+  clip-path: inset(-6px -6px -6px -6px) !important;
+  -webkit-clip-path: inset(-6px -6px -6px -6px) !important;
+}
+
+body.welcome-in #cover .cover-content > .btn-open {
+  clip-path: inset(-6px -6px -6px -6px) !important;
+  -webkit-clip-path: inset(-6px -6px -6px -6px) !important;
+}
+
+body.welcome-in #cover .cover-names {
+  clip-path: inset(-18% -8% -18% -8%) !important;
+  -webkit-clip-path: inset(-18% -8% -18% -8%) !important;
+  transform: translate3d(0, 0, 0) scaleX(1) !important;
+}
+
+/* Huruf nama mengurai simetris dari "&" di tengah ke kiri & kanan serentak. */
 body.welcome-in #cover .cover-names .l {
   animation: none !important;
   opacity: 1 !important;
-  transform: none !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+  transform-origin: 50% 50% !important;
   transition:
-    opacity 0.55s ease,
-    transform 0.66s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(0.16s + var(--k, 0) * 30ms);
+    opacity 0.5s ease,
+    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(0.08s + var(--dist, 0) * 48ms);
 }
 
+/* Ornamen garis membuka dari pusat ke kiri & kanan. */
 body.welcome-in #cover .cover-kicker .orn {
   animation: none !important;
   opacity: 1 !important;
-  transform: none !important;
+  transform: scaleX(1) !important;
+  transform-origin: 50% 50% !important;
   transition:
-    opacity 0.55s ease 0.18s,
-    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+    opacity 0.52s ease 0.14s,
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+}
+
+/* Promosikan layer hanya saat shape-in berjalan lalu lepas setelah selesai agar VRAM hemat di 60–240 fps. */
+body.welcome-in:not(.petals-ready) #cover .cover-content > *,
+body.welcome-in:not(.petals-ready) #cover .cover-names .l,
+body.welcome-in:not(.petals-ready) #cover .cover-kicker .orn {
+  will-change: opacity, clip-path, transform;
+}
+
+body.petals-ready #cover .cover-content > *,
+body.petals-ready #cover .cover-names .l,
+body.petals-ready #cover .cover-kicker .orn {
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  will-change: auto;
 }
 
 /* Jika tombol langsung ditekan, hentikan transisi agar tidak terbawa saat
@@ -1139,8 +1205,11 @@ body.welcome-in #cover.leave .cover-content > *,
 body.welcome-in #cover.leave .cover-names .l,
 body.welcome-in #cover.leave .cover-kicker .orn {
   transition: none !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
   transform: none !important;
   opacity: 1 !important;
+  will-change: auto;
 }
 
 /* Angin pada ranting bingkai: tangkai dan kuntum ikut melentur bersama,
@@ -1259,10 +1328,16 @@ body.curtain-done .ct-pleat {
   body.curtain-reveal #cover .anim,
   body.curtain-text #cover .rv-word,
   body.curtain-text #cover .cover-frame .floral,
-  body.curtain-text #cover > .floral {
+  body.curtain-text #cover > .floral,
+  body.welcome-in #cover .cover-content > *,
+  body.welcome-in #cover .cover-names .l,
+  body.welcome-in #cover .cover-kicker .orn {
     animation: none !important;
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
     opacity: 1 !important;
     transform: none !important;
     translate: 0 0 !important;
+    transition: none !important;
   }
 }

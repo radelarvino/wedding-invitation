@@ -51,6 +51,13 @@
   --ev-btn-size: clamp(0.75rem, 1.8vw, 0.85rem);
   --ev-btn-lh: 1.2;
   --ev-btn-gap: 8px;
+  --ev-btn-bg: transparent;
+  --ev-btn-bg-hover: rgba(255, 255, 255, 0.06);
+  --ev-btn-bg-active: rgba(255, 255, 255, 0.1);
+  --ev-btn-color: #fce3ec;
+  --ev-btn-color-hover: #fff8f2;
+  --ev-btn-border: rgba(247, 182, 202, 0.56);
+  --ev-btn-border-hover: rgba(247, 182, 202, 0.88);
 }
 
 @media (max-width: 639.98px) {
