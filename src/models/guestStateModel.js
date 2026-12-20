@@ -1,14 +1,72 @@
 /**
  * Guest state resolution, URL parsing, payload normalization, and admin guard rules.
+ * Single source of truth for the swapped guest link mapping (v3.6.0):
+ * - General (default / ?vip=0 / ?vip=false / ?tier=general / ?tier=umum):
+ *     eventScope = "tasyakuran_only" (Tasyakuran + Roemah Kraton only; Akad Nikah hidden)
+ * - Priority (?vip=1 / ?vip=true / ?tier=priority / ?tier=vip / verified ?k=):
+ *     eventScope = "akad_nikah_and_tasyakuran" (Akad Nikah + KUA Tebet & Tasyakuran + Roemah Kraton)
  */
 
 export const DEFAULT_MAX_PAX = 1;
 
+export const EVENT_SCOPE = {
+  GENERAL: "tasyakuran_only",
+  PRIORITY: "akad_nikah_and_tasyakuran"
+};
+
+/**
+ * Resolve explicit event scope metadata from priority flag.
+ * Ensures no stale fallback can invert General vs Priority event contents.
+ */
+export function getEventScope(isPriority) {
+  const priority = Boolean(isPriority);
+  return {
+    isPriority: priority,
+    mode: priority ? "priority" : "general",
+    eventScope: priority ? EVENT_SCOPE.PRIORITY : EVENT_SCOPE.GENERAL,
+    showAkad: priority,
+    showTasyakuran: true,
+    visibleEventTypes: priority ? ["akad", "tasyakuran"] : ["tasyakuran"]
+  };
+}
+
+/**
+ * Return the ordered list of visible events for the given guest tier.
+ * - General  -> Tasyakuran only
+ * - Priority -> Akad Nikah & Tasyakuran
+ */
+export function resolveVisibleEvents(events, isPriority) {
+  const safeEvents = Array.isArray(events) ? events : [];
+  if (isPriority) {
+    const akad = safeEvents.find(e => e && e.type === "akad");
+    const tasyakuran = safeEvents.find(e => e && e.type === "tasyakuran");
+    const ordered = [akad, tasyakuran].filter(Boolean);
+    return ordered.length ? ordered : safeEvents.slice(0, 2);
+  }
+  const tasyakuran = safeEvents.find(e => e && e.type === "tasyakuran");
+  if (tasyakuran) return [tasyakuran];
+  const fallback = safeEvents[1] || safeEvents[0];
+  return fallback ? [fallback] : [];
+}
+
+/**
+ * Return the primary event used for countdown & date header.
+ * - General  -> Tasyakuran (12.00 WIB)
+ * - Priority -> Akad Nikah (10.30 WIB)
+ */
+export function getPrimaryEvent(events, isPriority) {
+  const visible = resolveVisibleEvents(events, isPriority);
+  if (isPriority) {
+    return visible.find(e => e && e.type === "akad") || visible[0] || (Array.isArray(events) ? events[0] : null);
+  }
+  return visible.find(e => e && e.type === "tasyakuran") || visible[0] || (Array.isArray(events) ? events[0] : null);
+}
+
 /**
  * Normalize a guest mode from URL query parameters and optional window config.
  * Supports:
- * - ?vip=1 / ?vip=true / ?tier=priority / ?tier=vip -> priority (Tasyakuran + Roemah Kraton)
- * - ?vip=0 / ?vip=false / ?tier=general / ?tier=umum -> general (Akad + KUA Tebet ⇄ Tasyakuran + Roemah Kraton)
+ * - ?vip=1 / ?vip=true / ?tier=priority / ?tier=vip -> priority (Akad Nikah + Tasyakuran)
+ * - ?vip=0 / ?vip=false / ?tier=general / ?tier=umum -> general (Tasyakuran only)
  * - ?pax=N -> locks maxPax silently (e.g. ?pax=1 keeps select locked to 1 option without restriction copy)
  */
 export function resolveGuestMode(search = location.search, guestConfig = window.GUEST_CONFIG, hasPriorityKey = false) {
@@ -22,6 +80,7 @@ export function resolveGuestMode(search = location.search, guestConfig = window.
   const cfgPriority = Boolean(guestConfig && guestConfig.isPriority === true);
 
   const isPriority = forcedGeneral ? false : Boolean(hasPriorityKey || forcedPriority || cfgPriority);
+  const scopeMeta = getEventScope(isPriority);
 
   let maxPaxOverride = null;
   if (paxParam !== null && paxParam !== "") {
@@ -32,8 +91,7 @@ export function resolveGuestMode(search = location.search, guestConfig = window.
   }
 
   return {
-    isPriority,
-    mode: isPriority ? "priority" : "general",
+    ...scopeMeta,
     maxPaxOverride,
     key: (params.get("k") || "").trim(),
     to: (params.get("to") || "").trim().slice(0, 60)

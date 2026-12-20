@@ -28,9 +28,9 @@ window.WEDDING_CONFIG = {
   ]
 };
 
-/* Default mode: tamu umum (Akad Nikah & Tasyakuran).
+/* Default mode: tamu umum (Tasyakuran saja).
    Link prioritas (?k=KODE, /prioritas, ?vip=1, atau ?tier=priority)
-   otomatis menampilkan Tasyakuran saja. */
+   otomatis menampilkan Akad Nikah & Tasyakuran. */
 window.GUEST_CONFIG = {
   isPriority: false
 };

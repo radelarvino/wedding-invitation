@@ -1,6 +1,98 @@
 /* =====================================================================
    MVC Motion Layer — Compositor-only transitions (transform & opacity)
+   v3.6.0: Book open/close animation enabled for ALL links (general &
+   priority) and ALL breakpoints (mobile, tablet, desktop) with strict
+   will-change cleanup via .is-book-animating.
    ===================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  html.js body #acara.s-event-location .ev .ev-leaf--left,
+  html.js body #acara.s-event-location .ev .ev-leaf--right,
+  html.js body.is-priority-guest #acara.s-event-location .ev .ev-leaf--left,
+  html.js body.is-priority-guest #acara.s-event-location .ev .ev-leaf--right {
+    will-change: auto;
+    transition:
+      opacity 0.92s cubic-bezier(0.25, 0.85, 0.35, 1) 0.05s,
+      transform 1.24s cubic-bezier(0.25, 0.85, 0.35, 1) 0.05s;
+  }
+
+  html.js body #acara.s-event-location .ev .ev-leaf--right,
+  html.js body.is-priority-guest #acara.s-event-location .ev .ev-leaf--right {
+    transition-delay: 0.16s, 0.16s;
+    transition-duration: 0.92s, 1.28s;
+  }
+
+  html.js body #acara.s-event-location .ev.is-book-animating .ev-leaf--left,
+  html.js body #acara.s-event-location .ev.is-book-animating .ev-leaf--right,
+  html.js body #acara.s-event-location .ev.is-book-animating::before,
+  html.js body #acara.s-event-location .ev.is-book-animating::after,
+  html.js body.is-priority-guest #acara.s-event-location .ev.is-book-animating .ev-leaf--left,
+  html.js body.is-priority-guest #acara.s-event-location .ev.is-book-animating .ev-leaf--right,
+  html.js body.is-priority-guest #acara.s-event-location .ev.is-book-animating::before,
+  html.js body.is-priority-guest #acara.s-event-location .ev.is-book-animating::after {
+    will-change: transform, opacity;
+  }
+
+  html.js body #acara.s-event-location .ev:not(.book-in) .ev-leaf--left,
+  html.js body.is-priority-guest #acara.s-event-location .ev:not(.book-in) .ev-leaf--left {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(56deg) translate3d(0, 0, 2px) scale(0.982);
+  }
+
+  html.js body #acara.s-event-location .ev:not(.book-in) .ev-leaf--right,
+  html.js body.is-priority-guest #acara.s-event-location .ev:not(.book-in) .ev-leaf--right {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(-56deg) translate3d(0, 0, 2px) scale(0.982);
+  }
+
+  html.js body #acara.s-event-location .ev.book-in .ev-leaf--left,
+  html.js body #acara.s-event-location .ev.book-in .ev-leaf--right,
+  html.js body.is-priority-guest #acara.s-event-location .ev.book-in .ev-leaf--left,
+  html.js body.is-priority-guest #acara.s-event-location .ev.book-in .ev-leaf--right {
+    opacity: 1;
+    transform: perspective(1600px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
+  }
+
+  html.js body #acara.s-event-location .ev::before,
+  html.js body #acara.s-event-location .ev::after,
+  html.js body.is-priority-guest #acara.s-event-location .ev::before,
+  html.js body.is-priority-guest #acara.s-event-location .ev::after {
+    will-change: auto;
+    transition:
+      opacity 0.86s cubic-bezier(0.25, 0.85, 0.35, 1),
+      transform 1.2s cubic-bezier(0.25, 0.85, 0.35, 1);
+  }
+
+  html.js body #acara.s-event-location .ev:not(.book-in)::before,
+  html.js body.is-priority-guest #acara.s-event-location .ev:not(.book-in)::before {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  html.js body #acara.s-event-location .ev.book-in::before,
+  html.js body.is-priority-guest #acara.s-event-location .ev.book-in::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  html.js body #acara.s-event-location .ev:not(.book-in)::after,
+  html.js body.is-priority-guest #acara.s-event-location .ev:not(.book-in)::after {
+    opacity: 0;
+    transform: translateX(-50%) scaleY(0.2);
+  }
+
+  html.js body #acara.s-event-location .ev.book-in::after,
+  html.js body.is-priority-guest #acara.s-event-location .ev.book-in::after {
+    opacity: 0.95;
+    transform: translateX(-50%) scaleY(1);
+  }
+
+  /* Keep inner event text crisp without stacked legacy entrance animations */
+  html.js body #acara.s-event-location .evc.is-in .evb > *,
+  html.js body.is-priority-guest #acara.s-event-location .evc.is-in .evb > * {
+    animation: none !important;
+  }
+}
 
 #acara.s-event-location .ev-spread.is-turning {
   will-change: transform, opacity;
@@ -44,6 +136,25 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html.js body #acara.s-event-location .ev .ev-leaf--left,
+  html.js body #acara.s-event-location .ev .ev-leaf--right,
+  html.js body #acara.s-event-location .ev::before,
+  html.js body #acara.s-event-location .ev::after,
+  html.js body.is-priority-guest #acara.s-event-location .ev .ev-leaf--left,
+  html.js body.is-priority-guest #acara.s-event-location .ev .ev-leaf--right,
+  html.js body.is-priority-guest #acara.s-event-location .ev::before,
+  html.js body.is-priority-guest #acara.s-event-location .ev::after {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  html.js body #acara.s-event-location .ev::after,
+  html.js body.is-priority-guest #acara.s-event-location .ev::after {
+    transform: translateX(-50%) !important;
+  }
+
   #acara.s-event-location .ev-spread.is-turning,
   #acara.s-event-location .ev-spread.is-turning-out-next,
   #acara.s-event-location .ev-spread.is-turning-in-next,
@@ -56,7 +167,130 @@
   #acara.s-event-location .ev-book-nav .ev-book-btn,
   #rsvp.s-rsvp .stage.s-wish .nav,
   #rsvp.s-rsvp .stage.s-wish .pp,
-  #pillBtn {
+  #pillBtn,
+  #hadiah.s-gift .closing-flower svg,
+  #hadiah.s-gift .closing-flower__leaf,
+  #hadiah.s-gift .closing-flower__bloom,
+  #hadiah.s-gift .closing-flower__bud,
+  #hadiah.s-gift .closing-flower__halo {
+    animation: none !important;
     transition: none !important;
+    will-change: auto !important;
   }
+}
+
+/* Living footer sakura clusters — compositor-only (transform & opacity),
+   active only while .closing-florals.is-visible is on screen. */
+#hadiah.s-gift .closing-flower svg {
+  transform-origin: 18% 18%;
+}
+
+#hadiah.s-gift .closing-flower__leaf {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+}
+
+#hadiah.s-gift .closing-flower__bloom {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+#hadiah.s-gift .closing-flower__bud {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+#hadiah.s-gift .closing-flower__halo {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower svg {
+    will-change: transform;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower--bl svg {
+    animation: closingBreezeL 7.8s ease-in-out infinite;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower--br svg {
+    animation: closingBreezeR 9.2s ease-in-out -2.6s infinite;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower__leaf--a {
+    animation: closingLeafA 4.6s ease-in-out infinite;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower__leaf--b {
+    animation: closingLeafB 5.4s ease-in-out -1.8s infinite;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower__bloom--main {
+    animation: closingBloomMain 6.8s ease-in-out infinite;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower__bloom--sub {
+    animation: closingBloomSub 5.9s ease-in-out -2.2s infinite;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower__bud {
+    animation: closingBudSway 4.8s ease-in-out -1.1s infinite;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower__halo {
+    animation: closingHaloBreath 7.2s ease-in-out infinite;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower--br .closing-flower__bloom--main {
+    animation-delay: -3.1s;
+  }
+
+  #hadiah.s-gift .closing-florals.is-visible .closing-flower--br .closing-flower__leaf--a {
+    animation-delay: -2.1s;
+  }
+}
+
+@keyframes closingBreezeL {
+  0%, 100% { transform: rotate(-1.6deg) translate3d(0, 0, 0); }
+  32%      { transform: rotate(3.2deg) translate3d(2px, -2px, 0); }
+  58%      { transform: rotate(0.4deg) translate3d(-1px, -1px, 0); }
+  78%      { transform: rotate(4.1deg) translate3d(3px, -2.5px, 0); }
+}
+
+@keyframes closingBreezeR {
+  0%, 100% { transform: rotate(1.2deg) translate3d(0, 0, 0); }
+  28%      { transform: rotate(-2.8deg) translate3d(1.5px, -1.5px, 0); }
+  62%      { transform: rotate(3.6deg) translate3d(2.5px, -2px, 0); }
+  84%      { transform: rotate(-0.8deg) translate3d(0.5px, -1px, 0); }
+}
+
+@keyframes closingLeafA {
+  0%, 100% { transform: rotate(-2deg); }
+  50%      { transform: rotate(7deg); }
+}
+
+@keyframes closingLeafB {
+  0%, 100% { transform: rotate(2deg); }
+  45%      { transform: rotate(-8deg); }
+}
+
+@keyframes closingBloomMain {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50%      { transform: rotate(4.5deg) scale(1.04); }
+}
+
+@keyframes closingBloomSub {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50%      { transform: rotate(-6deg) scale(1.055); }
+}
+
+@keyframes closingBudSway {
+  0%, 100% { transform: rotate(-3deg); }
+  50%      { transform: rotate(6deg); }
+}
+
+@keyframes closingHaloBreath {
+  0%, 100% { opacity: 0.72; transform: scale(0.94); }
+  50%      { opacity: 1; transform: scale(1.08); }
 }

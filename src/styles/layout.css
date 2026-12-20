@@ -47,6 +47,10 @@
 
 /* 3. Symmetric Wedding Event Book (high specificity overrides legacy style.css
       rules in BOTH general and body.is-priority-guest modes) */
+html body #acara.s-event-location {
+  overflow-x: clip;
+}
+
 html body #acara.s-event-location .ev,
 html body.is-priority-guest #acara.s-event-location .ev {
   position: relative;
@@ -54,6 +58,11 @@ html body.is-priority-guest #acara.s-event-location .ev {
   margin-inline: auto;
   perspective: 2000px;
   transform-style: preserve-3d;
+}
+
+html body #acara.s-event-location .ev::after,
+html body.is-priority-guest #acara.s-event-location .ev::after {
+  display: block !important;
 }
 
 html body #acara.s-event-location .ev-pages,
@@ -149,7 +158,7 @@ html body.is-priority-guest #acara.s-event-location #ev .evc > .evp {
     linear-gradient(180deg, rgba(16, 30, 66, 0.45) 0%, rgba(10, 20, 46, 0.92) 100%) !important;
 }
 
-/* Identical 5-row vertical grid on BOTH columns:
+/* Identical 5-row vertical grid on event leaves (with time kicker):
    1: Icon Badge | 2: Kicker | 3: Title | 4: Detail (1fr) | 5: Actions */
 html body #acara.s-event-location #ev .ev-leaf-grid,
 html body.is-priority-guest #acara.s-event-location #ev .ev-leaf-grid {
@@ -172,6 +181,23 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-leaf-grid {
   padding: 0 !important;
   gap: 0 !important;
   text-align: center !important;
+}
+
+/* Clean 4-row vertical grid on location leaves after removing 'Lokasi ...' headers:
+   1: Icon Badge | 2: Title | 3: Address Detail (1fr) | 4: Actions */
+html body #acara.s-event-location #ev .ev-leaf-grid.ev-leaf-grid--no-kicker,
+html body.is-priority-guest #acara.s-event-location #ev .ev-leaf-grid.ev-leaf-grid--no-kicker {
+  grid-template-rows:
+    calc(var(--ev-badge-size) + var(--ev-badge-mb))
+    minmax(var(--ev-title-min-h), auto)
+    1fr
+    auto !important;
+}
+
+/* Keep the vertical top-half balance crisp on General (Tasyakuran-only) spread */
+html body #acara.s-event-location #ev .ev-book-spread--single-event .ev-leaf-grid--no-kicker .ev-title {
+  margin-top: clamp(2px, 0.6vw, 6px) !important;
+  margin-bottom: clamp(10px, 1.5vw, 14px) !important;
 }
 
 /* Row 1: Top circular icon badge (44x44px, 20px SVG, 14px bottom gap) */
@@ -329,15 +355,17 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-btn-spacer {
   pointer-events: none !important;
 }
 
-/* Single-page General mode: 2-column open book on desktop & mobile
+/* Priority mode: 2-column open book on desktop & mobile
    Left leaf: Akad Nikah (top) + KUA Tebet (bottom)
    Right leaf: Tasyakuran (top) + Roemah Kraton (bottom) */
-html body #acara.s-event-location #ev .ev-book-spread--combined {
+html body #acara.s-event-location #ev .ev-book-spread--combined,
+html body.is-priority-guest #acara.s-event-location #ev .ev-book-spread--combined {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   align-items: stretch !important;
 }
 
-html body #acara.s-event-location #ev .ev-combined-leaf {
+html body #acara.s-event-location #ev .ev-combined-leaf,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf {
   box-sizing: border-box !important;
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) !important;
@@ -350,7 +378,9 @@ html body #acara.s-event-location #ev .ev-combined-leaf {
 }
 
 html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top,
-html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
+html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
   box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
@@ -363,17 +393,19 @@ html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
   text-align: center !important;
 }
 
-html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top {
-  padding: clamp(1.5rem, 3vw, 2.25rem) clamp(1.25rem, 3vw, 2.4rem) clamp(1.35rem, 2.6vw, 1.9rem) !important;
+html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top {
+  padding: clamp(1.45rem, 2.8vw, 2.15rem) clamp(1.2rem, 2.8vw, 2.3rem) clamp(1.3rem, 2.4vw, 1.85rem) !important;
   border-bottom: 1px solid rgba(247, 240, 225, 0.16) !important;
 }
 
-html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
-  padding: clamp(1.35rem, 2.6vw, 1.9rem) clamp(1.25rem, 3vw, 2.4rem) clamp(1.5rem, 3vw, 2.25rem) !important;
+html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
+  padding: clamp(1.3rem, 2.4vw, 1.85rem) clamp(1.2rem, 2.8vw, 2.3rem) clamp(1.45rem, 2.8vw, 2.15rem) !important;
 }
 
 html body #acara.s-event-location #ev .ev-combined-leaf .ev-leaf-grid,
-html body #acara.s-event-location #ev .ev-combined-leaf .ev-combined-venue {
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-leaf-grid {
   box-sizing: border-box !important;
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) !important;
@@ -395,19 +427,47 @@ html body #acara.s-event-location #ev .ev-combined-leaf .ev-combined-venue {
   text-align: center !important;
 }
 
-html body #acara.s-event-location #ev .ev-combined-leaf .ev-detail {
+/* Balanced 4-row grid for venue bottom block (no 'Lokasi Akad Nikah'/'Lokasi Tasyakuran' label) */
+html body #acara.s-event-location #ev .ev-combined-leaf .ev-combined-venue,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-combined-venue {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows:
+    calc(var(--ev-badge-size) + var(--ev-badge-mb))
+    minmax(var(--ev-title-min-h), auto)
+    1fr
+    auto !important;
+  align-items: start !important;
+  justify-items: center !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  text-align: center !important;
+}
+
+html body #acara.s-event-location #ev .ev-combined-leaf .ev-detail,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-detail {
   max-width: 34ch !important;
   margin: 0 auto !important;
   text-wrap: balance;
 }
 
-html body #acara.s-event-location #ev .ev-combined-leaf .ev-actions {
+html body #acara.s-event-location #ev .ev-combined-leaf .ev-actions,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-actions {
+  display: flex !important;
+  flex-direction: column !important;
   width: 100% !important;
   padding-top: clamp(16px, 2.2vw, 22px) !important;
   gap: 10px !important;
 }
 
-html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
+html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn,
+html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
   width: 100% !important;
   max-width: 230px !important;
   min-height: 42px !important;
@@ -417,31 +477,36 @@ html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
 }
 
 @media (max-width: 639.98px) {
-  html body #acara.s-event-location #ev .ev-book-spread--combined {
+  html body #acara.s-event-location #ev .ev-book-spread--combined,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-book-spread--combined {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top {
+  html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-top {
     padding: 1rem 0.55rem 0.9rem !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
+  html body #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf > .ev-combined-bottom {
     padding: 0.9rem 0.55rem 1rem !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-icon-badge {
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-icon-badge,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-icon-badge {
     width: 36px !important;
     height: 36px !important;
     margin-bottom: 10px !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-icon-badge .ic {
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-icon-badge .ic,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-icon-badge .ic {
     width: 16px !important;
     height: 16px !important;
   }
 
   html body #acara.s-event-location #ev .ev-combined-leaf .ev-leaf-grid,
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-combined-venue {
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-leaf-grid {
     grid-template-rows:
       46px
       minmax(2.5em, auto)
@@ -450,7 +515,19 @@ html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
       auto !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-kicker {
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-combined-venue,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-combined-venue,
+  html body #acara.s-event-location #ev .ev-leaf-grid.ev-leaf-grid--no-kicker,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-leaf-grid.ev-leaf-grid--no-kicker {
+    grid-template-rows:
+      46px
+      minmax(1.25em, auto)
+      1fr
+      auto !important;
+  }
+
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-kicker,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-kicker {
     flex-wrap: wrap !important;
     min-height: 2.5em !important;
     margin-bottom: 4px !important;
@@ -460,24 +537,28 @@ html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
     gap: 4px !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-title {
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-title,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-title {
     margin-bottom: 6px !important;
     font-size: clamp(1.05rem, 4.4vw, 1.25rem) !important;
     line-height: 1.18 !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-detail {
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-detail,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-detail {
     max-width: 100% !important;
     font-size: clamp(0.64rem, 2.4vw, 0.74rem) !important;
     line-height: 1.42 !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-actions {
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-actions,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-actions {
     padding-top: 12px !important;
     gap: 7px !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
     max-width: 100% !important;
     min-height: 36px !important;
     padding: 7px 8px !important;
@@ -485,7 +566,8 @@ html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
     font-size: clamp(0.62rem, 2.4vw, 0.72rem) !important;
   }
 
-  html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn .ic {
+  html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn .ic,
+  html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-btn .ic {
     width: 13px !important;
     height: 13px !important;
   }
@@ -640,5 +722,89 @@ html body #acara.s-event-location #ev .ev-combined-leaf .ev-btn {
   #rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish:not(.is-wish-active):not(.is-wish-leaving) {
     transform: translate3d(0, 0, 0) scale(1) !important;
     transition: opacity 0.18s linear !important;
+  }
+}
+
+/* 5. Optimized footer flowers — exact previous compact sakura size & placement
+      (desktop: clamp(84px, 9vw, 122px), bottom 4rem; mobile: clamp(58px, 17vw, 78px), bottom 1.35rem)
+      with compositor-only static render, zero blur/drop-shadow, zero CLS */
+#hadiah.s-gift {
+  position: relative;
+  overflow-x: clip;
+  overflow-y: hidden;
+}
+
+#hadiah.s-gift > .wrap {
+  position: relative;
+  z-index: 1;
+}
+
+#hadiah.s-gift > .closing-florals {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: calc(clamp(84px, 9vw, 122px) + 4.5rem);
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout style paint;
+}
+
+#hadiah.s-gift .closing-flower {
+  position: absolute;
+  bottom: 4rem;
+  display: block;
+  width: clamp(84px, 9vw, 122px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  opacity: 0.92;
+  filter: none;
+  box-shadow: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#hadiah.s-gift .closing-flower svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: none;
+}
+
+#hadiah.s-gift .closing-flower--bl {
+  left: 1.25rem;
+  transform: scale(1, -1);
+}
+
+#hadiah.s-gift .closing-flower--br {
+  right: 1.25rem;
+  transform: scale(-1, -1);
+}
+
+@media (max-width: 639.98px) {
+  #hadiah.s-gift > .closing-florals {
+    height: calc(clamp(58px, 17vw, 78px) + 2rem);
+  }
+
+  #hadiah.s-gift .closing-flower {
+    width: clamp(58px, 17vw, 78px);
+    bottom: 1.35rem;
+    opacity: 0.86;
+  }
+
+  #hadiah.s-gift .closing-flower--bl {
+    left: -0.15rem;
+  }
+
+  #hadiah.s-gift .closing-flower--br {
+    right: -0.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hadiah.s-gift .closing-flower {
+    transition: none !important;
+    animation: none !important;
   }
 }

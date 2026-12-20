@@ -1,0 +1,67 @@
+{
+  "schema_version": "3.6.0",
+  "prompt_tier": "senior_web_developer_swap_and_lock",
+  "role": "Senior Front-End Web Developer, Motion Systems Engineer & Regression Guard Architect",
+  "target_context": {
+    "repository": "radelarvino/wedding-invitation",
+    "branch": "main",
+    "primary_surfaces": [
+      "#acara (Wedding Event book borderbox & guest-tier content mapping)",
+      "Footer (optimized decorative flowers)",
+      "Global design system (tokens, typography, colors, controls)"
+    ],
+    "runtime_targets": "60-120 fps, INP < 200 ms, CLS = 0, responsive mobile & desktop"
+  },
+  "lock_existing_design": {
+    "strict_no_redesign": true,
+    "rules": [
+      "Jangan mengubah desain, palet warna, tipografi, border-box styling, atau konsep animasi yang sudah ada.",
+      "Pertahankan seluruh fitur yang sudah berjalan: warna pink arrow nav button sama dengan pause button, Wishes 6 detik slim & center tanpa potongan di 2/2, tutup dropdown RSVP smooth, input nama putih, edit ucapan & hapus peserta di panel admin, serta penghapusan badge 'Undangan Prioritas' dan keterangan 1 orang."
+    ]
+  },
+  "objective": "Balik pemetaan informasi acara antara link umum dan link prioritas (umum = Tasyakuran saja; prioritas = Akad Nikah & Tasyakuran), terapkan animasi buku pada border-box Wedding Event di semua responsif dan semua link, hapus label teks 'Lokasi Tasyakuran' dan 'Lokasi Akad Nikah' dengan penataan ulang yang rapi dan proporsional, serta kembalikan bunga di footer dalam versi yang sudah dioptimasi performanya.",
+  "swapped_guest_link_mapping": {
+    "general_link": {
+      "detection": "default / umum",
+      "content_scope": "tasyakuran_only",
+      "rules": [
+        "Tampilkan hanya informasi Tasyakuran (waktu, tanggal, aksi simpan jadwal, dan detail lokasi/alamat Roemah Kraton tanpa label 'Lokasi Tasyakuran').",
+        "Sembunyikan/kosongkan blok Akad Nikah pada mode ini."
+      ]
+    },
+    "priority_link": {
+      "detection": "?vip=1 atau ?tier=priority",
+      "content_scope": "akad_nikah_and_tasyakuran",
+      "rules": [
+        "Tampilkan informasi Akad Nikah (KUA Tebet) dan Tasyakuran (Roemah Kraton) lengkap dengan detail lokasi/alamatnya.",
+        "Hapus label teks 'Lokasi Akad Nikah' dan 'Lokasi Tasyakuran', lalu ratakan padding & proporsi antar kartu agar simetris."
+      ]
+    },
+    "single_source_resolution": "Pastikan resolver guestState/eventViewModel membaca swap ini secara eksplisit agar tidak ada fallback lama yang menukar balik isi umum vs prioritas."
+  },
+  "book_animation_all_links_and_viewports": {
+    "scope": "all_breakpoints_and_all_links",
+    "rules": [
+      "Aktifkan animasi buku pada border-box Wedding Event di mobile, tablet, dan desktop untuk link umum maupun link prioritas.",
+      "Pertahankan siklus masuk saat scroll ke #acara, menghilang/menutup saat keluar viewport, dan masuk kembali saat di-scroll ulang.",
+      "Gunakan transisi compositor-only (transform & opacity), bersihkan will-change setelah selesai, dan hindari getBoundingClientRect() berulang."
+    ]
+  },
+  "copy_cleanup_and_proportions": {
+    "remove_location_headers": [
+      "Hapus tulisan 'Lokasi Tasyakuran' dan 'Lokasi Akad Nikah' pada kartu/kolom lokasi.",
+      "Sesuaikan gap, min-height, dan alignment ikon/teks/tombol (Simpan Jadwal, Salin alamat, Maps) agar tetap rapi, seimbang, dan tidak meninggalkan ruang kosong berlebih."
+    ]
+  },
+  "optimized_footer_flowers": {
+    "surface": "footer",
+    "rules": [
+      "Kembalikan ornamen bunga pada footer dengan aset/render yang sudah dioptimasi (ukuran gambar/SVG proporsional, tanpa filter: blur atau animasi layout/repaint berat).",
+      "Gunakan transform/opacity compositor-only (atau statis bila perlu), pointer-events: none, dan hormati @media (prefers-reduced-motion: reduce)."
+    ]
+  },
+  "output_contract": [
+    "Diff/patch terarah (before/after) untuk pemetaan umum vs prioritas, penghapusan label lokasi, animasi buku semua link/responsif, dan bunga footer",
+    "Checklist verifikasi: link umum (Tasyakuran saja), link prioritas (Akad + Tasyakuran), label lokasi terhapus, bunga footer muncul tanpa lag, INP < 200 ms & CLS = 0"
+  ]
+}

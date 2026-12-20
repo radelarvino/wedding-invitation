@@ -145,8 +145,10 @@ function detectPriorityGuest() {
 }
 
 /**
- * Menyelaraskan kelas .is-priority-guest pada body serta visibilitas acara Tasyakuran saja
- * pada bagian wedding event (#acara), lalu menjadwalkan kalibrasi ulang tata letak/scroll.
+ * Menyelaraskan kelas .is-priority-guest pada body serta cakupan acara:
+ * - Tamu umum (default / ?vip=0 / ?tier=umum): Tasyakuran saja
+ * - Tamu prioritas (?vip=1 / ?tier=priority / ?k=): Akad Nikah & Tasyakuran
+ * Lalu menjadwalkan kalibrasi ulang tata letak/scroll.
  * @returns {boolean}
  */
 function syncPriorityGuestMode() {
@@ -154,15 +156,20 @@ function syncPriorityGuestMode() {
   if (isPriority) guest.priority = true;
   document.body.classList.toggle("is-priority-guest", isPriority);
 
+  const desiredMode = isPriority ? "priority" : "general";
+  const desiredScope = isPriority ? "akad_nikah_and_tasyakuran" : "tasyakuran_only";
+
   const acaraSec = $("#acara");
   if (acaraSec) {
-    acaraSec.setAttribute("data-event-type", isPriority ? "tasyakuran" : "wedding-event");
+    acaraSec.setAttribute("data-event-type", isPriority ? "wedding-event" : "tasyakuran");
+    acaraSec.setAttribute("data-event-scope", desiredScope);
   }
 
   const evEl = $("#ev");
   if (evEl) {
-    const desiredMode = isPriority ? "priority" : "general";
-    if (evEl.dataset.eventMode !== desiredMode) renderEventPage(evEl, isPriority);
+    if (evEl.dataset.eventMode !== desiredMode || evEl.dataset.eventScope !== desiredScope) {
+      renderEventPage(evEl, isPriority);
+    }
   }
 
   requestAnimationFrame(() => {
@@ -412,7 +419,6 @@ function renderCover() {
     opNames.classList.add("ready");
   }
 
-  const evs = C.events.filter(e => !e.only || (e.only === "priority" && guest.priority));
   const opDate = $("#opDate");
   if (opDate) opDate.textContent = C.coverDate || "11.1.2027";
 
@@ -555,20 +561,23 @@ function venueBookHTML(e) {
   const loc = C.locations[i];
   const mapDest = encodeURIComponent((loc && (loc.query || loc.address)) || e.location || C.venue);
   if (!loc) {
-    return `<div class="evp-venue">
-      <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
-      <span class="evp-kicker">Lokasi</span>
-      <h4 class="evp-place">${esc(e.name)}</h4>
+    return `<div class="evp-venue ev-leaf-grid ev-leaf-grid--no-kicker">
+      <span class="evp-pin ev-icon-badge" aria-hidden="true">${ic("pin")}</span>
+      <h4 class="evp-place ev-title">${esc(e.name)}</h4>
+      <p class="evp-addr ev-detail"></p>
+      <div class="evp-actions ev-actions">
+        <span class="ev-btn-spacer" aria-hidden="true"></span>
+        <span class="ev-btn-spacer" aria-hidden="true"></span>
+      </div>
     </div>`;
   }
-  return `<div class="evp-venue">
-    <span class="evp-pin" aria-hidden="true">${ic("pin")}</span>
-    <span class="evp-kicker">Lokasi ${esc(loc.event || e.name)}</span>
-    <h4 class="evp-place">${esc(loc.place)}</h4>
-    <p class="evp-addr">${esc(loc.address)}</p>
-    <div class="evp-actions">
-      <button class="btn ghost evp-copy" type="button" data-copy="${i}">${ic("copy")} Salin alamat</button>
-      <a class="btn ev-map-btn" href="https://www.google.com/maps/dir/?api=1&destination=${mapDest}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(loc.place)} di Google Maps">${ic("pin")} Maps</a>
+  return `<div class="evp-venue ev-leaf-grid ev-leaf-grid--no-kicker">
+    <span class="evp-pin ev-icon-badge" aria-hidden="true">${ic("pin")}</span>
+    <h4 class="evp-place ev-title">${esc(loc.place)}</h4>
+    <p class="evp-addr ev-detail">${esc(loc.address)}</p>
+    <div class="evp-actions ev-actions">
+      <button class="btn ghost evp-copy ev-btn" type="button" data-copy="${i}">${ic("copy")}<span>Salin alamat</span></button>
+      <a class="btn ev-map-btn ev-btn" href="https://www.google.com/maps/dir/?api=1&destination=${mapDest}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(loc.place)} di Google Maps">${ic("pin")}<span>Maps</span></a>
     </div>
   </div>`;
 }
@@ -609,10 +618,9 @@ function renderPriorityBook(evEl, tasyakuranEv) {
 }
 
 /**
- * Satu buku, satu halaman: Akad Nikah (kiri) dan Tasyakuran (kanan) beserta lokasinya
- * dalam satu bingkai. Bagian atas kartu menampilkan waktu, nama acara, dan tombol
- * Maps/Simpan Jadwal; bagian bawah menampilkan lokasi dan tombol Salin alamat.
- * Tamu prioritas memakai tampilan buku (lihat renderPriorityBook).
+ * Render satu halaman buku acara (fallback sinkron bila modul MVC belum siap):
+ * - Tamu umum (default): Tasyakuran saja (kiri: jadwal, kanan: Roemah Kraton)
+ * - Tamu prioritas (?vip=1 / ?tier=priority / ?k=): Akad Nikah & Tasyakuran lengkap
  */
 function renderEventPage(evEl, isPriority) {
   if (!evEl) return;
@@ -628,15 +636,76 @@ function renderEventPage(evEl, isPriority) {
     initEventBook(evEl);
     return;
   }
-  evEl.dataset.eventMode = isPriority ? "priority" : "general";
-  const ordered = isPriority
-    ? [C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0]]
-    : C.events.filter(e => !e.only);
-  evEl.innerHTML = `<div class="ev-pages" id="evPages" data-book-mode="${isPriority ? "priority" : "general"}">${ordered.map((evItem, idx) => `
-    <div class="ev-spread${idx === 0 ? " is-active-spread" : ""}" data-spread-index="${idx}" data-event-type="${esc(evItem.type || "")}"${idx === 0 ? "" : " hidden"}>
-      ${eventLeftLeafHTML(evItem, evItem.type || "")}
-      ${eventRightLocationLeafHTML(evItem, evItem.type || "")}
-    </div>`).join("")}</div>`;
+
+  const desiredMode = isPriority ? "priority" : "general";
+  const desiredScope = isPriority ? "akad_nikah_and_tasyakuran" : "tasyakuran_only";
+  evEl.dataset.eventMode = desiredMode;
+  evEl.dataset.eventScope = desiredScope;
+
+  if (isPriority) {
+    const akad = C.events.find(e => e.type === "akad");
+    const tasyakuran = C.events.find(e => e.type === "tasyakuran");
+    const ordered = [akad, tasyakuran].filter(Boolean);
+    evEl.innerHTML = `<div class="ev-pages" id="evPages" data-book-mode="priority-combined" data-event-scope="${desiredScope}">
+      <div class="ev-spread ev-book-spread ev-book-spread--combined is-active-spread" data-spread-index="0" data-event-scope="${desiredScope}">
+        ${ordered.map((evItem, idx) => {
+          const i = C.locations.findIndex(l => l.event === evItem.name || l.id === evItem.type);
+          const loc = C.locations[i];
+          const mapDest = encodeURIComponent((loc && (loc.query || loc.address)) || evItem.location || C.venue);
+          const sideClass = idx === 0 ? "ev-leaf--left" : "ev-leaf--right";
+          const venueBlock = loc
+            ? `<div class="evp-venue ev-combined-venue">
+                <span class="evp-pin ev-icon-badge" aria-hidden="true">${ic("pin")}</span>
+                <h4 class="evp-place ev-title">${esc(loc.place)}</h4>
+                <p class="evp-addr ev-detail">${esc(loc.address)}</p>
+                <div class="evp-actions ev-actions">
+                  <button class="btn ghost evp-copy ev-btn" type="button" data-copy="${i}">${ic("copy")}<span>Salin alamat</span></button>
+                  <a class="btn ev-map-btn ev-btn" href="https://www.google.com/maps/dir/?api=1&destination=${mapDest}" target="_blank" rel="noopener" aria-label="Buka lokasi ${esc(loc.place)} di Google Maps">${ic("pin")}<span>Maps</span></a>
+                </div>
+              </div>`
+            : "";
+          return `<article class="evc ev-leaf ${sideClass} ev-combined-leaf card is-in pt-ready" data-event-type="${esc(evItem.type || "")}">
+            <div class="evb ev-leaf-inner ev-combined-top">
+              <div class="ev-leaf-grid">
+                <span class="ev-pin ev-icon-badge" aria-hidden="true">${ic("calendar")}</span>
+                <div class="ev-eyebrow ev-kicker">${ic("clock")}<span>${esc(evItem.time)}</span></div>
+                <h3 class="ev-title">${esc(evItem.name)}</h3>
+                <p class="ev-date ev-detail">${esc(evItem.label)}</p>
+                <div class="ev-actions">
+                  <a class="btn ghost ev-btn" href="${calendarURL(evItem)}" target="_blank" rel="noopener">${ic("calendar")}<span>Simpan Jadwal</span></a>
+                </div>
+              </div>
+            </div>
+            <div class="evp evp--page ev-leaf-inner ev-combined-bottom">${venueBlock}</div>
+          </article>`;
+        }).join("")}
+      </div>
+    </div>`;
+  } else {
+    const tasyakuran = C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0];
+    evEl.innerHTML = `<div class="ev-pages" id="evPages" data-book-mode="general-tasyakuran" data-event-scope="${desiredScope}">
+      <div class="ev-spread ev-book-spread ev-book-spread--single-event is-active-spread" data-spread-index="0" data-event-type="${esc((tasyakuran && tasyakuran.type) || "tasyakuran")}" data-event-scope="${desiredScope}">
+        ${tasyakuran ? `<article class="evc ev-leaf ev-leaf--left event-left card is-in pt-ready" data-event-type="${esc(tasyakuran.type || "tasyakuran")}">
+          <div class="evb ev-leaf-inner">
+            <div class="ev-leaf-grid">
+              <span class="ev-pin ev-icon-badge" aria-hidden="true">${ic("calendar")}</span>
+              <div class="ev-eyebrow ev-kicker">${ic("clock")}<span>${esc(tasyakuran.time)}</span></div>
+              <h3 class="ev-title">${esc(tasyakuran.name)}</h3>
+              <p class="ev-date ev-detail">${esc(tasyakuran.label)}</p>
+              <div class="ev-actions">
+                <a class="btn ghost ev-btn" href="${calendarURL(tasyakuran)}" target="_blank" rel="noopener">${ic("calendar")}<span>Simpan Jadwal</span></a>
+                <span class="ev-btn-spacer" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="evc ev-leaf ev-leaf--right event-right card is-in pt-ready" data-event-type="${esc(tasyakuran.type || "tasyakuran")}">
+          <div class="evp evp--page ev-leaf-inner">${venueBookHTML(tasyakuran)}</div>
+        </article>` : ""}
+      </div>
+    </div>`;
+  }
+
   initEventPointer(evEl);
   initEventBook(evEl);
 }
@@ -657,8 +726,11 @@ function renderContent() {
   const motiveEl = $("#motive");
   if (motiveEl) motiveEl.textContent = C.motive;
 
-  const evs = C.events.filter(e => !e.only || (e.only === "priority" && isPriority));
-  const primaryEvent = (isPriority ? evs.find(e => e.type === "tasyakuran") : evs[0]) || evs[0] || C.events[0];
+  const primaryEvent = (window.WeddingMVC && typeof window.WeddingMVC.getPrimaryEvent === "function")
+    ? window.WeddingMVC.getPrimaryEvent(C.events, isPriority)
+    : (isPriority
+        ? (C.events.find(e => e.type === "akad") || C.events[0])
+        : (C.events.find(e => e.type === "tasyakuran") || C.events[1] || C.events[0]));
   const dp = Object.fromEntries(new Intl.DateTimeFormat("id-ID", {
     weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta"
   }).formatToParts(new Date(primaryEvent.start)).map(p => [p.type, p.value]));
@@ -2374,12 +2446,25 @@ function initEventPointer(scope = document) {
   });
 }
 
-/* ====== 12a-2. BUKU ACARA: BUKA 50% VIEWPORT & KOREOGRAFI DUA ARAH GPU ======
-   1 -> 2 (next): Lembar kanan halaman 1 terangkat ke kiri (rotateY -180deg),
-                  lalu Tasyakuran (kiri) masuk disusul lokasi Roemah Kraton (kanan).
-   2 -> 1 (prev): Lembar kiri halaman 2 terangkat ke kanan (rotateY +180deg)
-                  + lembar kanan shape-out, lalu KUA Tebet (kanan) masuk disusul
-                  Akad Nikah (kiri). */
+/* ====== 12a-2. BUKU ACARA: ANIMASI BUKU SEMUA LINK & SEMUA VIEWPORT ======
+   Siklus masuk saat scroll ke #acara, menutup/menghilang saat keluar viewport,
+   dan masuk kembali saat di-scroll ulang.
+   - Compositor-only (transform & opacity)
+   - Zero getBoundingClientRect() / offsetHeight reads
+   - will-change hanya aktif selama transisi (.is-book-animating) lalu dibersihkan */
+let bookAnimTimer = 0;
+function setBookState(ev, isOpen) {
+  if (!ev) return;
+  const wasOpen = ev.classList.contains("book-in");
+  if (wasOpen === isOpen) return;
+  ev.classList.add("is-book-animating");
+  ev.classList.toggle("book-in", isOpen);
+  clearTimeout(bookAnimTimer);
+  bookAnimTimer = setTimeout(() => {
+    ev.classList.remove("is-book-animating");
+  }, 1520);
+}
+
 function initEventBook(scope = document) {
   const ev = scope && scope.matches && scope.matches(".ev")
     ? scope
@@ -2392,12 +2477,15 @@ function initEventBook(scope = document) {
     return;
   }
 
-  const threshold = Math.min(0.68, Math.max(0.28, (innerHeight * 0.68) / Math.max(1, ev.offsetHeight || 420)));
   const io = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      ev.classList.toggle("book-in", entry.isIntersecting);
-    });
-  }, { threshold, rootMargin: "0px 0px -4% 0px" });
+    const entry = entries[entries.length - 1];
+    if (!entry) return;
+    if (entry.isIntersecting && entry.intersectionRatio >= 0.16) {
+      setBookState(ev, true);
+    } else if (!entry.isIntersecting || entry.intersectionRatio <= 0.01) {
+      setBookState(ev, false);
+    }
+  }, { threshold: [0, 0.16], rootMargin: "-4% 0px -4% 0px" });
   io.observe(ev);
 }
 
@@ -2577,6 +2665,24 @@ function initFloral() {
       });
     });
   });
+
+  const closingFlorals = document.querySelector("#hadiah > .closing-florals");
+  if (closingFlorals && !closingFlorals.dataset.cfWatch) {
+    closingFlorals.dataset.cfWatch = "1";
+    let closingVisible = false;
+    const syncClosingMotion = () => {
+      const active = closingVisible && !reduceMotion && !document.hidden;
+      closingFlorals.classList.toggle("is-visible", active);
+    };
+    if ("IntersectionObserver" in window && !reduceMotion) {
+      const cfObserver = new IntersectionObserver(entries => {
+        closingVisible = Boolean(entries[0] && entries[0].isIntersecting);
+        syncClosingMotion();
+      }, { threshold: 0.05 });
+      cfObserver.observe(closingFlorals);
+    }
+    document.addEventListener("visibilitychange", syncClosingMotion);
+  }
 
   if (!initFloral._visBound) {
     initFloral._visBound = true;

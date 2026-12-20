@@ -5,14 +5,22 @@
  * and wires cross-tab reactive sync when administrators edit or hide wishes.
  */
 
-import { resolveGuestMode, normalizeGuestPayload, canPerformAdminAction } from "../models/guestStateModel.js";
+import {
+  EVENT_SCOPE,
+  getEventScope,
+  resolveVisibleEvents,
+  getPrimaryEvent,
+  resolveGuestMode,
+  normalizeGuestPayload,
+  canPerformAdminAction
+} from "../models/guestStateModel.js?v=2";
 import {
   WISHES_SYNC_KEY,
   applyWishOverrides,
   normalizeWish,
   normalizeWishIndex
 } from "../models/wishesStoreModel.js?v=2";
-import { renderEventBookView } from "../views/eventBookView.js?v=3";
+import { renderEventBookView } from "../views/eventBookView.js?v=4";
 import {
   renderRsvpCountControl,
   renderWishCardHTML,
@@ -265,6 +273,10 @@ function createWishDeckController({ stage, car, countEl, prevBtn, nextBtn, inter
 }
 
 export const WeddingMVC = {
+  EVENT_SCOPE,
+  getEventScope,
+  resolveVisibleEvents,
+  getPrimaryEvent,
   resolveGuestMode,
   normalizeGuestPayload,
   canPerformAdminAction,
