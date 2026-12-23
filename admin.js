@@ -118,6 +118,7 @@ function guestLink(g) {
   if (!raw) return "";
   try {
     const url = new URL(raw, location.href);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
     const max = Math.max(1, +(g && (g.maxPax > 1 ? g.maxPax : g.max)) || 1);
     const prio = String((g && g.tipe) || "Prioritas").toLowerCase() !== "umum";
     if (!prio && !url.searchParams.has("vip")) url.searchParams.set("vip", "0");
@@ -125,7 +126,7 @@ function guestLink(g) {
     url.searchParams.set("pax", String(max));
     return url.toString();
   } catch (_) {
-    return raw;
+    return "";
   }
 }
 function waMessage(g) {
@@ -200,6 +201,7 @@ async function readJson(res) {
 async function apiLogin(username, password) {
   const res = await fetch(API, {
     method: "POST",
+    referrerPolicy: "no-referrer",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ action: "login", username, password })
   });
@@ -210,7 +212,7 @@ async function apiLogin(username, password) {
 async function apiGet(type) {
   const url = new URL(API);
   url.search = new URLSearchParams({ action: "admin", token: state.token, type });
-  const res = await fetch(url.toString(), { cache: "no-store" });
+  const res = await fetch(url.toString(), { cache: "no-store", referrerPolicy: "no-referrer" });
   const json = await readJson(res);
   if (!json || json.ok === false) throw new Error((json && json.error) || "Permintaan gagal.");
   return json.data;
@@ -218,6 +220,7 @@ async function apiGet(type) {
 async function apiPost(payload) {
   const res = await fetch(API, {
     method: "POST",
+    referrerPolicy: "no-referrer",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ ...payload, token: state.token })
   });
@@ -259,20 +262,16 @@ function setBusy(on) {
   $("#refreshBtn").innerHTML = on ? `${ic("refresh")} Memuat…` : `${ic("refresh")} Muat ulang`;
 }
 
-/* ---------- login & sesi ---------- */
+/* ---------- login & sesi (token hanya di memori JS, tidak disimpan ke Web Storage) ---------- */
 function readSession() {
-  try {
-    const raw = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-    return raw && raw.token ? raw : null;
-  } catch (_) { return null; }
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+  return null;
 }
 function saveSession() {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-    token: state.token, username: state.username, name: state.name, role: state.role
-  }));
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
 }
 function clearSession() {
-  sessionStorage.removeItem(SESSION_KEY);
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
 }
 function applyRoleUI() {
   const admin = isAdmin();
@@ -338,6 +337,7 @@ function hideMfaGate() {
 async function mfaPost(payload) {
   const res = await fetch(API, {
     method: "POST",
+    referrerPolicy: "no-referrer",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
   });
@@ -405,6 +405,7 @@ function logout(expired) {
   if (!state.demo && state.token && API) {
     fetch(API, {
       method: "POST",
+      referrerPolicy: "no-referrer",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "logout", token: state.token })
     }).catch(() => {});

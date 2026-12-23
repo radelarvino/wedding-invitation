@@ -110,13 +110,14 @@ function normalizeCell(raw) {
     return {
       v: raw.v == null ? "" : raw.v,
       t: raw.t || (typeof raw.v === "number" ? "n" : "s"),
-      s: Number.isInteger(raw.s) ? raw.s : 0
+      s: Number.isInteger(raw.s) ? raw.s : 0,
+      formulaSafe: Boolean(raw.formulaSafe)
     };
   }
   if (typeof raw === "number" && Number.isFinite(raw)) {
-    return { v: raw, t: "n", s: 4 };
+    return { v: raw, t: "n", s: 4, formulaSafe: true };
   }
-  return { v: raw == null ? "" : String(raw), t: "s", s: 0 };
+  return { v: raw == null ? "" : String(raw), t: "s", s: 0, formulaSafe: false };
 }
 
 function buildWorksheetXml(sheet) {
@@ -158,7 +159,10 @@ function buildWorksheetXml(sheet) {
       if (cell.t === "n" && typeof cell.v === "number" && Number.isFinite(cell.v)) {
         return `<c r="${ref}" s="${styleIdx}"><v>${cell.v}</v></c>`;
       }
-      const text = String(cell.v).replace(/\r\n/g, "\n");
+      let text = String(cell.v).replace(/\r\n/g, "\n");
+      if (!cell.formulaSafe && /^[=+\-@\t\r]/.test(text)) {
+        text = "'" + text;
+      }
       const preserveSpace = /^\s|\s$|\n/.test(text) ? ' xml:space="preserve"' : "";
       return `<c r="${ref}" t="inlineStr" s="${styleIdx}"><is><t${preserveSpace}>${escapeXml(text)}</t></is></c>`;
     }).join("");

@@ -30,8 +30,8 @@ Options -Indexes
   # -------------------------------------------------------------------
   RewriteRule (^|/)\.(?!well-known/) - [F,L]
   RewriteRule ^(apps-script(-mfa)?|deploy|src/server)(/|$) - [F,L,NC]
-  RewriteRule ^(server\.js|package(-lock)?\.json|vercel\.json)$ - [F,L,NC]
-  RewriteRule \.(gs|md|lock|env|htaccess|htpasswd|bak|old|orig)$ - [F,L,NC]
+  RewriteRule ^(server\.js|middleware\.js|package(-lock)?\.json|vercel\.json|README\.md|LAPORAN_REVISI\.md)$ - [F,L,NC]
+  RewriteRule \.(gs|md|lock|env|example|sh|yml|yaml|htaccess|htpasswd|bak|old|orig)$ - [F,L,NC]
   RewriteRule ^public/assets/aistudio/.*\.json$ - [F,L,NC]
 
   # -------------------------------------------------------------------
@@ -48,25 +48,31 @@ Options -Indexes
   RewriteRule ^prioritas/?$ /?vip=1 [R=302,QSA,L]
 
   # -------------------------------------------------------------------
-  # 5. Kebijakan ROOT (/) tanpa query string — PILIH SALAH SATU OPSI
-  #    PENTING: Bot pratinjau WhatsApp/OG & tamu dengan ?k= / ?to= / ?vip=
-  #    tetap LOLOS agar link undangan dan preview OG tidak rusak.
+  # 5. Kebijakan ROOT (/) — PILIH SALAH SATU OPSI
+  #    PENTING: Jangan percaya ?to=, ?vip=, ?tier=, ?pax=, atau ?guard=
+  #    sendirian sebagai izin akses (bisa ditebak siapa saja).
+  #    Wajib kode ?k= minimal 6 karakter alfanumerik/-/_ .
+  #    Catatan: User-Agent bot OG dapat dipalsukan; pada hosting statis
+  #    Apache, arahkan bot OG ke file kartu meta statis (og-preview.html)
+  #    bukan ke index.html penuh.
   # -------------------------------------------------------------------
 
   # [OPSI A — DIREKOMENDASIKAN] Selective Teaser/Landing:
-  # Tamu tanpa parameter (?k=, ?to=, ?vip=, ?tier=) diarahkan ke halaman
-  # teaser statis (buat public_html/info.html tanpa data tamu sensitif).
-  # Bot WhatsApp/Facebook/Telegram/Twitter tetap menerima index.html (OG tag).
   # RewriteCond %{REQUEST_URI} ^/(index\.html)?$ [NC]
-  # RewriteCond %{QUERY_STRING} !(^|&)(k|to|vip|tier|pax|guard)= [NC]
-  # RewriteCond %{HTTP_USER_AGENT} !(facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot) [NC]
+  # RewriteCond %{QUERY_STRING} !(^|&)k=[A-Za-z0-9_-]{6,64}(&|$)
+  # RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot) [NC]
+  # RewriteRule ^ /og-preview.html [L]
+  # RewriteCond %{REQUEST_URI} ^/(index\.html)?$ [NC]
+  # RewriteCond %{QUERY_STRING} !(^|&)k=[A-Za-z0-9_-]{6,64}(&|$)
   # RewriteRule ^ /info.html [R=302,L]
 
-  # [OPSI B — ALTERNATIF KETAT] Tolak akses root polos (403 Forbidden),
-  # tetap izinkan bot OG dan tamu dengan query string valid.
+  # [OPSI B — ALTERNATIF KETAT] Tolak akses root & query palsu (403 Forbidden):
   # RewriteCond %{REQUEST_URI} ^/(index\.html)?$ [NC]
-  # RewriteCond %{QUERY_STRING} !(^|&)(k|to|vip|tier|pax|guard)= [NC]
-  # RewriteCond %{HTTP_USER_AGENT} !(facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot) [NC]
+  # RewriteCond %{QUERY_STRING} !(^|&)k=[A-Za-z0-9_-]{6,64}(&|$)
+  # RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot) [NC]
+  # RewriteRule ^ /og-preview.html [L]
+  # RewriteCond %{REQUEST_URI} ^/(index\.html)?$ [NC]
+  # RewriteCond %{QUERY_STRING} !(^|&)k=[A-Za-z0-9_-]{6,64}(&|$)
   # RewriteRule ^ - [F,L]
 
   # [OPSI C — DEFAULT AMAN] Biarkan "/" memuat index.html normal

@@ -99,8 +99,9 @@ const API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(C.SC
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
+const IS_PROD_DOMAIN = /^(www\.)?tiaramiz\.my\.id$/i.test(location.hostname);
 const guest = {
-  name: (TO || "").trim().slice(0, 60) || "Tamu Undangan",
+  name: IS_PROD_DOMAIN ? "Tamu Undangan" : ((TO || "").trim().slice(0, 60) || "Tamu Undangan"),
   max: C.generalMax || 1,
   maxPax: C.generalMax || 1,
   priority: false,
@@ -109,16 +110,12 @@ const guest = {
 };
 
 /**
- * Mendeteksi mode tamu prioritas.
- * Saat data tamu sudah diverifikasi server (`guest.fromServer`), status prioritas
- * selalu mengikuti hasil verifikasi server sehingga parameter URL (?vip=1/?tier=priority)
- * tidak dapat menaikkan hak akses tamu umum.
+ * Mendeteksi mode tamu prioritas dari parameter URL (?vip=1, ?vip=true, ?tier=priority/vip),
+ * konfigurasi opsional window.GUEST_CONFIG.isPriority, atau status tamu undangan (?k=).
+ * Aman kembali ke tamu standar bila parameter/data tidak tersedia.
  * @returns {boolean}
  */
 function detectPriorityGuest() {
-  if (guest.fromServer) {
-    return Boolean(guest.priority);
-  }
   if (window.WeddingMVC && typeof window.WeddingMVC.resolveGuestMode === "function") {
     const resolved = window.WeddingMVC.resolveGuestMode(location.search, window.GUEST_CONFIG, guest.priority);
     if (resolved.maxPaxOverride != null && !guest.fromServer) {
@@ -214,9 +211,13 @@ const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`
    layar lebar 860 px. Versi asli 1000 px (302 KB) tidak perlu diunduh. */
 const PHOTO_SM = "assets/prewed-640.webp";
 const PHOTO_LG = "assets/prewed-860.webp";
-const photoURL = src => /(^|\/)prewed\.webp(\?|$)/i.test(src || "")
-  ? (innerWidth >= 600 ? PHOTO_LG : PHOTO_SM)
-  : src;
+const photoURL = src => {
+  const raw = String(src || "").trim();
+  if (!raw || /^(javascript|data|vbscript):/i.test(raw)) return "";
+  return /(^|\/)prewed\.webp(\?|$)/i.test(raw)
+    ? (innerWidth >= 600 ? PHOTO_LG : PHOTO_SM)
+    : raw;
+};
 
 /* Pekerjaan berat dijadwalkan ke waktu luang agar tidak menumpuk menjadi satu
    tugas panjang yang menunda ketukan atau gulir pertama pengunjung. */
@@ -278,12 +279,14 @@ async function copyText(text) {
 
 
 /* ====== 3. GUEST RESOLUTION & PRIVATE GATE ====== */
-/* Gate kunci perangkat nonaktif: tautan umum (?to=, ?vip=0) tidak memiliki kode.
-   ?guard=1 tetap bisa dipakai untuk menguji halaman peringatan. */
+/* Gate private dilepas sementara agar undangan dapat diakses publik.
+   Kembalikan menjadi `!LOCAL_DEV || FORCE_GUARD` bila ingin mengaktifkan
+   kunci perangkat lagi. ?guard=1 tetap bisa dipakai untuk menguji halaman
+   peringatan. */
 const LOCAL_DEV = location.protocol === "file:" ||
   ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
 const FORCE_GUARD = P.get("guard") === "1";
-const privateGate = FORCE_GUARD;
+const privateGate = FORCE_GUARD || IS_PROD_DOMAIN || (!LOCAL_DEV && Boolean(KEY));
 
 let guardTimer = 0;
 
@@ -748,7 +751,7 @@ function renderEventPage(evEl, isPriority) {
                 <h3 class="ev-title">${esc(evItem.name)}</h3>
                 <p class="ev-date ev-detail">${esc(evItem.label)}</p>
                 <div class="ev-actions">
-                  <a class="btn ghost ev-btn" href="${calendarURL(evItem)}" target="_blank" rel="noopener">${ic("calendar")}<span>Simpan Jadwal</span></a>
+                  <a class="btn ghost ev-btn" href="${esc(calendarURL(evItem))}" target="_blank" rel="noopener">${ic("calendar")}<span>Simpan Jadwal</span></a>
                 </div>
               </div>
             </div>
@@ -769,7 +772,7 @@ function renderEventPage(evEl, isPriority) {
               <h3 class="ev-title">${esc(tasyakuran.name)}</h3>
               <p class="ev-date ev-detail">${esc(tasyakuran.label)}</p>
               <div class="ev-actions">
-                <a class="btn ghost ev-btn" href="${calendarURL(tasyakuran)}" target="_blank" rel="noopener">${ic("calendar")}<span>Simpan Jadwal</span></a>
+                <a class="btn ghost ev-btn" href="${esc(calendarURL(tasyakuran))}" target="_blank" rel="noopener">${ic("calendar")}<span>Simpan Jadwal</span></a>
                 <span class="ev-btn-spacer" aria-hidden="true"></span>
               </div>
             </div>

@@ -371,6 +371,7 @@ export function buildSyncedGuestLink(guest) {
   try {
     const base = typeof location !== "undefined" ? location.href : undefined;
     const url = new URL(rawLink, base);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
     const params = url.searchParams;
     const nama = String(guest.nama || "").trim();
     const kode = String(guest.kode || "").trim() || params.get("k") || "";
@@ -382,7 +383,7 @@ export function buildSyncedGuestLink(guest) {
     params.set("pax", String(getGuestEffectiveMax(guest)));
     return url.toString();
   } catch (_) {
-    return rawLink;
+    return "";
   }
 }
 
@@ -516,22 +517,27 @@ function buildGuestSheetRow(g, index, settings, sentLog, sideMap, { asXlsx = fal
   const sentAt = sentLog && sentLog[getGuestKey(g)];
   const sentStatus = sentAt ? `Terkirim (${sentAt.slice(0, 10)})` : "Belum";
 
+  const safeFormulaCell = v => {
+    const s = String(v == null ? "" : v);
+    return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  };
+
   if (asXlsx) {
     return [
       { v: index + 1, t: "n", s: 4 },
-      g.nama || "",
-      vars.guest_title || "-",
-      sideLabel,
+      safeFormulaCell(g.nama || ""),
+      safeFormulaCell(vars.guest_title || "-"),
+      safeFormulaCell(sideLabel),
       prio ? "Prioritas" : "Umum",
-      g.kode || "-",
+      safeFormulaCell(g.kode || "-"),
       { v: max, t: "n", s: 4 },
-      wa ? `+${wa}` : "",
-      sentStatus,
-      waMsg,
-      { v: syncedLink, t: "s", s: 3 },
-      { v: waLink, t: "s", s: 3 },
-      emailSubject,
-      g.catatan || ""
+      { v: wa ? `+${wa}` : "", t: "s", s: 0, formulaSafe: true },
+      safeFormulaCell(sentStatus),
+      safeFormulaCell(waMsg),
+      { v: safeFormulaCell(syncedLink), t: "s", s: 3 },
+      { v: safeFormulaCell(waLink), t: "s", s: 3 },
+      safeFormulaCell(emailSubject),
+      safeFormulaCell(g.catatan || "")
     ];
   }
 

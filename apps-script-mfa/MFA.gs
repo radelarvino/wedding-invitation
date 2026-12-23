@@ -38,14 +38,35 @@ function mfaGate_(out) {
   var user = String((data.user && data.user.username) || '').trim().toLowerCase();
   var email = mfaEmail_(user);
   if (!email) return mfaError_('Akun ini tidak diizinkan membuka dashboard.');
-  if (mfaLocked_(user)) return mfaError_('Akun dikunci sementara. Coba lagi 30 menit lagi.');
 
-  var cache = CacheService.getScriptCache();
-  if (cache.get('mfacool:' + user)) return mfaError_('Tunggu 1 menit sebelum meminta kode baru.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (mfaLocked_(user)) return mfaError_('Akun dikunci sementara. Coba lagi 30 menit lagi.');
+    var cache = CacheService.getScriptCache();
+    if (cache.get('mfacool:' + user)) return mfaError_('Tunggu 1 menit sebelum meminta kode baru.');
+    var id = Utilities.getUuid() + Utilities.getUuid();
+    mfaKirim_(id, { user: user, payload: json, tries: 0 }, email);
+    return mfaJson_({ ok: true, data: { mfaRequired: true, challenge: id, maskedEmail: mfaSamarkan_(email) } });
+  } finally {
+    lock.releaseLock();
+  }
+}
 
-  var id = Utilities.getUuid() + Utilities.getUuid();
-  mfaKirim_(id, { user: user, payload: json, tries: 0 }, email);
-  return mfaJson_({ ok: true, data: { mfaRequired: true, challenge: id, maskedEmail: mfaSamarkan_(email) } });
+function mfaValidChallenge_(raw) {
+  var s = String(raw || '').trim();
+  return /^[a-f0-9-]{32,100}$/i.test(s) ? s : '';
+}
+
+function mfaSafeEqual_(a, b) {
+  var sa = String(a || '');
+  var sb = String(b || '');
+  var diff = sa.length ^ sb.length;
+  var len = Math.max(sa.length, sb.length);
+  for (var i = 0; i < len; i++) {
+    diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0);
+  }
+  return diff === 0;
 }
 
 function mfaKirim_(id, entry, email) {
@@ -62,17 +83,19 @@ function mfaKirim_(id, entry, email) {
 }
 
 function mfaVerify_(body) {
+  var challenge = mfaValidChallenge_(body && body.challenge);
+  if (!challenge) return mfaError_('Sesi verifikasi tidak valid.');
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     var cache = CacheService.getScriptCache();
-    var key = 'mfa:' + String(body.challenge || '');
+    var key = 'mfa:' + challenge;
     var raw = cache.get(key);
     if (!raw) return mfaError_('Kode sudah kedaluwarsa. Silakan masuk ulang.');
     var entry = JSON.parse(raw);
     if (mfaLocked_(entry.user) || !mfaEmail_(entry.user)) return mfaError_('Akses ditolak.');
 
-    if (mfaHash_(String(body.challenge), String(body.code || '').trim()) !== entry.hash) {
+    if (!mfaSafeEqual_(mfaHash_(challenge, String(body.code || '').trim()), entry.hash)) {
       entry.tries++;
       cache.put('mfafail:' + entry.user, String(Number(cache.get('mfafail:' + entry.user) || 0) + 1), 1800);
       if (entry.tries >= MFA_MAX_TRIES) cache.remove(key);
@@ -90,22 +113,35 @@ function mfaVerify_(body) {
 }
 
 function mfaResend_(body) {
-  var cache = CacheService.getScriptCache();
-  var raw = cache.get('mfa:' + String(body.challenge || ''));
-  if (!raw) return mfaError_('Sesi verifikasi berakhir. Silakan masuk ulang.');
-  var entry = JSON.parse(raw);
-  var email = mfaEmail_(entry.user);
-  if (!email) return mfaError_('Akses ditolak.');
-  if (cache.get('mfacool:' + entry.user)) return mfaError_('Tunggu 1 menit sebelum meminta kode baru.');
-  mfaKirim_(String(body.challenge), entry, email);
-  return mfaJson_({ ok: true, data: { maskedEmail: mfaSamarkan_(email) } });
+  var challenge = mfaValidChallenge_(body && body.challenge);
+  if (!challenge) return mfaError_('Sesi verifikasi tidak valid.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var cache = CacheService.getScriptCache();
+    var raw = cache.get('mfa:' + challenge);
+    if (!raw) return mfaError_('Sesi verifikasi berakhir. Silakan masuk ulang.');
+    var entry = JSON.parse(raw);
+    var email = mfaEmail_(entry.user);
+    if (!email || mfaLocked_(entry.user)) return mfaError_('Akses ditolak.');
+    if (cache.get('mfacool:' + entry.user)) return mfaError_('Tunggu 1 menit sebelum meminta kode baru.');
+    mfaKirim_(challenge, entry, email);
+    return mfaJson_({ ok: true, data: { maskedEmail: mfaSamarkan_(email) } });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
-/** Jumlah RSVP tidak boleh melebihi pax tamu di sheet, walau ?pax= di URL diubah. */
+/** Jumlah RSVP selalu berupa integer aman [1..cap] dan tidak melebihi pax tamu di sheet. */
 function mfaBatasiPax_(e, body) {
   var book = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = book && book.getSheetByName('Tamu');
-  if (!sheet) return e;
+  var requested = Math.floor(Number(body.jumlah));
+  var clampedDefault = isFinite(requested) && requested >= 1 ? requested : 1;
+  if (!sheet) {
+    body.jumlah = Math.min(clampedDefault, 1);
+    return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
+  }
   var rows = sheet.getDataRange().getValues();
   var head = rows.shift().map(function (h) { return String(h).trim().toLowerCase(); });
   var iNama = head.indexOf('nama'), iKode = head.indexOf('kode'),
@@ -115,13 +151,13 @@ function mfaBatasiPax_(e, body) {
   var cap = 0;
   rows.forEach(function (r) {
     var cocok = kode ? String(r[iKode]).trim().toUpperCase() === kode
-                     : String(r[iNama]).trim().toLowerCase() === nama;
+                     : (nama && String(r[iNama]).trim().toLowerCase() === nama);
     if (!cocok) return;
     var pax = iPax < 0 ? 0 : Number(r[iPax]) || 0;
     cap = Math.max(cap, pax > 1 ? pax : Number(r[iMax]) || pax || 1);
   });
-  if (!cap || !(Number(body.jumlah) > cap)) return e;
-  body.jumlah = cap;
+  var safeCap = cap > 0 ? cap : 1;
+  body.jumlah = Math.max(1, Math.min(safeCap, clampedDefault));
   return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
 }
 

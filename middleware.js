@@ -1,14 +1,17 @@
 // Vercel Routing Middleware (Edge Runtime — zero external dependencies)
-// Melindungi dashboard admin dengan HTTP Basic Auth, opsional ganti path ADMIN_ROUTE,
-// memblokir akses file internal, dan mendukung kebijakan opsional untuk root "/" (ROOT_POLICY).
+// Melindungi dashboard admin + asetnya dengan HTTP Basic Auth, normalisasi path anti-bypass,
+// memblokir akses file internal, dan menegakkan kebijakan ketat untuk root "/" (ROOT_POLICY)
+// termasuk opsional verifikasi tanda tangan HMAC-SHA256 (INVITE_SIGNING_SECRET).
 
 const encoder = new TextEncoder();
 
 export const config = {
-  matcher: ["/((?!assets/|src/|favicon\\.ico$|robots\\.txt$).*)"]
+  matcher: ["/((?!assets/|favicon\\.ico$|robots\\.txt$).*)"]
 };
 
 const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot/i;
+const GUEST_CODE_RE = /^[A-Za-z0-9_-]{6,64}$/;
+const SIG_HEX_RE = /^[a-f0-9]{16,64}$/i;
 
 const ADMIN_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
@@ -20,6 +23,8 @@ const ADMIN_HEADERS = {
   "Content-Security-Policy": "frame-ancestors 'none';"
 };
 
+const ADMIN_ASSET_RE = /^\/(admin\.js|admin\.css|src\/styles\/admin\.css|src\/controllers\/adminController\.js|src\/views\/adminPanelView\.js|src\/views\/broadcastView\.js|src\/views\/auditView\.js|src\/models\/broadcastModel\.js|src\/models\/auditModel\.js|src\/utils\/xlsxWriter\.js)$/i;
+
 function getEnv(name) {
   return typeof process !== "undefined" && process.env ? String(process.env[name] || "") : "";
 }
@@ -30,6 +35,31 @@ function getAdminRoute() {
     return raw.replace(/\/+$/, "");
   }
   return "/admin";
+}
+
+function normalizePathname(rawPathname) {
+  if (!rawPathname || typeof rawPathname !== "string") return "/";
+  let decoded = rawPathname;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    } catch {
+      return null;
+    }
+  }
+  if (decoded.includes("\0") || decoded.includes("\\")) return null;
+  const parts = [];
+  for (const seg of decoded.split("/")) {
+    if (!seg || seg === ".") continue;
+    if (seg === "..") {
+      parts.pop();
+    } else {
+      parts.push(seg);
+    }
+  }
+  return "/" + parts.join("/");
 }
 
 function passThrough(extraHeaders) {
@@ -46,14 +76,16 @@ function rewriteTo(targetUrl, extraHeaders) {
 
 function isBlockedInternalPath(pathname) {
   if (/^\/\.(?!well-known\/)/i.test(pathname)) return true;
+  if (/\/\.(?!well-known\/)/i.test(pathname)) return true;
   if (/^\/(apps-script(-mfa)?|deploy|src\/server)(\/|$)/i.test(pathname)) return true;
-  if (/^\/(server\.js|middleware\.js|package(-lock)?\.json|vercel\.json)$/i.test(pathname)) return true;
-  if (/\.(gs|md|lock|env|htaccess|htpasswd|bak|old|orig)$/i.test(pathname)) return true;
+  if (/^\/(server\.js|middleware\.js|package(-lock)?\.json|vercel\.json|README\.md|LAPORAN_REVISI\.md)$/i.test(pathname)) return true;
+  if (/\.(gs|md|lock|env|example|sh|yml|yaml|htaccess|htpasswd|bak|old|orig)$/i.test(pathname)) return true;
   if (/^\/public\/assets\/aistudio\/.*\.json$/i.test(pathname)) return true;
   return false;
 }
 
 function isSafePublicStaticAsset(pathname) {
+  if (ADMIN_ASSET_RE.test(pathname)) return false;
   return /\.(css|js|webp|jpg|jpeg|png|svg|ico|woff2|otf|mp3)$/i.test(pathname);
 }
 
@@ -78,6 +110,37 @@ async function safeEqual(a, b) {
   let diff = 0;
   for (let i = 0; i < bytesA.length; i++) diff |= bytesA[i] ^ bytesB[i];
   return diff === 0;
+}
+
+function bytesToHex(buf) {
+  const bytes = new Uint8Array(buf);
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0");
+  return out;
+}
+
+async function verifyInviteSignature(searchParams, secret) {
+  const sig = (searchParams.get("sig") || "").trim().toLowerCase();
+  if (!SIG_HEX_RE.test(sig)) return false;
+
+  const k = (searchParams.get("k") || "").trim();
+  const to = (searchParams.get("to") || "").trim();
+  const vip = (searchParams.get("vip") || "").trim().toLowerCase();
+  const tier = (searchParams.get("tier") || "").trim().toLowerCase();
+  const pax = (searchParams.get("pax") || "").trim();
+
+  const payload = [k, to, vip, tier, pax].join("|");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+  const expectedFull = bytesToHex(mac);
+  const expectedSlice = expectedFull.slice(0, sig.length);
+  return safeEqual(sig, expectedSlice);
 }
 
 function unauthorizedResponse(message) {
@@ -153,60 +216,68 @@ function safeRedirectUrl(raw, currentUrl) {
   }
 }
 
-const GUEST_ALLOWED_HEADERS = {
-  "Cache-Control": "no-store, no-cache, must-revalidate, private",
-  "Pragma": "no-cache",
-  "X-Robots-Tag": "noindex, nofollow, noarchive",
-  "Vary": "User-Agent"
-};
-
-// Bentuk tautan undangan: ?k= (kode tamu), ?to= (nama), ?vip= / ?tier= (jenis undangan).
-// /umum dan /prioritas dialihkan vercel.json ke ?vip=0 / ?vip=1.
-function hasValidGuestAccess(searchParams) {
+async function hasValidGuestAccess(searchParams) {
+  const signingSecret = getEnv("INVITE_SIGNING_SECRET").trim();
+  const k = (searchParams.get("k") || "").trim();
   const vip = (searchParams.get("vip") || "").trim().toLowerCase();
-  if (vip === "0" || vip === "1" || vip === "true" || vip === "false") return true;
-
   const tier = (searchParams.get("tier") || "").trim().toLowerCase();
-  if (tier === "umum" || tier === "general" || tier === "priority" || tier === "vip") return true;
+  const allowGeneral = getEnv("ALLOW_GENERAL_LINK").trim().toLowerCase() === "true";
 
-  if ((searchParams.get("k") || "").trim().length >= 2) return true;
-  return (searchParams.get("to") || "").trim().length >= 1;
+  // Jika tanda tangan HMAC aktif, wajib lolos verifikasi kriptografis (mencegah manipulasi ?to=, ?vip=, ?pax=, dan ?k= acak).
+  if (signingSecret) {
+    const sigOk = await verifyInviteSignature(searchParams, signingSecret);
+    if (!sigOk) return false;
+    if (k && GUEST_CODE_RE.test(k)) return true;
+    if (allowGeneral && (vip === "0" || vip === "false" || tier === "umum" || tier === "general")) return true;
+    return false;
+  }
+
+  // Tanpa INVITE_SIGNING_SECRET:
+  // - Tolak ?to= saja (seperti /?to=asal123), ?guard=1, ?vip=1, dan ?tier=vip tanpa kode ?k= yang valid.
+  // - Wajib kode undangan ?k= dengan format ketat (>= 6 karakter alfanumerik/-/_).
+  if (k && GUEST_CODE_RE.test(k)) {
+    return true;
+  }
+
+  // Opsional: hanya izinkan tautan tamu umum bila ALLOW_GENERAL_LINK=true diset eksplisit.
+  if (allowGeneral && (vip === "0" || vip === "false" || tier === "umum" || tier === "general")) {
+    return true;
+  }
+
+  return false;
 }
 
-function ogPreviewResponse() {
+function ogPreviewOnlyResponse(origin) {
+  const ogImage = `${origin}/assets/og-cover.jpg`;
   const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Denayu &amp; Ramiz">
+<meta property="og:site_name" content="Denayu & Ramiz">
 <meta property="og:locale" content="id_ID">
-<meta property="og:title" content="Undangan Pernikahan Denayu &amp; Ramiz">
-<meta property="og:description" content="Dengan penuh syukur kami mengundang Anda untuk berbagi kebahagiaan di hari istimewa kami, Senin, 11 Januari 2027.">
-<meta property="og:url" content="https://www.tiaramiz.my.id/">
-<meta property="og:image" content="https://radelarvino.github.io/wedding-invitation/assets/og-cover.jpg">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Foto prewedding Denayu dan Ramiz">
+<meta property="og:title" content="Undangan Pernikahan Denayu & Ramiz">
+<meta property="og:description" content="Silakan buka melalui tautan undangan resmi yang dikirimkan kepada Anda.">
+<meta property="og:image" content="${ogImage}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Undangan Pernikahan Denayu &amp; Ramiz">
-<meta name="twitter:description" content="Dengan penuh syukur kami mengundang Anda untuk berbagi kebahagiaan di hari istimewa kami, Senin, 11 Januari 2027.">
-<meta name="twitter:image" content="https://radelarvino.github.io/wedding-invitation/assets/og-cover.jpg">
+<meta name="twitter:title" content="Undangan Pernikahan Denayu & Ramiz">
+<meta name="twitter:description" content="Silakan buka melalui tautan undangan resmi yang dikirimkan kepada Anda.">
+<meta name="twitter:image" content="${ogImage}">
 <title>Undangan Pernikahan Denayu &amp; Ramiz</title>
 </head>
-<body></body>
+<body><p>Akses privat.</p></body>
 </html>`;
 
   return new Response(html, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "no-store, no-cache, must-revalidate, private",
       "X-Robots-Tag": "noindex, nofollow, noarchive",
       "X-Content-Type-Options": "nosniff",
-      "Vary": "User-Agent"
+      "Referrer-Policy": "no-referrer"
     }
   });
 }
@@ -254,7 +325,15 @@ function blockedRootResponse() {
 
 export default async function middleware(request) {
   const url = new URL(request.url);
-  const pathname = url.pathname || "/";
+  const pathname = normalizePathname(url.pathname || "/");
+
+  // 0. Tolak URL dengan encoding tidak valid atau karakter berbahaya
+  if (!pathname) {
+    return new Response("Bad Request", {
+      status: 400,
+      headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
+  }
 
   // 1. Blokir file internal, Apps Script, dokumentasi, dan JSON artifact
   if (isBlockedInternalPath(pathname)) {
@@ -276,15 +355,15 @@ export default async function middleware(request) {
     });
   }
 
-  // 3. Lindungi path dashboard admin dengan HTTP Basic Auth (Edge)
+  // 3. Lindungi path dashboard admin & seluruh modul JS/CSS admin dengan HTTP Basic Auth (Edge)
   const isCustomAdminHit = hasCustomAdmin && normalizedPath.toLowerCase() === adminRoute.toLowerCase();
-  const isDefaultAdminHit = !hasCustomAdmin && (normalizedPath === "/admin" || normalizedPath === "/admin.html");
+  const isDefaultAdminHit = !hasCustomAdmin && (normalizedPath.toLowerCase() === "/admin" || normalizedPath.toLowerCase() === "/admin.html");
+  const isAdminAssetHit = ADMIN_ASSET_RE.test(normalizedPath);
 
-  if (isCustomAdminHit || isDefaultAdminHit) {
+  if (isCustomAdminHit || isDefaultAdminHit || isAdminAssetHit) {
     const authError = await verifyBasicAuth(request);
     if (authError) return authError;
 
-    // Hilangkan trailing slash pada custom admin route agar path aset relatif tetap valid
     if (isCustomAdminHit && pathname !== adminRoute) {
       url.pathname = adminRoute;
       return Response.redirect(url.toString(), 308);
@@ -296,39 +375,40 @@ export default async function middleware(request) {
     return passThrough(ADMIN_HEADERS);
   }
 
-  // 4. Izinkan alias resmi /umum dan /prioritas (diteruskan ke redirect vercel.json -> /?vip=0|1)
+  // 4. Alias /umum dan /prioritas: hanya diteruskan bila ALLOW_GENERAL_LINK=true untuk /umum
   if (normalizedPath === "/umum" || normalizedPath === "/prioritas") {
+    const rootPolicy = (getEnv("ROOT_POLICY").trim() || "deny").toLowerCase();
+    const allowGeneral = getEnv("ALLOW_GENERAL_LINK").trim().toLowerCase() === "true";
+    if ((rootPolicy === "deny" || rootPolicy === "redirect") && !(normalizedPath === "/umum" && allowGeneral)) {
+      return blockedRootResponse();
+    }
     return passThrough();
   }
 
-  // 5. Lewatkan aset statis publik secara cepat
+  // 5. Lewatkan aset statis publik secara cepat (aset admin sudah ditahan di langkah 3)
   if (isSafePublicStaticAsset(pathname)) {
     return passThrough();
   }
 
-  // 6. Tahan / sembunyikan root "/" polos secara default (ROOT_POLICY: deny | redirect | allow)
-  //    Loloskan tautan undangan (?k=, ?to=, ?vip=, ?tier=).
-  //    Bot preview OG (WhatsApp, dll.) tanpa parameter hanya menerima meta tag OG.
-  const lowerNormPath = normalizedPath.toLowerCase();
-  if (lowerNormPath === "/" || lowerNormPath === "/index" || lowerNormPath === "/index.html") {
+  // 6. Tahan / sembunyikan root "/" dan tolak bypass ?to=asal123, ?vip=, ?tier=, ?k= pendek, atau User-Agent bot palsu.
+  if (pathname === "/" || pathname.toLowerCase() === "/index.html") {
     const rootPolicy = (getEnv("ROOT_POLICY").trim() || "deny").toLowerCase();
     if (rootPolicy === "deny" || rootPolicy === "redirect") {
-      if (hasValidGuestAccess(url.searchParams)) {
-        return passThrough(GUEST_ALLOWED_HEADERS);
-      }
-
-      const ua = request.headers.get("user-agent") || "";
-      if (OG_BOT_RE.test(ua)) {
-        return ogPreviewResponse();
-      }
-
-      if (rootPolicy === "redirect") {
-        const target = safeRedirectUrl(getEnv("ROOT_REDIRECT_URL"), url);
-        if (target) {
-          return Response.redirect(target, 302);
+      const hasGuestAccess = await hasValidGuestAccess(url.searchParams);
+      if (!hasGuestAccess) {
+        const ua = request.headers.get("user-agent") || "";
+        // Bot preview OG hanya mendapat kartu meta minimal — bukan isi index.html penuh.
+        if (OG_BOT_RE.test(ua)) {
+          return ogPreviewOnlyResponse(url.origin);
         }
+        if (rootPolicy === "redirect") {
+          const target = safeRedirectUrl(getEnv("ROOT_REDIRECT_URL"), url);
+          if (target) {
+            return Response.redirect(target, 302);
+          }
+        }
+        return blockedRootResponse();
       }
-      return blockedRootResponse();
     }
   }
 
