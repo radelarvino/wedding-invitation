@@ -97,6 +97,48 @@ app.get("/admin", adminBasicAuth, (_req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
+const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot/i;
+const ROOT_POLICY = String(process.env.ROOT_POLICY || "allow").trim().toLowerCase();
+const ROOT_REDIRECT_URL = String(process.env.ROOT_REDIRECT_URL || "").trim();
+
+function hasValidGuestQuery(query = {}) {
+  const vip = String(query.vip || "").trim().toLowerCase();
+  if (vip === "0" || vip === "1" || vip === "true" || vip === "false") return true;
+  const tier = String(query.tier || "").trim().toLowerCase();
+  if (tier === "umum" || tier === "general" || tier === "priority" || tier === "vip") return true;
+  if (String(query.k || "").trim().length >= 2) return true;
+  if (String(query.to || "").trim().length >= 1) return true;
+  if (String(query.guard || "") === "1") return true;
+  return false;
+}
+
+function safeRootRedirect(raw, reqHost) {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    if (reqHost && u.host === reqHost && (u.pathname === "/" || u.pathname === "/index.html")) return "";
+    return u.toString();
+  } catch {
+    return "";
+  }
+}
+
+app.use(["/", "/index.html"], (req, res, next) => {
+  if (req.path !== "/" && req.path !== "/index.html") return next();
+  if (ROOT_POLICY !== "deny" && ROOT_POLICY !== "redirect") return next();
+  if (hasValidGuestQuery(req.query)) return next();
+  if (OG_BOT_RE.test(String(req.headers["user-agent"] || ""))) return next();
+  if (ROOT_POLICY === "redirect") {
+    const target = safeRootRedirect(ROOT_REDIRECT_URL, req.headers.host);
+    if (target) return res.redirect(302, target);
+  }
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+  return res.status(403).type("text/html; charset=utf-8").send(
+    '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Akses Terbatas</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0E1527;color:#f3ebdd;font-family:system-ui,sans-serif;text-align:center;padding:24px"><main><h1>Halaman Tidak Tersedia</h1><p>Silakan buka melalui tautan undangan resmi yang dikirimkan kepada Anda.</p></main></body></html>'
+  );
+});
+
 app.use(express.static(__dirname, {
   extensions: ["html"],
   setHeaders(res, filePath) {

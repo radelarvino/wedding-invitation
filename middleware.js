@@ -9,7 +9,6 @@ export const config = {
 };
 
 const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot/i;
-const GUEST_PARAMS = ["k", "to", "vip", "tier", "pax", "guard"];
 
 const ADMIN_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
@@ -154,6 +153,65 @@ function safeRedirectUrl(raw, currentUrl) {
   }
 }
 
+function hasValidGuestAccess(searchParams) {
+  const vip = (searchParams.get("vip") || "").trim().toLowerCase();
+  if (vip === "0" || vip === "1" || vip === "true" || vip === "false") return true;
+
+  const tier = (searchParams.get("tier") || "").trim().toLowerCase();
+  if (tier === "umum" || tier === "general" || tier === "priority" || tier === "vip") return true;
+
+  const k = (searchParams.get("k") || "").trim();
+  if (k.length >= 2) return true;
+
+  const to = (searchParams.get("to") || "").trim();
+  if (to.length >= 1) return true;
+
+  if (searchParams.get("guard") === "1") return true;
+
+  return false;
+}
+
+function blockedRootResponse() {
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0E1527">
+<title>Akses Terbatas</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at top,#1c2a4d 0%,#0E1527 65%,#090e1a 100%);color:#f3ebdd;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+  main{max-width:440px;width:100%;padding:36px 28px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(243,235,221,.16);backdrop-filter:blur(8px)}
+  .eyebrow{margin:0 0 10px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#d6b88e}
+  h1{margin:0 0 12px;font-size:24px;font-weight:600}
+  p{margin:0;font-size:14px;line-height:1.65;color:rgba(243,235,221,.8)}
+</style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Akses Privat</p>
+    <h1>Halaman Tidak Tersedia</h1>
+    <p>Silakan buka halaman ini melalui tautan undangan resmi yang dikirimkan kepada Anda.</p>
+  </main>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 403,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store, no-cache, must-revalidate, private",
+      "Pragma": "no-cache",
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer"
+    }
+  });
+}
+
 export default async function middleware(request) {
   const url = new URL(request.url);
   const pathname = url.pathname || "/";
@@ -198,34 +256,33 @@ export default async function middleware(request) {
     return passThrough(ADMIN_HEADERS);
   }
 
-  // 4. Lewatkan aset statis publik secara cepat
+  // 4. Izinkan alias resmi /umum dan /prioritas (diteruskan ke redirect vercel.json -> /?vip=0|1)
+  if (normalizedPath === "/umum" || normalizedPath === "/prioritas") {
+    return passThrough();
+  }
+
+  // 5. Lewatkan aset statis publik secara cepat
   if (isSafePublicStaticAsset(pathname)) {
     return passThrough();
   }
 
-  // 5. Kebijakan opsional untuk root "/" polos (ROOT_POLICY: allow | deny | redirect)
+  // 6. Tahan / sembunyikan root "/" polos secara default (ROOT_POLICY: deny | redirect | allow)
+  //    Tetap meloloskan tautan tamu valid (?k=, ?to=, ?vip=, ?tier=) dan bot preview OG (WhatsApp, dll.)
   if (pathname === "/" || pathname === "/index.html") {
-    const rootPolicy = (getEnv("ROOT_POLICY").trim() || "allow").toLowerCase();
+    const rootPolicy = (getEnv("ROOT_POLICY").trim() || "deny").toLowerCase();
     if (rootPolicy === "deny" || rootPolicy === "redirect") {
-      const hasGuestParam = GUEST_PARAMS.some(p => url.searchParams.has(p));
+      const hasGuestAccess = hasValidGuestAccess(url.searchParams);
       const ua = request.headers.get("user-agent") || "";
       const isOgBot = OG_BOT_RE.test(ua);
 
-      if (!hasGuestParam && !isOgBot) {
+      if (!hasGuestAccess && !isOgBot) {
         if (rootPolicy === "redirect") {
           const target = safeRedirectUrl(getEnv("ROOT_REDIRECT_URL"), url);
           if (target) {
             return Response.redirect(target, 302);
           }
         }
-        return new Response("Undangan ini bersifat privat. Silakan buka melalui tautan yang dikirimkan.", {
-          status: 403,
-          headers: {
-            "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "no-store",
-            "X-Robots-Tag": "noindex, nofollow"
-          }
-        });
+        return blockedRootResponse();
       }
     }
   }
