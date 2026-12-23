@@ -88,8 +88,8 @@
         <div class="mfa-gate-note">
           <svg class="ic"><use href="#i-shield"/></svg>
           <div>
-            <b>Verifikasi 2 Langkah (MFA)</b>
-            <p>Masukkan kode 6 digit dari aplikasi Authenticator atau salah satu kode cadangan Anda.</p>
+            <b id="mfaGateTitle">Verifikasi 2 Langkah (MFA)</b>
+            <p id="mfaGateDesc">Masukkan kode 6 digit OTP atau salah satu kode cadangan Anda.</p>
           </div>
         </div>
         <div class="field">
@@ -97,6 +97,7 @@
           <input id="mfaCodeInput" name="code" type="text" inputmode="text" autocomplete="one-time-code" maxlength="16" placeholder="cth. 123456 atau XXXX-XXXX" required>
         </div>
         <button class="btn" type="submit" id="mfaGateBtn">Verifikasi &amp; masuk</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="mfaResendBtn" hidden><svg class="ic"><use href="#i-mail"/></svg> Kirim ulang OTP ke Gmail</button>
         <button class="btn btn-ghost btn-sm" type="button" id="mfaGateCancel">Kembali ke login</button>
         <p class="form-msg" id="mfaGateMsg" role="status"></p>
       </form>
@@ -255,6 +256,6 @@
 
 <script src="config.js?v=4"></script>
 <script type="module" src="src/controllers/adminController.js?v=7"></script>
-<script src="admin.js?v=14"></script>
+<script src="admin.js?v=16"></script>
 </body>
 </html>

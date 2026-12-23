@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import nodemailer from "nodemailer";
 import QRCode from "qrcode";
 import { z } from "zod";
 
@@ -11,6 +12,8 @@ const ROOT_DIR = path.resolve(__dirname, "../..");
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const TOTP_STEP_SECONDS = 30;
 const TOTP_DIGITS = 6;
+const EMAIL_OTP_TTL_MS = 5 * 60 * 1000;
+const EMAIL_RESEND_COOLDOWN_MS = 60 * 1000;
 const BACKUP_CODE_COUNT = 8;
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 10 * 60 * 1000;
@@ -29,9 +32,9 @@ function deriveKey(envValue, label) {
 const ENCRYPTION_KEY = deriveKey(process.env.MFA_ENCRYPTION_KEY, "MFA_ENCRYPTION_KEY");
 const SESSION_SECRET = deriveKey(process.env.MFA_SESSION_SECRET || process.env.MFA_ENCRYPTION_KEY, "MFA_SESSION_SECRET");
 
-// In-memory store (ephemeral container runtime; connect Cloud SQL/Firestore for cross-restart persistence)
-const mfaStore = new Map(); // normalizedUsername -> { username, role, mfaEnabled, secretEncrypted, pendingSecretEncrypted, backupCodeHashes: [], lastCounter: -1, updatedAt }
-const rateLimitStore = new Map(); // key -> { failures, lockedUntil }
+// In-memory store (ephemeral container/serverless runtime; connect Firestore/PostgreSQL for cross-restart persistence)
+const mfaStore = new Map();
+const rateLimitStore = new Map();
 
 const ALLOWED_SCRIPT_HOST = "script.google.com";
 const SCRIPT_URL_PATTERN = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
@@ -46,6 +49,37 @@ function readConfiguredScriptUrl() {
     if (match && SCRIPT_URL_PATTERN.test(match[1])) return match[1];
   } catch (_) {}
   return "";
+}
+
+function readGmailConfig() {
+  const user = String(process.env.GMAIL_USER || "").trim();
+  // Strip whitespace so pasted 16-char Google App Passwords ("abcd efgh ijkl mnop") work cleanly
+  const pass = String(process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
+  return { user, pass, configured: Boolean(user && pass) };
+}
+
+function escapeHtml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+export function normalizeEmail(raw) {
+  return String(raw || "").trim().toLowerCase().slice(0, 120);
+}
+
+export function maskEmailAddress(email) {
+  const clean = normalizeEmail(email);
+  const atIdx = clean.indexOf("@");
+  if (atIdx <= 0) return "";
+  const local = clean.slice(0, atIdx);
+  const domain = clean.slice(atIdx);
+  if (local.length <= 2) return `${local[0]}***${domain}`;
+  return `${local.slice(0, 2)}***${local.slice(-1)}${domain}`;
 }
 
 function normalizeUserKey(username) {
@@ -73,7 +107,7 @@ export function decryptSecret(payload) {
   return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
 }
 
-/* ---------- Base32 + RFC 6238 TOTP ---------- */
+/* ---------- Base32 + RFC 6238 TOTP (optional fallback) ---------- */
 function base32Encode(buf) {
   let bits = 0;
   let value = 0;
@@ -181,6 +215,131 @@ export function generateBackupCodes(count = BACKUP_CODE_COUNT) {
   return { plainCodes, hashedCodes };
 }
 
+/* ---------- Gmail SMTP OTP (CSPRNG + Salted Scrypt Hash) ---------- */
+export function generateOtpCode() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+export function hashOtp(code) {
+  const normalized = String(code || "").replace(/\D/g, "");
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(normalized, salt, 32).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+export function verifyOtpHash(code, stored) {
+  const normalized = String(code || "").replace(/\D/g, "");
+  if (!/^\d{6}$/.test(normalized)) return false;
+  const [salt, expectedHex] = String(stored || "").split(":");
+  if (!salt || !expectedHex) return false;
+  const derived = crypto.scryptSync(normalized, salt, 32);
+  const expected = Buffer.from(expectedHex, "hex");
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+async function sendOtpViaGmail(toEmail, otpCode, username) {
+  const gmail = readGmailConfig();
+  if (!gmail.configured) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Server belum memiliki GMAIL_USER & GMAIL_APP_PASSWORD. Tambahkan kedua variabel tersebut di Environment Variables server/Vercel agar kode OTP bisa dikirim ke Gmail."
+    };
+  }
+
+  const safeUser = escapeHtml(username);
+  const safeOtp = escapeHtml(otpCode);
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: gmail.user,
+      pass: gmail.pass
+    },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 10000
+  });
+
+  try {
+    await transporter.sendMail({
+      from: `"Dashboard Denayu & Ramiz" <${gmail.user}>`,
+      to: toEmail,
+      subject: `${otpCode} — Kode OTP Dashboard Undangan Denayu & Ramiz`,
+      text:
+        `Kode OTP Dashboard Undangan Denayu & Ramiz\n\n` +
+        `Akun: ${username}\n` +
+        `Kode OTP: ${otpCode}\n\n` +
+        `Berlaku selama 5 menit dan hanya dapat digunakan sekali. Jangan bagikan kode ini kepada siapa pun.`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:460px;margin:0 auto;padding:24px;border:1px solid #eadfcd;border-radius:14px;background:#fffdf8;color:#17234a">
+          <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#c85a82">Verifikasi 2 Langkah</p>
+          <h2 style="margin:0 0 12px;font-size:22px;font-weight:600;color:#17234a">Kode OTP Dashboard</h2>
+          <p style="margin:0 0 16px;font-size:14px;line-height:1.55;color:#3d4869">
+            Gunakan kode verifikasi berikut untuk masuk ke akun <b>${safeUser}</b> pada Dashboard Undangan Denayu &amp; Ramiz:
+          </p>
+          <div style="margin:18px 0;padding:16px;border-radius:12px;background:#101d3f;color:#f6ecd7;font-size:30px;font-weight:700;letter-spacing:0.28em;text-align:center">
+            ${safeOtp}
+          </div>
+          <p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#687394">
+            Kode ini berlaku selama <b>5 menit</b> dan hanya untuk sekali pakai. Jangan bagikan kode ini kepada siapa pun.
+          </p>
+        </div>`
+    });
+    return { ok: true };
+  } catch (err) {
+    const code = err && err.code ? ` (${err.code})` : "";
+    return {
+      ok: false,
+      status: 502,
+      error: `Gagal mengirim email OTP melalui Gmail${code}. Periksa kembali GMAIL_USER dan App Password 16 digit.`
+    };
+  }
+}
+
+async function issueAndSendEmailOtp(record, targetEmail, { usePendingEmail = false } = {}) {
+  const now = Date.now();
+  const lastSent = Number(record.lastOtpSentAt || 0);
+  const elapsed = now - lastSent;
+  if (lastSent > 0 && elapsed < EMAIL_RESEND_COOLDOWN_MS) {
+    const retryAfterSec = Math.ceil((EMAIL_RESEND_COOLDOWN_MS - elapsed) / 1000);
+    return {
+      ok: false,
+      status: 429,
+      retryAfterSec,
+      error: `Tunggu ${retryAfterSec} detik sebelum meminta kode OTP baru.`
+    };
+  }
+
+  const otpCode = generateOtpCode();
+  const sendRes = await sendOtpViaGmail(targetEmail, otpCode, record.username);
+  if (!sendRes.ok) {
+    return { ...sendRes, retryAfterSec: 0 };
+  }
+
+  record.pendingOtpHash = hashOtp(otpCode);
+  record.pendingOtpExpiresAt = now + EMAIL_OTP_TTL_MS;
+  record.lastOtpSentAt = now;
+  if (usePendingEmail) {
+    record.pendingEmailEncrypted = encryptSecret(targetEmail);
+  }
+  record.updatedAt = new Date().toISOString();
+  return {
+    ok: true,
+    expiresAt: record.pendingOtpExpiresAt,
+    retryAfterSec: Math.ceil(EMAIL_RESEND_COOLDOWN_MS / 1000),
+    maskedEmail: maskEmailAddress(targetEmail)
+  };
+}
+
+function getRecordMethod(record) {
+  if (!record || !record.mfaEnabled) return null;
+  if (record.mfaMethod === "email" && record.emailEncrypted) return "email";
+  if (record.secretEncrypted) return "totp";
+  return null;
+}
+
 /* ---------- Rate Limiting ---------- */
 function checkRateLimit(rateKey) {
   const now = Date.now();
@@ -268,7 +427,6 @@ async function verifyAppsScriptSession(scriptToken) {
     return { ok: false, error: "Sesi Apps Script tidak valid atau sudah berakhir." };
   }
 
-  // Only administrator accounts can read the accounts list on Apps Script
   const accountsJson = await checkEndpoint("accounts");
   const isAdminVerified = Boolean(accountsJson && accountsJson.ok !== false && Array.isArray(accountsJson.data));
   return {
@@ -289,7 +447,7 @@ export function requireMfaRole(allowedRoles = ["administrator", "moderator"]) {
       return res.status(403).json({ ok: false, error: "Forbidden: role tidak memiliki izin untuk aksi ini." });
     }
     const record = mfaStore.get(normalizeUserKey(payload.username));
-    const mfaRequired = Boolean(record && record.mfaEnabled);
+    const mfaRequired = Boolean(getRecordMethod(record));
     if (mfaRequired && payload.mfaVerified !== true) {
       return res.status(401).json({ ok: false, error: "Verifikasi MFA diperlukan untuk mengakses resource ini." });
     }
@@ -316,6 +474,10 @@ const challengeSchema = z.object({
 
 const tokenVerifySchema = z.object({
   code: z.string().trim().min(6).max(16)
+});
+
+const emailSetupSchema = z.object({
+  email: z.string().trim().email().max(120)
 });
 
 const disableSchema = z.object({
@@ -361,10 +523,35 @@ export function registerMfaRoutes(app) {
 
     clearAuthFailures(rateKey);
     const record = mfaStore.get(userKey);
-    const mfaEnabled = Boolean(record && record.mfaEnabled && record.secretEncrypted);
+    const activeMethod = getRecordMethod(record);
+    const mfaEnabled = Boolean(activeMethod);
+    const emailConfigured = readGmailConfig().configured;
     const now = Date.now();
 
     if (mfaEnabled) {
+      let otpSent = false;
+      let otpError = "";
+      let retryAfterSec = 0;
+      let maskedEmail = "";
+
+      if (activeMethod === "email") {
+        try {
+          const email = decryptSecret(record.emailEncrypted);
+          maskedEmail = maskEmailAddress(email);
+          const sent = await issueAndSendEmailOtp(record, email, { usePendingEmail: false });
+          if (sent.ok) {
+            otpSent = true;
+            retryAfterSec = sent.retryAfterSec;
+            mfaStore.set(userKey, record);
+          } else {
+            otpError = sent.error || "";
+            retryAfterSec = sent.retryAfterSec || 0;
+          }
+        } catch (_) {
+          otpError = "Gagal membaca alamat email terenkripsi.";
+        }
+      }
+
       const challengeToken = signToken({
         kind: "challenge",
         username: userKey,
@@ -378,7 +565,13 @@ export function registerMfaRoutes(app) {
           username: userKey,
           role: verifiedRole,
           mfaEnabled: true,
+          mfaMethod: activeMethod,
           requiresMfa: true,
+          maskedEmail,
+          otpSent,
+          otpError,
+          retryAfterSec,
+          emailConfigured,
           challengeToken
         }
       });
@@ -397,7 +590,9 @@ export function registerMfaRoutes(app) {
         username: userKey,
         role: verifiedRole,
         mfaEnabled: false,
+        mfaMethod: null,
         requiresMfa: false,
+        emailConfigured,
         sessionToken,
         backupCodesRemaining: 0
       }
@@ -410,20 +605,186 @@ export function registerMfaRoutes(app) {
       return res.status(401).json({ ok: false, error: "Sesi keamanan tidak valid." });
     }
     const record = mfaStore.get(normalizeUserKey(auth.username));
+    const activeMethod = getRecordMethod(record);
+    let maskedEmail = "";
+    if (record && record.emailEncrypted) {
+      try { maskedEmail = maskEmailAddress(decryptSecret(record.emailEncrypted)); } catch (_) {}
+    }
     return res.json({
       ok: true,
       data: {
         username: auth.username,
         role: auth.role,
-        mfaEnabled: Boolean(record && record.mfaEnabled),
+        mfaEnabled: Boolean(activeMethod),
+        mfaMethod: activeMethod,
+        maskedEmail,
+        emailConfigured: readGmailConfig().configured,
         mfaVerified: auth.mfaVerified === true,
-        pendingSetup: Boolean(record && record.pendingSecretEncrypted),
+        pendingSetup: Boolean(record && (record.pendingSecretEncrypted || record.pendingEmailEncrypted)),
         backupCodesRemaining: record && Array.isArray(record.backupCodeHashes) ? record.backupCodeHashes.length : 0,
         persistence: "in-memory"
       }
     });
   });
 
+  /* ---------- Gmail OTP Setup, Confirm & Resend ---------- */
+  app.post("/api/mfa/email/setup", async (req, res) => {
+    const auth = getAuthContext(req);
+    if (!auth) {
+      return res.status(401).json({ ok: false, error: "Masuk terlebih dahulu untuk mengatur OTP Gmail." });
+    }
+    const parsed = emailSetupSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({ ok: false, error: "Masukkan alamat email yang valid (contoh: nama@gmail.com)." });
+    }
+    const targetEmail = normalizeEmail(parsed.data.email);
+    const userKey = normalizeUserKey(auth.username);
+    const existing = mfaStore.get(userKey);
+    if (existing && getRecordMethod(existing) && auth.mfaVerified !== true) {
+      return res.status(403).json({ ok: false, error: "Verifikasi kode MFA saat ini sebelum mengubah metode." });
+    }
+
+    const record = {
+      ...(existing || {}),
+      username: auth.username,
+      role: auth.role,
+      mfaEnabled: Boolean(existing && existing.mfaEnabled),
+      backupCodeHashes: existing ? existing.backupCodeHashes : [],
+      lastCounter: existing ? existing.lastCounter : -1,
+      updatedAt: new Date().toISOString()
+    };
+
+    const sent = await issueAndSendEmailOtp(record, targetEmail, { usePendingEmail: true });
+    if (!sent.ok) {
+      return res.status(sent.status || 502).json({
+        ok: false,
+        error: sent.error,
+        retryAfterSec: sent.retryAfterSec || 0
+      });
+    }
+
+    mfaStore.set(userKey, record);
+    return res.json({
+      ok: true,
+      data: {
+        maskedEmail: sent.maskedEmail,
+        expiresAt: sent.expiresAt,
+        retryAfterSec: sent.retryAfterSec
+      }
+    });
+  });
+
+  app.post("/api/mfa/email/confirm", (req, res) => {
+    const auth = getAuthContext(req);
+    if (!auth) {
+      return res.status(401).json({ ok: false, error: "Sesi keamanan tidak valid." });
+    }
+    const parsed = tokenVerifySchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({ ok: false, error: "Masukkan kode OTP 6 digit dari Gmail." });
+    }
+    const userKey = normalizeUserKey(auth.username);
+    const rateKey = `otp:${userKey}:${req.ip}`;
+    const rl = checkRateLimit(rateKey);
+    if (!rl.allowed) {
+      return res.status(429).json({ ok: false, error: `Terlalu banyak percobaan OTP. Coba lagi dalam ${rl.retryAfterSec} detik.` });
+    }
+
+    const record = mfaStore.get(userKey);
+    if (!record || !record.pendingEmailEncrypted || !record.pendingOtpHash) {
+      return res.status(400).json({ ok: false, error: "Belum ada permintaan OTP Gmail. Kirim kode OTP terlebih dahulu." });
+    }
+    if (!record.pendingOtpExpiresAt || Date.now() > record.pendingOtpExpiresAt) {
+      return res.status(400).json({ ok: false, error: "Kode OTP sudah kedaluwarsa. Silakan kirim ulang kode baru." });
+    }
+    if (!verifyOtpHash(parsed.data.code, record.pendingOtpHash)) {
+      recordAuthFailure(rateKey);
+      return res.status(400).json({ ok: false, error: "Kode OTP Gmail tidak cocok." });
+    }
+
+    clearAuthFailures(rateKey);
+    const { plainCodes, hashedCodes } = generateBackupCodes(BACKUP_CODE_COUNT);
+    let maskedEmail = "";
+    try { maskedEmail = maskEmailAddress(decryptSecret(record.pendingEmailEncrypted)); } catch (_) {}
+
+    mfaStore.set(userKey, {
+      ...record,
+      mfaEnabled: true,
+      mfaMethod: "email",
+      emailEncrypted: record.pendingEmailEncrypted,
+      pendingEmailEncrypted: null,
+      pendingOtpHash: null,
+      pendingOtpExpiresAt: 0,
+      secretEncrypted: null,
+      pendingSecretEncrypted: null,
+      backupCodeHashes: hashedCodes,
+      updatedAt: new Date().toISOString()
+    });
+
+    const sessionToken = signToken({
+      kind: "session",
+      username: auth.username,
+      role: auth.role,
+      mfaVerified: true,
+      exp: Date.now() + SESSION_TTL_MS
+    });
+
+    return res.json({
+      ok: true,
+      data: {
+        mfaEnabled: true,
+        mfaMethod: "email",
+        mfaVerified: true,
+        maskedEmail,
+        sessionToken,
+        backupCodes: plainCodes,
+        backupCodesRemaining: hashedCodes.length
+      }
+    });
+  });
+
+  app.post("/api/mfa/email/send", async (req, res) => {
+    const auth = getAuthContext(req);
+    if (!auth) {
+      return res.status(401).json({ ok: false, error: "Sesi verifikasi tidak valid. Silakan login ulang." });
+    }
+    const userKey = normalizeUserKey(auth.username);
+    const record = mfaStore.get(userKey);
+    const targetEncrypted = (record && record.emailEncrypted) || (record && record.pendingEmailEncrypted);
+    if (!record || !targetEncrypted) {
+      return res.status(400).json({ ok: false, error: "Alamat Gmail OTP belum terdaftar untuk akun ini." });
+    }
+
+    let targetEmail;
+    try {
+      targetEmail = decryptSecret(targetEncrypted);
+    } catch (_) {
+      return res.status(500).json({ ok: false, error: "Gagal membaca alamat email terenkripsi." });
+    }
+
+    const usePendingEmail = !record.emailEncrypted && Boolean(record.pendingEmailEncrypted);
+    const sent = await issueAndSendEmailOtp(record, targetEmail, { usePendingEmail });
+    if (!sent.ok) {
+      return res.status(sent.status || 502).json({
+        ok: false,
+        error: sent.error,
+        retryAfterSec: sent.retryAfterSec || 0
+      });
+    }
+
+    mfaStore.set(userKey, record);
+    return res.json({
+      ok: true,
+      data: {
+        otpSent: true,
+        maskedEmail: sent.maskedEmail,
+        expiresAt: sent.expiresAt,
+        retryAfterSec: sent.retryAfterSec
+      }
+    });
+  });
+
+  /* ---------- Optional Authenticator (TOTP QR) ---------- */
   app.post("/api/mfa/setup", async (req, res) => {
     const auth = getAuthContext(req);
     if (!auth) {
@@ -431,7 +792,7 @@ export function registerMfaRoutes(app) {
     }
     const userKey = normalizeUserKey(auth.username);
     const existing = mfaStore.get(userKey);
-    if (existing && existing.mfaEnabled && auth.mfaVerified !== true) {
+    if (existing && getRecordMethod(existing) && auth.mfaVerified !== true) {
       return res.status(403).json({ ok: false, error: "Verifikasi kode MFA saat ini sebelum mengatur ulang." });
     }
 
@@ -503,8 +864,13 @@ export function registerMfaRoutes(app) {
     mfaStore.set(userKey, {
       ...record,
       mfaEnabled: true,
+      mfaMethod: "totp",
       secretEncrypted: record.pendingSecretEncrypted,
       pendingSecretEncrypted: null,
+      emailEncrypted: null,
+      pendingEmailEncrypted: null,
+      pendingOtpHash: null,
+      pendingOtpExpiresAt: 0,
       backupCodeHashes: hashedCodes,
       lastCounter: check.counter,
       updatedAt: new Date().toISOString()
@@ -522,6 +888,7 @@ export function registerMfaRoutes(app) {
       ok: true,
       data: {
         mfaEnabled: true,
+        mfaMethod: "totp",
         mfaVerified: true,
         sessionToken,
         backupCodes: plainCodes,
@@ -548,25 +915,39 @@ export function registerMfaRoutes(app) {
     }
 
     const record = mfaStore.get(userKey);
-    if (!record || !record.mfaEnabled || !record.secretEncrypted) {
+    const activeMethod = getRecordMethod(record);
+    if (!record || !activeMethod) {
       return res.status(400).json({ ok: false, error: "MFA belum aktif untuk akun ini." });
-    }
-
-    let secret;
-    try {
-      secret = decryptSecret(record.secretEncrypted);
-    } catch (_) {
-      return res.status(500).json({ ok: false, error: "Gagal mendekripsi konfigurasi MFA." });
     }
 
     const inputCode = parsed.data.code;
     let verifiedMethod = null;
 
-    const totpCheck = verifyTotpToken(secret, inputCode, { window: 1, lastCounter: record.lastCounter ?? -1 });
-    if (totpCheck.valid) {
-      record.lastCounter = totpCheck.counter;
-      verifiedMethod = "totp";
-    } else {
+    if (activeMethod === "email" && record.pendingOtpHash) {
+      if (record.pendingOtpExpiresAt && Date.now() <= record.pendingOtpExpiresAt) {
+        if (verifyOtpHash(inputCode, record.pendingOtpHash)) {
+          record.pendingOtpHash = null;
+          record.pendingOtpExpiresAt = 0;
+          verifiedMethod = "email_otp";
+        }
+      }
+    }
+
+    if (!verifiedMethod && activeMethod === "totp" && record.secretEncrypted) {
+      let secret;
+      try {
+        secret = decryptSecret(record.secretEncrypted);
+      } catch (_) {
+        return res.status(500).json({ ok: false, error: "Gagal mendekripsi konfigurasi MFA." });
+      }
+      const totpCheck = verifyTotpToken(secret, inputCode, { window: 1, lastCounter: record.lastCounter ?? -1 });
+      if (totpCheck.valid) {
+        record.lastCounter = totpCheck.counter;
+        verifiedMethod = "totp";
+      }
+    }
+
+    if (!verifiedMethod) {
       const normalizedBackup = normalizeBackupCode(inputCode);
       if (normalizedBackup.length >= 8 && Array.isArray(record.backupCodeHashes)) {
         const hitIdx = record.backupCodeHashes.findIndex(h => verifyBackupCodeHash(normalizedBackup, h));
@@ -579,7 +960,7 @@ export function registerMfaRoutes(app) {
 
     if (!verifiedMethod) {
       recordAuthFailure(rateKey);
-      return res.status(401).json({ ok: false, error: "Kode OTP atau kode cadangan tidak valid." });
+      return res.status(401).json({ ok: false, error: "Kode OTP atau kode cadangan tidak valid / sudah kedaluwarsa." });
     }
 
     clearAuthFailures(rateKey);
@@ -618,7 +999,8 @@ export function registerMfaRoutes(app) {
     const targetKey = normalizeUserKey(parsed.data.targetUsername || auth.username);
     const isSelf = targetKey === normalizeUserKey(auth.username);
     const record = mfaStore.get(targetKey);
-    if (!record || !record.mfaEnabled) {
+    const activeMethod = getRecordMethod(record);
+    if (!record || !activeMethod) {
       return res.json({ ok: true, data: { mfaEnabled: false } });
     }
 
@@ -632,12 +1014,22 @@ export function registerMfaRoutes(app) {
       if (!rl.allowed) {
         return res.status(429).json({ ok: false, error: `Terlalu banyak percobaan. Coba lagi dalam ${rl.retryAfterSec} detik.` });
       }
-      const secret = decryptSecret(record.secretEncrypted);
-      const totp = verifyTotpToken(secret, parsed.data.code, { window: 1, lastCounter: record.lastCounter ?? -1 });
-      const backupIdx = !totp.valid
-        ? (record.backupCodeHashes || []).findIndex(h => verifyBackupCodeHash(normalizeBackupCode(parsed.data.code), h))
-        : -1;
-      if (!totp.valid && backupIdx === -1) {
+
+      let okCode = false;
+      if (activeMethod === "email" && record.pendingOtpHash && record.pendingOtpExpiresAt && Date.now() <= record.pendingOtpExpiresAt) {
+        if (verifyOtpHash(parsed.data.code, record.pendingOtpHash)) okCode = true;
+      }
+      if (!okCode && activeMethod === "totp" && record.secretEncrypted) {
+        const secret = decryptSecret(record.secretEncrypted);
+        const totp = verifyTotpToken(secret, parsed.data.code, { window: 1, lastCounter: record.lastCounter ?? -1 });
+        if (totp.valid) okCode = true;
+      }
+      if (!okCode) {
+        const backupIdx = (record.backupCodeHashes || []).findIndex(h => verifyBackupCodeHash(normalizeBackupCode(parsed.data.code), h));
+        if (backupIdx !== -1) okCode = true;
+      }
+
+      if (!okCode) {
         recordAuthFailure(rateKey);
         return res.status(401).json({ ok: false, error: "Kode OTP atau kode cadangan diperlukan untuk menonaktifkan MFA." });
       }
@@ -653,10 +1045,12 @@ export function registerMfaRoutes(app) {
   app.get("/api/admin/security-status", requireMfaRole(["administrator", "moderator"]), (req, res) => {
     const accounts = [];
     for (const r of mfaStore.values()) {
+      const method = getRecordMethod(r);
       accounts.push({
         username: r.username,
         role: r.role,
-        mfaEnabled: Boolean(r.mfaEnabled),
+        mfaEnabled: Boolean(method),
+        mfaMethod: method,
         backupCodesRemaining: Array.isArray(r.backupCodeHashes) ? r.backupCodeHashes.length : 0,
         updatedAt: r.updatedAt
       });
