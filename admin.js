@@ -34,14 +34,7 @@ const state = {
   broadcastSentLog: null,
   auditLocale: "id"
 };
-let mfaSessionToken = "";
-let mfaChallengeToken = "";
-let mfaStatus = {
-  mfaEnabled: false,
-  mfaVerified: false,
-  backupCodesRemaining: 0,
-  persistence: "in-memory"
-};
+let mfaChallenge = "";
 const isAdmin = () => state.role === "admin";
 const isAuthError = err => /sesi berakhir|sesi admin tidak valid|token tidak valid|silakan masuk kembali/i.test((err && err.message) || "");
 
@@ -294,20 +287,8 @@ function applyRoleUI() {
   $$(".tab").forEach(t => { if (t.dataset.tab === "accounts") t.hidden = !admin; });
   if (!admin && $("#panel-accounts").classList.contains("on")) openTab("overview");
 }
-function syncMfaButtonUI() {
-  const btn = $("#mfaBtn");
-  const label = $("#mfaBtnLabel");
-  if (!btn || !label) return;
-  btn.hidden = !state.role;
-  btn.classList.toggle("is-on", Boolean(mfaStatus.mfaEnabled));
-  const methodLabel = mfaStatus.mfaMethod === "email" ? "Gmail" : "TOTP";
-  label.textContent = mfaStatus.mfaEnabled ? `MFA ${methodLabel}` : "Atur MFA";
-  btn.title = mfaStatus.mfaEnabled
-    ? `Verifikasi 2 langkah (${mfaStatus.mfaMethod === "email" ? "OTP Gmail" : "Authenticator"}) aktif.`
-    : "Aktifkan verifikasi 2 langkah (OTP Gmail atau Authenticator).";
-}
 let mfaResendTimer = null;
-function startResendCooldown(btn, seconds, baseLabel = "Kirim ulang OTP ke Gmail") {
+function startResendCooldown(btn, seconds, baseLabel = "Kirim ulang kode") {
   if (!btn) return;
   clearInterval(mfaResendTimer);
   let left = Math.max(0, Math.floor(+seconds || 0));
@@ -330,94 +311,44 @@ function startResendCooldown(btn, seconds, baseLabel = "Kirim ulang OTP ke Gmail
     }
   }, 1000);
 }
-async function mfaApi(path, { method = "GET", body, token } = {}) {
-  const bearer = token || mfaSessionToken || mfaChallengeToken;
-  const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (bearer) headers.Authorization = `Bearer ${bearer}`;
-  let res;
-  try {
-    res = await fetch(path, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      cache: "no-store"
-    });
-  } catch (_) {
-    throw new Error("Tidak dapat menghubungi server MFA. Periksa koneksi internet Anda.");
-  }
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json || json.ok === false) {
-    if (json && json.error) {
-      throw new Error(json.error);
-    }
-    if (res.status === 404 || res.status === 405) {
-      throw new Error(`Endpoint MFA belum aktif di hosting ini (HTTP ${res.status}). Deploy ulang dengan folder api/ atau jalankan melalui server Node.js.`);
-    }
-    throw new Error(`Permintaan keamanan MFA gagal (HTTP ${res.status}).`);
-  }
-  return json.data || {};
+function showMfaGate(data) {
+  mfaChallenge = data.challenge;
+  $("#gateForm").hidden = true;
+  $("#mfaGateForm").hidden = false;
+  $("#mfaGateDesc").textContent = `Kode 6 digit telah dikirim ke ${data.maskedEmail || "email Anda"}. Periksa Inbox atau Spam (berlaku 5 menit).`;
+  $("#mfaGateMsg").textContent = "";
+  $("#mfaCodeInput").value = "";
+  $("#mfaGateBtn").disabled = false;
+  $("#mfaGateBtn").textContent = "Verifikasi & masuk";
+  $("#mfaResendBtn").hidden = false;
+  startResendCooldown($("#mfaResendBtn"), 60);
+  $("#mfaCodeInput").focus();
 }
-async function requestMfaChallenge({ username, scriptToken, demoMode }) {
-  const data = await mfaApi("/api/mfa/challenge", {
+function hideMfaGate() {
+  clearInterval(mfaResendTimer);
+  mfaChallenge = "";
+  $("#mfaGateForm").hidden = true;
+  $("#mfaResendBtn").hidden = true;
+  $("#gateForm").hidden = false;
+}
+async function mfaPost(payload) {
+  const res = await fetch(API, {
     method: "POST",
-    body: { username, scriptToken: scriptToken || "", demoMode: Boolean(demoMode) }
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
   });
-  if (data.requiresMfa) {
-    mfaChallengeToken = data.challengeToken || "";
-    mfaSessionToken = "";
-    const isEmail = data.mfaMethod === "email";
-    mfaStatus = {
-      mfaEnabled: true,
-      mfaMethod: data.mfaMethod || "totp",
-      maskedEmail: data.maskedEmail || "",
-      emailConfigured: Boolean(data.emailConfigured),
-      mfaVerified: false,
-      backupCodesRemaining: 0,
-      persistence: "in-memory"
-    };
-    $("#gate").hidden = false;
-    $("#app").hidden = true;
-    $("#gateForm").hidden = true;
-    $("#mfaGateForm").hidden = false;
-    const titleEl = $("#mfaGateTitle");
-    const descEl = $("#mfaGateDesc");
-    const resendBtn = $("#mfaResendBtn");
-    if (titleEl) titleEl.textContent = isEmail ? "Verifikasi OTP Gmail" : "Verifikasi 2 Langkah (MFA)";
-    if (descEl) {
-      descEl.textContent = isEmail
-        ? (data.otpSent
-            ? `Kode OTP 6 digit telah dikirim ke ${data.maskedEmail || "email Anda"}. Cek Inbox/Spam (berlaku 5 menit).`
-            : (data.otpError || `Masukkan kode OTP 6 digit untuk ${data.maskedEmail || "email Anda"} atau kode cadangan.`))
-        : "Masukkan kode 6 digit dari aplikasi Authenticator atau salah satu kode cadangan Anda.";
-    }
-    if (resendBtn) {
-      resendBtn.hidden = !isEmail;
-      if (isEmail) {
-        if (data.retryAfterSec > 0) startResendCooldown(resendBtn, data.retryAfterSec);
-        else startResendCooldown(resendBtn, 0);
-      }
-    }
-    $("#mfaGateMsg").textContent = !data.otpSent && data.otpError ? data.otpError : "";
-    $("#mfaCodeInput").value = "";
-    $("#mfaGateBtn").disabled = false;
-    $("#mfaGateBtn").textContent = "Verifikasi & masuk";
-    setTimeout(() => $("#mfaCodeInput").focus(), 40);
-    return { requiresMfa: true };
-  }
-  mfaChallengeToken = "";
-  mfaSessionToken = data.sessionToken || "";
-  mfaStatus = {
-    mfaEnabled: Boolean(data.mfaEnabled),
-    mfaMethod: data.mfaMethod || null,
-    maskedEmail: data.maskedEmail || "",
-    emailConfigured: Boolean(data.emailConfigured),
-    mfaVerified: false,
-    backupCodesRemaining: +data.backupCodesRemaining || 0,
-    persistence: "in-memory"
-  };
-  syncMfaButtonUI();
-  return { requiresMfa: false };
+  const json = await readJson(res);
+  if (!json || json.ok === false) throw new Error((json && json.error) || "Verifikasi gagal.");
+  return json.data || json;
+}
+function startSession(data, fallbackName) {
+  const user = data.user || {};
+  state.token = data.token || "";
+  state.username = user.username || fallbackName;
+  state.name = user.name || fallbackName;
+  state.role = user.role === "admin" ? "admin" : "moderator";
+  state.demo = false;
+  saveSession();
 }
 async function login(username, password) {
   const btn = $("#gateBtn");
@@ -437,28 +368,18 @@ async function login(username, password) {
   }
   try {
     const data = await apiLogin(username, password);
-    const user = data.user || {};
-    state.token = data.token || "";
-    state.username = user.username || username;
-    state.name = user.name || username;
-    state.role = user.role === "admin" ? "admin" : "moderator";
-    state.demo = false;
-    saveSession();
-    const challenge = await requestMfaChallenge({
-      username: state.username,
-      scriptToken: state.token,
-      demoMode: false
-    });
-    if (challenge.requiresMfa) {
+    if (data.mfaRequired) {
+      showMfaGate(data);
       btn.disabled = false;
       btn.textContent = "Masuk dashboard";
       return;
     }
+    // Gagal tertutup: tanpa MFA di server, dashboard tidak dibuka.
+    if (data.mfaVerified !== true) throw new Error("Verifikasi 2 langkah belum dipasang di Apps Script (lihat apps-script-mfa/MFA.gs).");
+    startSession(data, username);
     await enterApp();
   } catch (err) {
     state.token = "";
-    mfaSessionToken = "";
-    mfaChallengeToken = "";
     clearSession();
     msg.textContent = err.message || "Tidak dapat terhubung ke Spreadsheet.";
     btn.disabled = false;
@@ -473,7 +394,6 @@ async function enterApp() {
   $("#modeBadge").hidden = !state.demo;
   $("#modeBadge").textContent = "Mode demo — data tidak tersimpan";
   applyRoleUI();
-  syncMfaButtonUI();
   openTab("overview");
   await loadAll();
 }
@@ -486,9 +406,6 @@ function logout(expired) {
     }).catch(() => {});
   }
   clearSession();
-  mfaSessionToken = "";
-  mfaChallengeToken = "";
-  mfaStatus = { mfaEnabled: false, mfaVerified: false, backupCodesRemaining: 0, persistence: "in-memory" };
   state.token = "";
   state.username = "";
   state.name = "";
@@ -504,9 +421,7 @@ function logout(expired) {
   $("#roleBadge").hidden = true;
   $("#userChip").hidden = true;
   $("#modeBadge").hidden = true;
-  if ($("#mfaBtn")) $("#mfaBtn").hidden = true;
-  if ($("#mfaGateForm")) $("#mfaGateForm").hidden = true;
-  $("#gateForm").hidden = false;
+  hideMfaGate();
   $("#gateBtn").disabled = false;
   $("#gateBtn").textContent = "Masuk dashboard";
   $("#demoBox").hidden = !!API;
@@ -528,16 +443,6 @@ async function enterDemo(role) {
   state.wishes = demoWishes.map(w => ({ ...w }));
   state.accounts = role === "admin" ? demoAccounts.map(a => ({ ...a })) : [];
   state.stats = deriveStats();
-  try {
-    const challenge = await requestMfaChallenge({
-      username: state.username,
-      scriptToken: "",
-      demoMode: true
-    });
-    if (challenge.requiresMfa) return;
-  } catch (err) {
-    toast(err.message || "Gagal memeriksa status MFA server.");
-  }
   await enterApp();
   toast(`Mode demo ${role === "admin" ? "admin" : "moderator"} aktif. Data hanya tersimpan selama halaman terbuka.`);
 }
@@ -1765,321 +1670,8 @@ $("#refreshBtn").onclick = async () => {
 };
 $("#logoutBtn").onclick = () => logout(false);
 
-/* ---------- keamanan / MFA modal (Gmail OTP & TOTP) ---------- */
-function renderBackupCodesHTML(codes, methodText) {
-  const codesText = (codes || []).join("\n");
-  return `
-    <div class="audit-ok-box">${ic("check")} ${esc(methodText)} Simpan 8 kode cadangan sekali pakai ini sekarang (hanya tampil satu kali).</div>
-    <div class="mfa-backup-grid">
-      ${(codes || []).map(c => `<div class="mfa-backup-code">${esc(c)}</div>`).join("")}
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost btn-sm" type="button" data-bc-copy-raw="${esc(codesText)}">${ic("copy")} Salin semua kode</button>
-      <button class="btn btn-sm" type="button" data-close>Selesai</button>
-    </div>`;
-}
-
-async function openMfaModal() {
-  if (!mfaSessionToken) {
-    return toast("Sesi keamanan server belum tersedia. Silakan login ulang.");
-  }
-  $("#modalCard").innerHTML = `
-    <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
-    <p class="eyebrow">Keamanan Dashboard</p>
-    <h2>Verifikasi 2 Langkah (MFA)</h2>
-    <p class="modal-sub">Memuat status keamanan akun…</p>`;
-  modal.showModal();
-
-  let status;
-  try {
-    status = await mfaApi("/api/mfa/status");
-    mfaStatus = status;
-    syncMfaButtonUI();
-  } catch (err) {
-    $("#modalCard").innerHTML = `
-      <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
-      <p class="eyebrow">Keamanan Dashboard</p>
-      <h2>Verifikasi 2 Langkah (MFA)</h2>
-      <div class="bc-warn">${esc(err.message || "Gagal memuat status MFA.")}</div>
-      <div class="modal-actions"><button class="btn" type="button" data-close>Tutup</button></div>`;
-    return;
-  }
-
-  const roleLabel = status.role === "administrator" ? "Administrator" : "Moderator";
-  const isEmailActive = status.mfaEnabled && status.mfaMethod === "email";
-
-  $("#modalCard").innerHTML = `
-    <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
-    <p class="eyebrow">Keamanan Dashboard</p>
-    <h2>Verifikasi 2 Langkah (MFA)</h2>
-    <p class="modal-sub">Pilih menerima kode OTP 6 digit langsung ke <b>Gmail</b> atau melalui aplikasi Authenticator (TOTP).</p>
-
-    <div class="mfa-status-card">
-      <div>
-        <b>${esc(status.username)} · ${esc(roleLabel)}</b>
-        <small>${status.mfaEnabled
-          ? (isEmailActive
-              ? `OTP Gmail (${esc(status.maskedEmail || "-")}) · Sisa kode cadangan: ${esc(status.backupCodesRemaining)}`
-              : `Aplikasi Authenticator (TOTP) · Sisa kode cadangan: ${esc(status.backupCodesRemaining)}`)
-          : "Disarankan aktif untuk seluruh akun Administrator & Moderator."}</small>
-      </div>
-      <span class="pill ${status.mfaEnabled ? "ok" : "wait"}">${status.mfaEnabled ? (isEmailActive ? "Gmail OTP Aktif" : "TOTP Aktif") : "Belum Aktif"}</span>
-    </div>
-
-    <div id="mfaModalBody">
-      ${status.mfaEnabled ? `
-        <form id="mfaDisableForm" class="modal-form">
-          <div class="field">
-            <label for="mfaDisableCode">${isEmailActive ? "Masukkan OTP Gmail atau kode cadangan untuk menonaktifkan MFA" : "Masukkan kode OTP Authenticator atau kode cadangan untuk menonaktifkan MFA"}</label>
-            <input id="mfaDisableCode" type="text" maxlength="16" placeholder="cth. 123456 atau XXXX-XXXX" required>
-          </div>
-          <div class="modal-actions" style="justify-content:space-between">
-            <div style="display:flex;flex-wrap:wrap;gap:0.45rem">
-              ${isEmailActive ? `<button class="btn btn-ghost btn-sm" type="button" id="mfaSendDisableOtpBtn">${ic("mail")} Kirim OTP ke Gmail</button>` : ""}
-              <button class="btn btn-danger btn-sm" type="submit" id="mfaDisableBtn">Nonaktifkan MFA</button>
-            </div>
-            <button class="btn btn-ghost btn-sm" type="button" data-close>Tutup</button>
-          </div>
-          <p class="form-msg" id="mfaDisableMsg" role="status"></p>
-        </form>
-      ` : `
-        ${!status.emailConfigured ? `
-          <div class="bc-warn" style="margin-bottom:0.75rem">
-            <b>GMAIL_USER &amp; GMAIL_APP_PASSWORD belum diisi di server.</b> Tambahkan kedua variabel tersebut di Environment Variables Vercel/server agar kode OTP bisa terkirim ke Gmail. Sementara itu Anda tetap dapat memakai Authenticator (TOTP).
-          </div>` : ""}
-        <form id="mfaEmailSetupForm" class="modal-form" style="margin-bottom:0.9rem">
-          <div class="field">
-            <label for="mfaEmailAddress">Alamat Gmail penerima OTP</label>
-            <input id="mfaEmailAddress" type="email" inputmode="email" maxlength="120" placeholder="cth. namakamu@gmail.com" required>
-          </div>
-          <div class="modal-actions" style="justify-content:flex-start;margin-top:0.2rem">
-            <button class="btn" type="submit" id="mfaStartEmailBtn">${ic("mail")} Kirim OTP ke Gmail</button>
-            <button class="btn btn-ghost" type="button" id="mfaStartSetupBtn">${ic("shield")} Pakai Authenticator (QR)</button>
-          </div>
-          <p class="form-msg" id="mfaSetupMsg" role="status"></p>
-        </form>
-        <p class="bc-tpl-note" style="margin-top:0">Catatan: gunakan <b>App Password 16 digit</b> dari Akun Google (bukan password Gmail biasa). Pada environment container sementara/serverless, status MFA tersimpan di memori (terreset saat cold start/restart).</p>
-      `}
-    </div>`;
-
-  const emailForm = $("#mfaEmailSetupForm");
-  if (emailForm) {
-    emailForm.onsubmit = async ev => {
-      ev.preventDefault();
-      const email = $("#mfaEmailAddress").value.trim();
-      const emailBtn = $("#mfaStartEmailBtn");
-      const msgEl = $("#mfaSetupMsg");
-      emailBtn.disabled = true;
-      emailBtn.textContent = "Mengirim OTP…";
-      msgEl.textContent = "";
-      try {
-        const res = await mfaApi("/api/mfa/email/setup", {
-          method: "POST",
-          body: { email }
-        });
-        $("#mfaModalBody").innerHTML = `
-          <div class="audit-ok-box" style="margin-bottom:0.8rem">${ic("mail")} Kode OTP 6 digit telah dikirim ke <b>${esc(res.maskedEmail)}</b> (cek Inbox/Spam, berlaku 5 menit).</div>
-          <form id="mfaEmailConfirmForm" class="modal-form">
-            <div class="field">
-              <label for="mfaEmailOtpInput">Masukkan 6 digit kode OTP dari Gmail</label>
-              <input id="mfaEmailOtpInput" type="text" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="123456" required>
-            </div>
-            <div class="modal-actions" style="justify-content:space-between">
-              <button class="btn btn-ghost btn-sm" type="button" id="mfaEmailResendSetupBtn">${ic("mail")} Kirim ulang</button>
-              <button class="btn" type="submit" id="mfaEmailConfirmBtn">${ic("check")} Konfirmasi &amp; Aktifkan</button>
-            </div>
-            <p class="form-msg" id="mfaEmailConfirmMsg" role="status"></p>
-          </form>`;
-        $("#mfaEmailOtpInput").focus();
-        startResendCooldown($("#mfaEmailResendSetupBtn"), res.retryAfterSec || 60, "Kirim ulang");
-        $("#mfaEmailResendSetupBtn").onclick = async () => {
-          const rBtn = $("#mfaEmailResendSetupBtn");
-          const cMsg = $("#mfaEmailConfirmMsg");
-          rBtn.disabled = true;
-          cMsg.textContent = "";
-          try {
-            const again = await mfaApi("/api/mfa/email/send", { method: "POST" });
-            startResendCooldown(rBtn, again.retryAfterSec || 60, "Kirim ulang");
-            toast(`OTP baru dikirim ke ${again.maskedEmail}.`);
-          } catch (err) {
-            cMsg.textContent = err.message || "Gagal mengirim ulang OTP.";
-            rBtn.disabled = false;
-          }
-        };
-        $("#mfaEmailConfirmForm").onsubmit = async ev2 => {
-          ev2.preventDefault();
-          const cBtn = $("#mfaEmailConfirmBtn");
-          const cMsg = $("#mfaEmailConfirmMsg");
-          cBtn.disabled = true;
-          cBtn.textContent = "Memverifikasi…";
-          cMsg.textContent = "";
-          try {
-            const confirmed = await mfaApi("/api/mfa/email/confirm", {
-              method: "POST",
-              body: { code: $("#mfaEmailOtpInput").value.trim() }
-            });
-            mfaSessionToken = confirmed.sessionToken || mfaSessionToken;
-            mfaStatus = {
-              mfaEnabled: true,
-              mfaMethod: "email",
-              maskedEmail: confirmed.maskedEmail || res.maskedEmail,
-              emailConfigured: true,
-              mfaVerified: true,
-              backupCodesRemaining: +confirmed.backupCodesRemaining || 0,
-              persistence: "in-memory"
-            };
-            syncMfaButtonUI();
-            $("#mfaModalBody").innerHTML = renderBackupCodesHTML(
-              confirmed.backupCodes,
-              "MFA OTP Gmail berhasil diaktifkan!"
-            );
-            toast("MFA OTP Gmail aktif.");
-          } catch (err) {
-            cMsg.textContent = err.message || "Kode OTP tidak cocok.";
-            cBtn.disabled = false;
-            cBtn.innerHTML = `${ic("check")} Konfirmasi &amp; Aktifkan`;
-          }
-        };
-      } catch (err) {
-        msgEl.textContent = err.message || "Gagal mengirim kode OTP ke Gmail.";
-        emailBtn.disabled = false;
-        emailBtn.innerHTML = `${ic("mail")} Kirim OTP ke Gmail`;
-      }
-    };
-  }
-
-  const startBtn = $("#mfaStartSetupBtn");
-  if (startBtn) {
-    startBtn.onclick = async () => {
-      startBtn.disabled = true;
-      startBtn.textContent = "Menyiapkan QR…";
-      try {
-        const setup = await mfaApi("/api/mfa/setup", { method: "POST" });
-        $("#mfaModalBody").innerHTML = `
-          <div class="mfa-qr-box">
-            <img src="${esc(setup.qrDataUrl)}" alt="QR Code Authenticator MFA">
-            <div class="mfa-manual-key">
-              <span>Kunci manual:</span>
-              <code>${esc(setup.manualKey)}</code>
-              <button class="btn btn-sm btn-ghost" type="button" data-bc-copy-raw="${esc(setup.manualKey)}">${ic("copy")} Salin</button>
-            </div>
-          </div>
-          <form id="mfaConfirmForm" class="modal-form">
-            <div class="field">
-              <label for="mfaConfirmCode">Masukkan 6 digit kode dari aplikasi Authenticator</label>
-              <input id="mfaConfirmCode" type="text" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="123456" required>
-            </div>
-            <button class="btn" type="submit" id="mfaConfirmBtn">${ic("check")} Konfirmasi &amp; Aktifkan MFA</button>
-            <p class="form-msg" id="mfaConfirmMsg" role="status"></p>
-          </form>`;
-        $("#mfaConfirmCode").focus();
-        $("#mfaConfirmForm").onsubmit = async ev => {
-          ev.preventDefault();
-          const cBtn = $("#mfaConfirmBtn");
-          const cMsg = $("#mfaConfirmMsg");
-          cBtn.disabled = true;
-          cBtn.textContent = "Memverifikasi…";
-          cMsg.textContent = "";
-          try {
-            const res = await mfaApi("/api/mfa/confirm", {
-              method: "POST",
-              body: { code: $("#mfaConfirmCode").value.trim() }
-            });
-            mfaSessionToken = res.sessionToken || mfaSessionToken;
-            mfaStatus = {
-              mfaEnabled: true,
-              mfaMethod: "totp",
-              maskedEmail: "",
-              emailConfigured: status.emailConfigured,
-              mfaVerified: true,
-              backupCodesRemaining: +res.backupCodesRemaining || 0,
-              persistence: "in-memory"
-            };
-            syncMfaButtonUI();
-            $("#mfaModalBody").innerHTML = renderBackupCodesHTML(
-              res.backupCodes,
-              "MFA Authenticator berhasil diaktifkan!"
-            );
-            toast("MFA berhasil diaktifkan.");
-          } catch (err) {
-            cMsg.textContent = err.message || "Kode OTP tidak cocok.";
-            cBtn.disabled = false;
-            cBtn.innerHTML = `${ic("check")} Konfirmasi &amp; Aktifkan MFA`;
-          }
-        };
-      } catch (err) {
-        $("#mfaSetupMsg").textContent = err.message || "Gagal membuat QR Code MFA.";
-        startBtn.disabled = false;
-        startBtn.innerHTML = `${ic("shield")} Pakai Authenticator (QR)`;
-      }
-    };
-  }
-
-  const sendDisableBtn = $("#mfaSendDisableOtpBtn");
-  if (sendDisableBtn) {
-    sendDisableBtn.onclick = async () => {
-      const dMsg = $("#mfaDisableMsg");
-      sendDisableBtn.disabled = true;
-      dMsg.textContent = "";
-      try {
-        const res = await mfaApi("/api/mfa/email/send", { method: "POST" });
-        startResendCooldown(sendDisableBtn, res.retryAfterSec || 60, "Kirim OTP ke Gmail");
-        toast(`OTP dikirim ke ${res.maskedEmail}.`);
-      } catch (err) {
-        dMsg.textContent = err.message || "Gagal mengirim OTP.";
-        sendDisableBtn.disabled = false;
-      }
-    };
-  }
-
-  const disableForm = $("#mfaDisableForm");
-  if (disableForm) {
-    disableForm.onsubmit = async ev => {
-      ev.preventDefault();
-      const dBtn = $("#mfaDisableBtn");
-      const dMsg = $("#mfaDisableMsg");
-      dBtn.disabled = true;
-      dBtn.textContent = "Memproses…";
-      dMsg.textContent = "";
-      try {
-        await mfaApi("/api/mfa/disable", {
-          method: "POST",
-          body: { code: $("#mfaDisableCode").value.trim() }
-        });
-        mfaStatus = {
-          mfaEnabled: false,
-          mfaMethod: null,
-          maskedEmail: "",
-          emailConfigured: status.emailConfigured,
-          mfaVerified: false,
-          backupCodesRemaining: 0,
-          persistence: "in-memory"
-        };
-        syncMfaButtonUI();
-        closeModal();
-        toast("MFA berhasil dinonaktifkan.");
-      } catch (err) {
-        dMsg.textContent = err.message || "Gagal menonaktifkan MFA.";
-        dBtn.disabled = false;
-        dBtn.textContent = "Nonaktifkan MFA";
-      }
-    };
-  }
-}
-if ($("#mfaBtn")) $("#mfaBtn").onclick = openMfaModal;
 
 /* ---------- tautan pengajuan moderator ---------- */
-function initRequestLink() {
-  const adminName = CONFIG.ADMIN_NAME || "Admin";
-  let number = String(CONFIG.ADMIN_WA || "").replace(/\D/g, "");
-  if (number.startsWith("0")) number = "62" + number.slice(1);
-  const text = `Halo ${adminName}, saya ingin mengajukan akun moderator untuk Dashboard Undangan Denayu & Ramiz.\n\nNama lengkap: \nUsername yang diinginkan: \nNomor WhatsApp: \n\nTerima kasih.`;
-  const href = number
-    ? `https://wa.me/${number}?text=${encodeURIComponent(text)}`
-    : `https://wa.me/?text=${encodeURIComponent(text)}`;
-  $("#requestModBtn").href = href;
-}
-
 /* ---------- mulai ---------- */
 $("#gateForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -2087,73 +1679,40 @@ $("#gateForm").addEventListener("submit", e => {
   const password = $("#loginPass").value;
   if (username && password) login(username, password);
 });
-if ($("#mfaResendBtn")) {
-  $("#mfaResendBtn").onclick = async () => {
-    const btn = $("#mfaResendBtn");
-    const msg = $("#mfaGateMsg");
-    if (!mfaChallengeToken) return;
-    btn.disabled = true;
-    msg.textContent = "";
-    try {
-      const res = await mfaApi("/api/mfa/email/send", {
-        method: "POST",
-        token: mfaChallengeToken
-      });
-      startResendCooldown(btn, res.retryAfterSec || 60);
-      msg.textContent = `Kode OTP baru telah dikirim ke ${res.maskedEmail || "email Anda"}.`;
-    } catch (err) {
-      msg.textContent = err.message || "Gagal mengirim ulang kode OTP.";
-      btn.disabled = false;
-    }
-  };
-}
-if ($("#mfaGateForm")) {
-  $("#mfaGateForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const code = $("#mfaCodeInput").value.trim();
-    const btn = $("#mfaGateBtn");
-    const msg = $("#mfaGateMsg");
-    if (!code || !mfaChallengeToken) return;
-    btn.disabled = true;
-    btn.textContent = "Memverifikasi…";
-    msg.textContent = "";
-    try {
-      const data = await mfaApi("/api/mfa/verify", {
-        method: "POST",
-        token: mfaChallengeToken,
-        body: { code }
-      });
-      clearInterval(mfaResendTimer);
-      mfaChallengeToken = "";
-      mfaSessionToken = data.sessionToken || "";
-      mfaStatus = {
-        ...mfaStatus,
-        mfaEnabled: true,
-        mfaVerified: true,
-        backupCodesRemaining: +data.backupCodesRemaining || 0,
-        persistence: "in-memory"
-      };
-      $("#mfaGateForm").hidden = true;
-      $("#gateForm").hidden = false;
-      if ($("#mfaResendBtn")) $("#mfaResendBtn").hidden = true;
-      await enterApp();
-      if (data.method === "backup_code") {
-        toast(`Masuk dengan kode cadangan. Sisa kode cadangan: ${mfaStatus.backupCodesRemaining}.`);
-      }
-    } catch (err) {
-      msg.textContent = err.message || "Kode OTP atau kode cadangan tidak valid.";
-      btn.disabled = false;
-      btn.textContent = "Verifikasi & masuk";
-      $("#mfaCodeInput").focus();
-    }
-  });
-}
-if ($("#mfaGateCancel")) {
-  $("#mfaGateCancel").onclick = () => {
-    clearInterval(mfaResendTimer);
-    logout(false);
-  };
-}
+$("#mfaResendBtn").onclick = async () => {
+  const btn = $("#mfaResendBtn");
+  const msg = $("#mfaGateMsg");
+  if (!mfaChallenge) return;
+  btn.disabled = true;
+  try {
+    const data = await mfaPost({ action: "mfaresend", challenge: mfaChallenge });
+    startResendCooldown(btn, 60);
+    msg.textContent = `Kode baru telah dikirim ke ${data.maskedEmail}.`;
+  } catch (err) {
+    msg.textContent = err.message;
+    btn.disabled = false;
+  }
+};
+$("#mfaGateForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = $("#mfaCodeInput").value.trim();
+  const btn = $("#mfaGateBtn");
+  if (!code || !mfaChallenge) return;
+  btn.disabled = true;
+  btn.textContent = "Memverifikasi…";
+  $("#mfaGateMsg").textContent = "";
+  try {
+    const data = await mfaPost({ action: "mfaverify", challenge: mfaChallenge, code });
+    startSession(data, $("#loginUser").value.trim());
+    hideMfaGate();
+    await enterApp();
+  } catch (err) {
+    $("#mfaGateMsg").textContent = err.message;
+    btn.disabled = false;
+    btn.textContent = "Verifikasi & masuk";
+  }
+});
+$("#mfaGateCancel").onclick = () => logout(false);
 function fillDemo(role) {
   $("#loginUser").value = role;
   $("#loginPass").value = role;
@@ -2164,7 +1723,6 @@ $("#fillAdminBtn").onclick = () => fillDemo("admin");
 $("#fillModBtn").onclick = () => fillDemo("moderator");
 
 (async () => {
-  initRequestLink();
   if (!API) {
     $("#demoBox").hidden = false;
     $("#modeBadge").hidden = true;
@@ -2178,19 +1736,7 @@ $("#fillModBtn").onclick = () => fillDemo("moderator");
     state.username = saved.username || "";
     state.name = saved.name || "";
     state.role = saved.role || "";
-    try {
-      const challenge = await requestMfaChallenge({
-        username: state.username,
-        scriptToken: state.token,
-        demoMode: false
-      });
-      if (!challenge.requiresMfa) await enterApp();
-    } catch (err) {
-      clearSession();
-      state.token = "";
-      $("#gateMsg").textContent = err.message || "Sesi berakhir. Silakan masuk kembali.";
-      $("#loginUser").focus();
-    }
+    await enterApp();
   } else {
     $("#loginUser").focus();
   }

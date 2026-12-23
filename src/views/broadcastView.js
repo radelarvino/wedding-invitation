@@ -19,7 +19,7 @@ import {
   buildMailtoHref,
   buildSheetsFormula,
   buildAppsScriptBlastSnippet
-} from "../models/broadcastModel.js?v=4";
+} from "../models/broadcastModel.js?v=5";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
   "&": "&amp;",

@@ -1,14 +1,12 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
-import { registerMfaRoutes } from "./src/server/mfaService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "64kb" }));
 
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -26,9 +24,6 @@ app.use((req, res, next) => {
   }
   return next();
 });
-
-// MFA / TOTP & RBAC endpoints
-registerMfaRoutes(app);
 
 app.use(express.static(__dirname, {
   extensions: ["html"],

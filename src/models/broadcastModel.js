@@ -32,9 +32,23 @@ export const TEMPLATE_PRESETS = {
     channel: "whatsapp",
     tone: "formal",
     priority:
-      "Assalamu'alaikum Wr. Wb. Yth. {{guest_title}} {{guest_name}}, tanpa mengurangi rasa hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan {{couple_names}} pada {{event_date}} pukul {{event_time}} di {{venue_name}} ({{venue_address}}). Detail undangan ({max} tamu) & RSVP dapat diakses melalui: {{invitation_url}} (konfirmasi kehadiran maksimal {{rsvp_deadline}}). Mohon maaf apabila pengiriman pesan ini melalui media elektronik.",
+      "Kepada Yth.\n{{guest_title}} {{guest_name}}\n\n" +
+      "Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n" +
+      "Dengan memohon rahmat dan rida Allah SWT, kami bermaksud mengundang {{guest_title}} untuk hadir dan memberikan doa restu pada Akad Nikah serta Tasyakuran pernikahan {{couple_names}}.\n\n" +
+      "Hari, tanggal: {{event_date}}\nWaktu: {{event_time}}\nTempat: {{venue_name}}\nAlamat: {{venue_address}}\n\n" +
+      "Undangan lengkap dan konfirmasi kehadiran:\n{{invitation_url}}\n\n" +
+      "Undangan ini berlaku untuk {max} orang. Kami mohon konfirmasi kehadiran paling lambat {{rsvp_deadline}}.\n\n" +
+      "Merupakan kehormatan dan kebahagiaan bagi kami apabila {{guest_title}} berkenan hadir. Mohon maaf undangan ini kami sampaikan melalui pesan elektronik.\n\n" +
+      "Wassalamu'alaikum Warahmatullahi Wabarakatuh.\n\nHormat kami,\nDenayu & Ramiz beserta keluarga",
     general:
-      "Assalamu'alaikum Wr. Wb. Yth. {{guest_title}} {{guest_name}}, tanpa mengurangi rasa hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara Tasyakuran pernikahan {{couple_names}} pada {{event_date}} pukul {{event_time}} di {{venue_name}} ({{venue_address}}). Detail undangan & RSVP dapat diakses melalui: {{invitation_url}} (konfirmasi kehadiran maksimal {{rsvp_deadline}}). Mohon maaf apabila pengiriman pesan ini melalui media elektronik."
+      "Kepada Yth.\n{{guest_title}} {{guest_name}}\n\n" +
+      "Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n" +
+      "Dengan penuh rasa syukur, kami bermaksud mengundang {{guest_title}} untuk hadir dan memberikan doa restu pada Tasyakuran pernikahan {{couple_names}}.\n\n" +
+      "Hari, tanggal: {{event_date}}\nWaktu: {{event_time}}\nTempat: {{venue_name}}\nAlamat: {{venue_address}}\n\n" +
+      "Undangan lengkap dan konfirmasi kehadiran:\n{{invitation_url}}\n\n" +
+      "Undangan ini berlaku untuk {max} orang. Kami mohon konfirmasi kehadiran paling lambat {{rsvp_deadline}}.\n\n" +
+      "Merupakan kehormatan dan kebahagiaan bagi kami apabila {{guest_title}} berkenan hadir. Mohon maaf undangan ini kami sampaikan melalui pesan elektronik.\n\n" +
+      "Wassalamu'alaikum Warahmatullahi Wabarakatuh.\n\nHormat kami,\nDenayu & Ramiz beserta keluarga"
   },
   whatsapp_warm_casual: {
     id: "whatsapp_warm_casual",
@@ -125,6 +139,10 @@ export function loadBroadcastSettings() {
     const validEditor = ["priority", "general", "email"].includes(raw.activeEditor)
       ? raw.activeEditor
       : fallback.activeEditor;
+    if (raw.preset === "whatsapp_formal") {
+      raw.priority = fallback.priority;
+      raw.general = fallback.general;
+    }
     return {
       channel: raw.channel === "email" ? "email" : "whatsapp",
       preset: typeof raw.preset === "string" ? raw.preset : fallback.preset,
@@ -240,23 +258,22 @@ export function getGuestEffectiveMax(guest) {
 }
 
 export function buildSyncedGuestLink(guest) {
-  const rawLink = String((guest && guest.link) || "").trim();
+  if (!guest) return "";
+  const config = (typeof window !== "undefined" && window.WEDDING_CONFIG) || {};
+  const rawLink = String(guest.link || "").trim() || String(config.SITE_URL || "").trim();
   if (!rawLink) return "";
   try {
     const base = typeof location !== "undefined" ? location.href : undefined;
     const url = new URL(rawLink, base);
-    const max = getGuestEffectiveMax(guest);
+    const params = url.searchParams;
+    const nama = String(guest.nama || "").trim();
+    const kode = String(guest.kode || "").trim() || params.get("k") || "";
     const prio = isGuestPriority(guest);
-    if (prio && !url.searchParams.has("k") && guest && guest.kode) {
-      url.searchParams.set("k", String(guest.kode).trim());
-    }
-    if (!prio && !url.searchParams.has("vip")) {
-      url.searchParams.set("vip", "0");
-    }
-    if (!url.searchParams.has("to") && guest && guest.nama) {
-      url.searchParams.set("to", String(guest.nama).trim());
-    }
-    url.searchParams.set("pax", String(max));
+    ["k", "vip", "tier", "to", "pax"].forEach(key => params.delete(key));
+    if (prio && kode) params.set("k", kode);
+    else params.set("vip", prio ? "1" : "0");
+    if (nama) params.set("to", nama);
+    params.set("pax", String(getGuestEffectiveMax(guest)));
     return url.toString();
   } catch (_) {
     return rawLink;
@@ -271,10 +288,10 @@ export function resolveTemplateVars(guest, settings) {
   const kode = String((guest && guest.kode) || "").trim() || "-";
   const link = buildSyncedGuestLink(guest);
   const nama = String((guest && guest.nama) || "Tamu Undangan").trim();
+  const hasOwnTitle = /^(keluarga|bapak|ibu|bpk|sdr|sdri|saudara|saudari|kak|mas|mbak|om|tante|h\.|hj\.)(?=\s|$|\/)/i.test(nama);
   const guestTitle = String(
     (guest && (guest.sapaan || guest.title || guest.guest_title)) ||
-    s.guestTitleDefault ||
-    EVENT_DEFAULTS.guest_title_default
+    (hasOwnTitle ? "" : s.guestTitleDefault || EVENT_DEFAULTS.guest_title_default)
   ).trim();
 
   return {
@@ -298,6 +315,11 @@ export function resolveTemplateVars(guest, settings) {
 
 export function applyTemplatePlaceholders(tpl, vars) {
   let out = String(tpl || "");
+  if (vars && !vars.guest_title) {
+    out = out
+      .replace(/\{\{\s*guest_title\s*\}\}[ \t]+(?=\{\{\s*guest_name)/gi, "")
+      .replace(/\{\{\s*guest_title\s*\}\}/gi, "Bapak/Ibu");
+  }
   for (const [key, value] of Object.entries(vars || {})) {
     const doubleRe = new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, "gi");
     out = out.replace(doubleRe, String(value == null ? "" : value));

@@ -15,7 +15,6 @@ Tidak ada proses build. Semua file statis dan bisa langsung diunggah ke GitHub P
 - Tombol simpan acara ke kalender, salin rekening/alamat, bagikan undangan.
 - Dashboard panitia (`admin.html`) dengan login **administrator** dan **moderator**. Admin dapat melihat tamu, check-in, menambah tamu, menyalin link, mengirim WhatsApp, serta membuat/mengatur akun moderator.
 - Moderator dapat melihat data tamu, memantau ucapan, dan mencatat kehadiran, tetapi tidak dapat menambah tamu atau mengelola akun.
-- Tombol **Ajukan akun moderator** di halaman login mengarah ke WhatsApp administrator.
 - Mode demo otomatis bila `SCRIPT_URL` belum diisi, dengan login demo `admin` / `admin` atau `moderator` / `moderator`.
 - Tampilan responsif untuk desktop, tablet, dan ponsel, dengan dukungan `prefers-reduced-motion`.
 
@@ -205,6 +204,17 @@ window.WEDDING_CONFIG = {
 - Jika repo/hosting bersifat publik, jangan commit `ADMIN_PASSWORD` asli di `apps-script/Code.gs`. Tempel kode ke Apps Script, lalu ganti nilainya langsung di editor Apps Script; file lokal tetap memakai placeholder.
 - `config.js` hanya berisi URL dan nomor WhatsApp admin, jadi aman dilihat publik.
 
+## Verifikasi 2 langkah (MFA)
+
+Administrator dan moderator memasukkan kode 6 digit dari email setelah password. Kode diperiksa di Apps Script, dan hanya username yang terdaftar yang bisa masuk. Dashboard menolak login sampai langkah ini dipasang:
+
+1. Di `Code.gs`, ganti nama `doGet` menjadi `doGetAsli` dan `doPost` menjadi `doPostAsli`.
+2. Buat file baru di Apps Script berisi `apps-script-mfa/MFA.gs`.
+3. **Project Settings > Script Properties**: isi `MFA_EMAILS` dengan pasangan username dan email, mis. `{"admin":"admin@example.com","moderator1":"panitia@example.com"}`.
+4. Jalankan `ujiMfa` sekali, lalu **Manage deployments > Edit > New version**.
+
+Akun moderator baru juga harus ditambahkan ke `MFA_EMAILS`.
+
 ## Alur data
 
 - RSVP dari undangan masuk ke sheet `RSVP` dan memperbarui status konfirmasi tamu prioritas di sheet `Tamu`.
@@ -224,10 +234,6 @@ Buka `admin.html` di hosting yang sama, lalu masuk dengan akun panitia.
 | **Moderator** | Melihat ringkasan, tamu, kehadiran, ucapan; check-in tamu. Tidak dapat menambah tamu atau membuka tab **Akun**. |
 
 Akun administrator utama diatur lewat `ADMIN_USERNAME`, `ADMIN_PASSWORD`, dan `ADMIN_NAME` di `Code.gs`. Akun moderator dibuat dari tab **Akun** setelah login sebagai administrator, lalu dibagikan username dan password-nya secara pribadi.
-
-### Pengajuan akun moderator
-
-Halaman login memiliki tombol **Ajukan akun moderator** yang membuka WhatsApp ke nomor `ADMIN_WA`. Pesan sudah terisi nama, username yang diinginkan, dan nomor WhatsApp pendaftar. Jika `ADMIN_WA` kosong, WhatsApp tetap terbuka dan pengirim memilih kontak admin sendiri.
 
 ### Bagian dashboard
 
