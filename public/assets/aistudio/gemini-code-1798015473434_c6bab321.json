@@ -1,0 +1,200 @@
+{
+  "mfa_dashboard_commands": {
+    "description": "Perintah implementasi Multi-Factor Authentication (MFA/TOTP) untuk dashboard administrator dan moderator pada aplikasi undangan pernikahan (stack Next.js/Node.js + Prisma/PostgreSQL).",
+    "roles_covered": [
+      "administrator",
+      "moderator"
+    ],
+    "commands": {
+      "install_dependencies": "npm install speakeasy qrcode zod && npm install -D @types/speakeasy @types/qrcode",
+      "prisma_schema_fields": "npx prisma migrate dev --name add_mfa_fields && echo \"Tambahkan ke model User di schema.prisma: role String @default(\\\"moderator\\\") // administrator | moderator; mfaEnabled Boolean @default(false); mfaSecretEncrypted String?; mfaBackupCodes String[]\"",
+      "generate_totp_secret_script": "node -e \"const speakeasy = require('speakeasy'); const s = speakeasy.generateSecret({ name: 'WeddingInvite:Admin' }); console.log(JSON.stringify({ base32: s.base32, otpauth_url: s.otpauth_url }, null, 2));\"",
+      "generate_qr_code_cli": "node -e \"const QRCode = require('qrcode'); QRCode.toDataURL(process.argv[1]).then(console.log);\" \"otpauth://totp/WeddingInvite:Admin?secret=BASE32_SECRET&issuer=WeddingInvite\"",
+      "verify_totp_token_check": "node -e \"const speakeasy = require('speakeasy'); const ok = speakeasy.totp.verify({ secret: process.argv[1], encoding: 'base32', token: process.argv[2], window: 1 }); console.log({ valid: ok });\" \"BASE32_SECRET\" \"123456\"",
+      "rbac_mfa_middleware_snippet": "cat << 'EOF' > src/middleware/requireMfaRole.ts\nimport { NextRequest, NextResponse } from 'next/server';\n\nexport function requireMfaRole(req: NextRequest, allowedRoles: Array<'administrator' | 'moderator'>) {\n  const role = req.headers.get('x-user-role') as 'administrator' | 'moderator' | null;\n  const mfaVerified = req.headers.get('x-mfa-verified') === 'true';\n\n  if (!role || !allowedRoles.includes(role)) {\n    return NextResponse.json({ error: 'Forbidden: role not allowed' }, { status: 403 });\n  }\n  if (!mfaVerified) {\n    return NextResponse.json({ error: 'MFA verification required' }, { status: 401 });\n  }\n  return null;\n}\nEOF",
+      "audit_security_check": "git status && npx next lint"
+    },
+    "security_notes": [
+      "Enkripsi mfaSecretEncrypted menggunakan AES-256-GCM dengan kunci dari environment variable (jangan simpan base32 plaintext).",
+      "Terapkan rate limiting pada endpoint verifikasi OTP dan paksa MFA aktif (mfaEnabled: true) untuk akun administrator maupun moderator.",
+      "Simpan backup codes yang sudah di-hash (argon2/bcrypt) dan gunakan sekali pakai."
+    ]
+  },
+  "guest_invitation_templates": {
+    "placeholders": [
+      "{{guest_name}}",
+      "{{guest_title}}",
+      "{{invitation_url}}",
+      "{{event_date}}",
+      "{{event_time}}",
+      "{{venue_name}}",
+      "{{venue_address}}",
+      "{{dress_code}}",
+      "{{rsvp_deadline}}",
+      "{{couple_names}}"
+    ],
+    "templates": {
+      "whatsapp_formal": {
+        "channel": "whatsapp",
+        "tone": "formal",
+        "message": "Assalamu'alaikum Wr. Wb. Yth. {{guest_title}} {{guest_name}}, tanpa mengurangi rasa hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan {{couple_names}} pada {{event_date}} pukul {{event_time}} di {{venue_name}} ({{venue_address}}). Detail undangan & RSVP dapat diakses melalui: {{invitation_url}} (konfirmasi kehadiran maksimal {{rsvp_deadline}}). Mohon maaf apabila pengiriman pesan ini melalui media elektronik."
+      },
+      "whatsapp_warm_casual": {
+        "channel": "whatsapp",
+        "tone": "warm_casual",
+        "message": "Halo {{guest_name}}! {{couple_names}} mau berbagi kabar bahagia nih. Kami mengundangmu hadir di hari pernikahan kami pada {{event_date}} jam {{event_time}} di {{venue_name}}. Cek detail lokasi, dress code ({{dress_code}}), dan isi RSVP di sini ya: {{invitation_url}}. Ditunggu kehadirannya!"
+      },
+      "whatsapp_vip_priority": {
+        "channel": "whatsapp",
+        "tone": "vip_priority",
+        "message": "Yth. {{guest_title}} {{guest_name}}, kami merasa terhormat mengundang Anda sebagai tamu kehormatan pada akad & resepsi {{couple_names}}, {{event_date}} pukul {{event_time}} di {{venue_name}}. Akses undangan prioritas & panduan parkir khusus tersedia di: {{invitation_url}}."
+      },
+      "email_subject_and_body": {
+        "channel": "email",
+        "tone": "formal",
+        "subject": "Undangan Pernikahan {{couple_names}} — Untuk {{guest_name}}",
+        "body": "Kepada Yth. {{guest_title}} {{guest_name}},\n\nDengan penuh syukur, kami mengundang Anda untuk hadir pada pernikahan {{couple_names}}.\n\nTanggal: {{event_date}}\nWaktu: {{event_time}}\nLokasi: {{venue_name}} — {{venue_address}}\nDress Code: {{dress_code}}\n\nBuka undangan digital & konfirmasi RSVP: {{invitation_url}}\nBatas RSVP: {{rsvp_deadline}}\n\nHormat kami,\n{{couple_names}}"
+      },
+      "short_reminder": {
+        "channel": "whatsapp",
+        "tone": "reminder",
+        "message": "Pengingat ramah untuk {{guest_name}}: acara pernikahan {{couple_names}} akan berlangsung pada {{event_date}} ({{event_time}}) di {{venue_name}}. Jika belum sempat konfirmasi RSVP, silakan buka {{invitation_url}}."
+      }
+    },
+    "sample_payload_for_merge": [
+      {
+        "guest_title": "Bapak/Ibu",
+        "guest_name": "Andi Pratama",
+        "invitation_url": "https://domainkamu.my.id/?to=Andi+Pratama&tier=general"
+      },
+      {
+        "guest_title": "Kak",
+        "guest_name": "Nadia Kusuma",
+        "invitation_url": "https://domainkamu.my.id/?to=Nadia+Kusuma&tier=priority"
+      }
+    ]
+  },
+  "spreadsheet_database_audit_and_export": {
+    "source_spreadsheet": "Undangan Pernikahan Ramiz & Denayu",
+    "copy_safety_status": "aman_dengan_catatan",
+    "safety_notes": [
+      "Aman untuk copy isi sel atau membuat salinan cadangan (File -> Make a copy).",
+      "Beberapa rumus di sheet Ringkasan (Konfirmasi hadir, Total dikonfirmasi, Tidak dapat hadir, Ucapan masuk) saat ini berstatus #ERROR! akibat kemungkinan perbedaan pemisah rumus (',' vs ';') atau perubahan kolom.",
+      "Jangan mengubah urutan kolom atau nama tab (Tamu, RSVP, Kehadiran, Akun, Ringkasan) agar integrasi website tetap berjalan.",
+      "Hapus atau sembunyikan sheet Akun (berisi Username, Password hash, dan Salt moderator) sebelum membagikan salinan ke panitia lain."
+    ],
+    "export_rules": {
+      "include_fields": [
+        "nama",
+        "jenis_undangan",
+        "link_undangan",
+        "maks_tamu",
+        "status_konfirmasi",
+        "check_in_hadir"
+      ],
+      "compute_totals": [
+        "total_tamu_terdaftar",
+        "total_kapasitas",
+        "total_konfirmasi_hadir_rsvp",
+        "total_konfirmasi_hadir_tamu",
+        "total_check_in_lokasi"
+      ]
+    },
+    "guest_list_tamu": [
+      {
+        "nama": "vino",
+        "jenis_undangan": "Prioritas",
+        "kode": "359679c1",
+        "maks_tamu": 1,
+        "link_undangan": "https://wedding-invitation-rho-coral-53.vercel.app/?k=359679c1",
+        "status_konfirmasi": "Hadir",
+        "jumlah_konfirmasi": 1,
+        "check_in": "Belum",
+        "jumlah_hadir": 0
+      },
+      {
+        "nama": "ucup",
+        "jenis_undangan": "Umum",
+        "kode": null,
+        "maks_tamu": 2,
+        "link_undangan": "https://wedding-invitation-rho-coral-53.vercel.app/?to=ucup",
+        "status_konfirmasi": "Belum",
+        "jumlah_konfirmasi": 0,
+        "check_in": "Belum",
+        "jumlah_hadir": 0
+      },
+      {
+        "nama": "vino eskap",
+        "jenis_undangan": "Prioritas",
+        "kode": "de253a89",
+        "maks_tamu": 5,
+        "link_undangan": "https://wedding-invitation-rho-coral-53.vercel.app/?k=de253a89",
+        "status_konfirmasi": "Belum",
+        "jumlah_konfirmasi": 0,
+        "check_in": "Belum",
+        "jumlah_hadir": 0
+      }
+    ],
+    "rsvp_records": [
+      {
+        "nama": "Ramiz",
+        "jenis_undangan": "Prioritas",
+        "kode": "862dab0e",
+        "kehadiran": "Hadir",
+        "jumlah": 1,
+        "ucapan": null
+      },
+      {
+        "nama": "Akbar",
+        "jenis_undangan": "Umum",
+        "kode": null,
+        "kehadiran": "Hadir",
+        "jumlah": 1,
+        "ucapan": "Selamat"
+      },
+      {
+        "nama": "firda",
+        "jenis_undangan": "Umum",
+        "kode": null,
+        "kehadiran": "Hadir",
+        "jumlah": 1,
+        "ucapan": "congrats"
+      },
+      {
+        "nama": "ujang",
+        "jenis_undangan": "Prioritas",
+        "kode": "affe1294",
+        "kehadiran": "Hadir",
+        "jumlah": 1,
+        "ucapan": null
+      },
+      {
+        "nama": "Radel Arvino",
+        "jenis_undangan": "Umum",
+        "kode": null,
+        "kehadiran": "Hadir",
+        "jumlah": 1,
+        "ucapan": null
+      },
+      {
+        "nama": "vino",
+        "jenis_undangan": "Prioritas",
+        "kode": "359679c1",
+        "kehadiran": "Hadir",
+        "jumlah": 1,
+        "ucapan": null
+      }
+    ],
+    "attendance_summary": {
+      "total_tamu_terdaftar_sheet_tamu": 3,
+      "total_kapasitas_tamu": 8,
+      "total_konfirmasi_hadir_sheet_tamu": 1,
+      "total_konfirmasi_hadir_sheet_rsvp": 6,
+      "rincian_rsvp_hadir": {
+        "prioritas": 3,
+        "umum": 3
+      },
+      "total_check_in_lokasi": 0
+    }
+  }
+}

@@ -26,26 +26,45 @@ const state = {
   wishQ: "",
   activeTab: "overview",
   selectedGuestRows: new Set(),
-  lastSelectedGuestRow: null
+  lastSelectedGuestRow: null,
+  broadcastFilter: "pending",
+  broadcastQ: "",
+  broadcastIndex: 0,
+  broadcastSettings: null,
+  broadcastSentLog: null,
+  auditLocale: "id"
+};
+let mfaSessionToken = "";
+let mfaChallengeToken = "";
+let mfaStatus = {
+  mfaEnabled: false,
+  mfaVerified: false,
+  backupCodesRemaining: 0,
+  persistence: "in-memory"
 };
 const isAdmin = () => state.role === "admin";
 const isAuthError = err => /sesi berakhir|sesi admin tidak valid|token tidak valid|silakan masuk kembali/i.test((err && err.message) || "");
 
 /* ---------- demo ---------- */
-const demoLink = (k, n) => {
-  const base = new URL("index.html", location.href).href;
-  return k ? base + "?k=" + encodeURIComponent(k) : base + "?to=" + encodeURIComponent(n);
+const demoLink = (k, n, max = 1, tipe = "Prioritas") => {
+  const url = new URL("index.html", location.href);
+  const prio = String(tipe).toLowerCase() !== "umum";
+  if (k) url.searchParams.set("k", String(k).trim());
+  if (!prio) url.searchParams.set("vip", "0");
+  if (n) url.searchParams.set("to", String(n).trim());
+  url.searchParams.set("pax", String(Math.max(1, +max || 1)));
+  return url.toString();
 };
 const demoGuests = [
-  { row: 2, nama: "Budi Santoso", max: 3, kode: "DEMO123", tipe: "Prioritas", wa: "6281234567890", konfirmasi: "Hadir", jumlahKonfirmasi: 3, catatan: "" },
-  { row: 3, nama: "Keluarga Hartono", max: 4, kode: "HRT889", tipe: "Prioritas", wa: "6281298765432", konfirmasi: "Hadir", jumlahKonfirmasi: 4, catatan: "" },
-  { row: 4, nama: "Siti Aminah", max: 2, kode: "STA220", tipe: "Prioritas", wa: "", konfirmasi: "Tidak dapat hadir", jumlahKonfirmasi: 0, catatan: "" },
-  { row: 5, nama: "Rizky Pratama", max: 2, kode: "RZK551", tipe: "Prioritas", wa: "6281355566677", konfirmasi: "Hadir", jumlahKonfirmasi: 2, catatan: "" },
-  { row: 6, nama: "Nadia Safitri", max: 1, kode: "NAD771", tipe: "Prioritas", wa: "6281199911122", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
-  { row: 7, nama: "Keluarga Wijaya", max: 4, kode: "WJY332", tipe: "Prioritas", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
-  { row: 8, nama: "Alya Putri", max: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
-  { row: 9, nama: "Fajar Nugroho", max: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Hadir", jumlahKonfirmasi: 1, catatan: "" }
-].map(g => ({ ...g, link: demoLink(g.kode, g.nama) }));
+  { row: 2, nama: "Budi Santoso", max: 3, maxPax: 3, kode: "DEMO123", tipe: "Prioritas", wa: "6281234567890", konfirmasi: "Hadir", jumlahKonfirmasi: 3, catatan: "" },
+  { row: 3, nama: "Keluarga Hartono", max: 4, maxPax: 4, kode: "HRT889", tipe: "Prioritas", wa: "6281298765432", konfirmasi: "Hadir", jumlahKonfirmasi: 4, catatan: "" },
+  { row: 4, nama: "Siti Aminah", max: 2, maxPax: 2, kode: "STA220", tipe: "Prioritas", wa: "", konfirmasi: "Tidak dapat hadir", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 5, nama: "Rizky Pratama", max: 2, maxPax: 2, kode: "RZK551", tipe: "Prioritas", wa: "6281355566677", konfirmasi: "Hadir", jumlahKonfirmasi: 2, catatan: "" },
+  { row: 6, nama: "Nadia Safitri", max: 1, maxPax: 1, kode: "NAD771", tipe: "Prioritas", wa: "6281199911122", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 7, nama: "Keluarga Wijaya", max: 4, maxPax: 4, kode: "WJY332", tipe: "Prioritas", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 8, nama: "Alya Putri", max: 2, maxPax: 2, kode: "", tipe: "Umum", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 9, nama: "Fajar Nugroho", max: 1, maxPax: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Hadir", jumlahKonfirmasi: 1, catatan: "" }
+].map(g => ({ ...g, link: demoLink(g.kode, g.nama, g.max, g.tipe) }));
 const demoWishes = [
   { id: "fajar nugroho|2026-12-01T20:10:00+07:00", nama: "Fajar Nugroho", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair.", waktu: "2026-12-01T20:10:00+07:00", status: "Tampil" },
   { id: "keluarga hartono|2026-11-30T13:22:00+07:00", nama: "Keluarga Hartono", hadir: "Hadir", ucapan: "Selamat menempuh hidup baru. Semoga sakinah, mawaddah, warahmah.", waktu: "2026-11-30T13:22:00+07:00", status: "Tampil" },
@@ -83,12 +102,45 @@ function fmtTime(value) {
   return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(d);
 }
 function fmtNum(n) { return (+n || 0).toLocaleString("id-ID"); }
+function getBroadcast() {
+  return window.AdminMVC && window.AdminMVC.Broadcast ? window.AdminMVC.Broadcast : null;
+}
+function ensureBroadcastState() {
+  const bc = getBroadcast();
+  if (!bc) return null;
+  if (!state.broadcastSettings) state.broadcastSettings = bc.loadBroadcastSettings();
+  if (!state.broadcastSentLog) state.broadcastSentLog = bc.loadSentLog();
+  return bc;
+}
+function guestLink(g) {
+  const bc = getBroadcast();
+  if (bc && typeof bc.buildSyncedGuestLink === "function") {
+    return bc.buildSyncedGuestLink(g);
+  }
+  const raw = String((g && g.link) || "").trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw, location.href);
+    const max = Math.max(1, +(g && (g.maxPax > 1 ? g.maxPax : g.max)) || 1);
+    const prio = String((g && g.tipe) || "Prioritas").toLowerCase() !== "umum";
+    if (!prio && !url.searchParams.has("vip")) url.searchParams.set("vip", "0");
+    if (!url.searchParams.has("to") && g && g.nama) url.searchParams.set("to", String(g.nama).trim());
+    url.searchParams.set("pax", String(max));
+    return url.toString();
+  } catch (_) {
+    return raw;
+  }
+}
 function waMessage(g) {
-  const link = g.link || "";
+  const bc = ensureBroadcastState();
+  if (bc) return bc.formatInvitationMessage(g, state.broadcastSettings);
+  const link = guestLink(g);
   return `Assalamu'alaikum ${g.nama}, kami mengundang Anda untuk hadir di pernikahan Denayu & Ramiz. Berikut tautan undangannya: ${link}`;
 }
 function waHref(g) {
+  const bc = ensureBroadcastState();
   const msg = waMessage(g);
+  if (bc) return bc.buildWaHref(g, msg);
   let n = String(g.wa || "").replace(/\D/g, "");
   if (n.startsWith("0")) n = "62" + n.slice(1);
   if (n.startsWith("8")) n = "62" + n;
@@ -112,7 +164,7 @@ function exportGuestsCsv() {
     +g.jumlahKonfirmasi || 0,
     g.wa || "",
     g.catatan || "",
-    g.link || ""
+    guestLink(g)
   ].map(csvCell).join(","));
   const csv = "\uFEFF" + [headers.map(csvCell).join(","), ...rows].join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -242,6 +294,65 @@ function applyRoleUI() {
   $$(".tab").forEach(t => { if (t.dataset.tab === "accounts") t.hidden = !admin; });
   if (!admin && $("#panel-accounts").classList.contains("on")) openTab("overview");
 }
+function syncMfaButtonUI() {
+  const btn = $("#mfaBtn");
+  const label = $("#mfaBtnLabel");
+  if (!btn || !label) return;
+  btn.hidden = !state.role;
+  btn.classList.toggle("is-on", Boolean(mfaStatus.mfaEnabled));
+  label.textContent = mfaStatus.mfaEnabled ? "MFA Aktif" : "Atur MFA";
+  btn.title = mfaStatus.mfaEnabled
+    ? "Verifikasi 2 langkah aktif. Klik untuk mengelola."
+    : "Aktifkan verifikasi 2 langkah (TOTP Authenticator).";
+}
+async function mfaApi(path, { method = "GET", body, token } = {}) {
+  const bearer = token || mfaSessionToken || mfaChallengeToken;
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (bearer) headers.Authorization = `Bearer ${bearer}`;
+  const res = await fetch(path, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: "no-store"
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.ok === false) {
+    throw new Error((json && json.error) || "Permintaan keamanan MFA gagal.");
+  }
+  return json.data || {};
+}
+async function requestMfaChallenge({ username, scriptToken, demoMode }) {
+  const data = await mfaApi("/api/mfa/challenge", {
+    method: "POST",
+    body: { username, scriptToken: scriptToken || "", demoMode: Boolean(demoMode) }
+  });
+  if (data.requiresMfa) {
+    mfaChallengeToken = data.challengeToken || "";
+    mfaSessionToken = "";
+    mfaStatus = { mfaEnabled: true, mfaVerified: false, backupCodesRemaining: 0, persistence: "in-memory" };
+    $("#gate").hidden = false;
+    $("#app").hidden = true;
+    $("#gateForm").hidden = true;
+    $("#mfaGateForm").hidden = false;
+    $("#mfaGateMsg").textContent = "";
+    $("#mfaCodeInput").value = "";
+    $("#mfaGateBtn").disabled = false;
+    $("#mfaGateBtn").textContent = "Verifikasi & masuk";
+    setTimeout(() => $("#mfaCodeInput").focus(), 40);
+    return { requiresMfa: true };
+  }
+  mfaChallengeToken = "";
+  mfaSessionToken = data.sessionToken || "";
+  mfaStatus = {
+    mfaEnabled: Boolean(data.mfaEnabled),
+    mfaVerified: false,
+    backupCodesRemaining: +data.backupCodesRemaining || 0,
+    persistence: "in-memory"
+  };
+  syncMfaButtonUI();
+  return { requiresMfa: false };
+}
 async function login(username, password) {
   const btn = $("#gateBtn");
   const msg = $("#gateMsg");
@@ -250,8 +361,8 @@ async function login(username, password) {
   msg.textContent = "";
   if (!API) {
     const user = String(username).trim().toLowerCase();
-    if (user === "admin" && password === "admin") { enterDemo("admin"); return; }
-    if (user === "moderator" && password === "moderator") { enterDemo("moderator"); return; }
+    if (user === "admin" && password === "admin") { await enterDemo("admin"); return; }
+    if (user === "moderator" && password === "moderator") { await enterDemo("moderator"); return; }
     msg.textContent = "Mode demo: gunakan admin / admin atau moderator / moderator.";
     btn.disabled = false;
     btn.textContent = "Masuk dashboard";
@@ -267,9 +378,21 @@ async function login(username, password) {
     state.role = user.role === "admin" ? "admin" : "moderator";
     state.demo = false;
     saveSession();
+    const challenge = await requestMfaChallenge({
+      username: state.username,
+      scriptToken: state.token,
+      demoMode: false
+    });
+    if (challenge.requiresMfa) {
+      btn.disabled = false;
+      btn.textContent = "Masuk dashboard";
+      return;
+    }
     await enterApp();
   } catch (err) {
     state.token = "";
+    mfaSessionToken = "";
+    mfaChallengeToken = "";
     clearSession();
     msg.textContent = err.message || "Tidak dapat terhubung ke Spreadsheet.";
     btn.disabled = false;
@@ -284,6 +407,7 @@ async function enterApp() {
   $("#modeBadge").hidden = !state.demo;
   $("#modeBadge").textContent = "Mode demo — data tidak tersimpan";
   applyRoleUI();
+  syncMfaButtonUI();
   openTab("overview");
   await loadAll();
 }
@@ -296,6 +420,9 @@ function logout(expired) {
     }).catch(() => {});
   }
   clearSession();
+  mfaSessionToken = "";
+  mfaChallengeToken = "";
+  mfaStatus = { mfaEnabled: false, mfaVerified: false, backupCodesRemaining: 0, persistence: "in-memory" };
   state.token = "";
   state.username = "";
   state.name = "";
@@ -311,14 +438,18 @@ function logout(expired) {
   $("#roleBadge").hidden = true;
   $("#userChip").hidden = true;
   $("#modeBadge").hidden = true;
+  if ($("#mfaBtn")) $("#mfaBtn").hidden = true;
+  if ($("#mfaGateForm")) $("#mfaGateForm").hidden = true;
   $("#gateForm").hidden = false;
+  $("#gateBtn").disabled = false;
+  $("#gateBtn").textContent = "Masuk dashboard";
   $("#demoBox").hidden = !!API;
   $("#loginPass").value = "";
   $("#gateMsg").textContent = expired ? "Sesi berakhir. Silakan masuk kembali." : "";
   $("#loginUser").focus();
   window.scrollTo(0, 0);
 }
-function enterDemo(role) {
+async function enterDemo(role) {
   $("#gateBtn").disabled = false;
   $("#gateBtn").textContent = "Masuk dashboard";
   $("#gateMsg").textContent = "";
@@ -331,7 +462,17 @@ function enterDemo(role) {
   state.wishes = demoWishes.map(w => ({ ...w }));
   state.accounts = role === "admin" ? demoAccounts.map(a => ({ ...a })) : [];
   state.stats = deriveStats();
-  enterApp();
+  try {
+    const challenge = await requestMfaChallenge({
+      username: state.username,
+      scriptToken: "",
+      demoMode: true
+    });
+    if (challenge.requiresMfa) return;
+  } catch (err) {
+    toast(err.message || "Gagal memeriksa status MFA server.");
+  }
+  await enterApp();
   toast(`Mode demo ${role === "admin" ? "admin" : "moderator"} aktif. Data hanya tersimpan selama halaman terbuka.`);
 }
 
@@ -342,7 +483,9 @@ function renderAll() {
   renderStatusSummary();
   renderRecent();
   renderGuests();
+  renderBroadcast();
   renderWishes();
+  renderAudit();
   if (isAdmin()) renderAccounts();
 }
 
@@ -667,8 +810,9 @@ $("#guestList").addEventListener("click", async e => {
   if (copy) {
     const g = findGuestByRow(copy.dataset.copy);
     if (!g) return;
-    if (!g.link) return toast("Link belum dibuat. Jalankan menu Undangan → Buat / perbarui link tamu.");
-    const ok = await copyText(g.link);
+    const link = guestLink(g);
+    if (!link) return toast("Link belum dibuat. Jalankan menu Undangan → Buat / perbarui link tamu.");
+    const ok = await copyText(link);
     toast(ok ? "Link undangan tersalin" : "Gagal menyalin link");
     return;
   }
@@ -727,12 +871,23 @@ if ($("#guestClearSelectionBtn")) {
   });
 }
 
+if ($("#guestBulkBroadcastBtn")) {
+  $("#guestBulkBroadcastBtn").addEventListener("click", () => {
+    pruneGuestSelection();
+    if (!state.selectedGuestRows.size) return toast("Pilih minimal satu tamu terlebih dahulu.");
+    state.broadcastFilter = "selected";
+    state.broadcastQ = "";
+    state.broadcastIndex = 0;
+    openTab("broadcast");
+  });
+}
+
 if ($("#guestBulkCopyBtn")) {
   $("#guestBulkCopyBtn").addEventListener("click", async () => {
     pruneGuestSelection();
     const targets = state.guests.filter(g => state.selectedGuestRows.has(String(g.row)) && g.link);
     if (!targets.length) return toast("Belum ada link tamu terpilih untuk disalin.");
-    const text = targets.map(g => `${g.nama}: ${g.link}`).join("\n");
+    const text = targets.map(g => `${g.nama}: ${guestLink(g)}`).join("\n");
     const ok = await copyText(text);
     toast(ok ? `${fmtNum(targets.length)} link undangan tersalin.` : "Gagal menyalin link.");
   });
@@ -865,13 +1020,456 @@ if ($("#wishFilters")) {
 }
 
 /* ---------- tabs ---------- */
+function getAudit() {
+  return window.AdminMVC && window.AdminMVC.Audit ? window.AdminMVC.Audit : null;
+}
+function renderAudit() {
+  const panel = $("#panel-audit");
+  const auditMod = getAudit();
+  if (!panel || !auditMod) return;
+  const audit = auditMod.computeDatabaseAudit(state.guests, state.wishes);
+  panel.innerHTML = auditMod.renderAuditPanelHTML({
+    audit,
+    formulaLocale: state.auditLocale || "id",
+    fmtNum
+  });
+}
+function exportSafeAuditCsv() {
+  const auditMod = getAudit();
+  if (!auditMod) return;
+  if (!state.guests.length) return toast("Belum ada data tamu untuk diekspor.");
+  const csv = auditMod.buildSafeAuditExportCsv(state.guests, state.wishes);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `rekap-aman-tamu-denayu-ramiz-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("Rekap aman (tanpa data Akun) berhasil diekspor.");
+}
+if ($("#panel-audit")) {
+  $("#panel-audit").addEventListener("click", e => {
+    const locBtn = e.target.closest("[data-audit-locale]");
+    if (locBtn) {
+      state.auditLocale = locBtn.dataset.auditLocale === "us" ? "us" : "id";
+      renderAudit();
+      return;
+    }
+    if (e.target.closest("[data-audit-export-safe]")) {
+      exportSafeAuditCsv();
+    }
+  });
+}
+
 function openTab(name) {
   if (name === "accounts" && !isAdmin()) return;
   state.activeTab = name;
   $$(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
   $$(".panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + name));
   if (name === "guests") syncBulkBar();
+  if (name === "broadcast") renderBroadcast();
+  if (name === "audit") renderAudit();
 }
+
+/* ---------- broadcast / kirim massal ---------- */
+function getBroadcastQueue() {
+  const bc = ensureBroadcastState();
+  if (!bc) return [];
+  if (state.broadcastFilter === "selected" && state.selectedGuestRows.size === 0) {
+    state.broadcastFilter = "pending";
+  }
+  const q = state.broadcastQ.trim().toLowerCase();
+  const f = state.broadcastFilter || "pending";
+  return state.guests.filter(g => {
+    const sent = !!state.broadcastSentLog[bc.getGuestKey(g)];
+    const hasWa = !!bc.normalizeWaNumber(g.wa);
+    if (f === "selected" && !state.selectedGuestRows.has(String(g.row))) return false;
+    if (f === "pending" && sent) return false;
+    if (f === "sent" && !sent) return false;
+    if (f === "with-wa" && !hasWa) return false;
+    if (f === "no-wa" && hasWa) return false;
+    if (!q) return true;
+    return [g.nama, g.kode, g.wa, g.catatan].some(v => String(v || "").toLowerCase().includes(q));
+  });
+}
+
+function renderBroadcast() {
+  const panel = $("#panel-broadcast");
+  if (!panel) return;
+  const bc = ensureBroadcastState();
+  if (!bc) return;
+  const queue = getBroadcastQueue();
+  if (state.broadcastIndex >= queue.length) state.broadcastIndex = Math.max(0, queue.length - 1);
+  panel.innerHTML = bc.renderBroadcastPanelHTML({
+    allGuests: state.guests,
+    queue,
+    selectedCount: state.selectedGuestRows.size,
+    filter: state.broadcastFilter,
+    search: state.broadcastQ,
+    activeIndex: state.broadcastIndex,
+    settings: state.broadcastSettings,
+    sentLog: state.broadcastSentLog,
+    fmtNum
+  });
+}
+
+function exportBroadcastCsv() {
+  const bc = ensureBroadcastState();
+  if (!bc) return;
+  const list = getBroadcastQueue();
+  const targets = list.length ? list : state.guests;
+  if (!targets.length) return toast("Belum ada data tamu untuk diekspor.");
+  const csv = bc.buildBroadcastCsv(targets, state.broadcastSettings, state.broadcastSentLog);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `broadcast-undangan-denayu-ramiz-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`${fmtNum(targets.length)} baris broadcast diekspor ke CSV.`);
+}
+
+function openAutomationGuide() {
+  const bc = ensureBroadcastState();
+  if (!bc) return;
+  $("#modalCard").innerHTML = bc.renderAutomationGuideModalHTML();
+  modal.showModal();
+}
+
+function syncBroadcastPreviewOnly() {
+  const bc = ensureBroadcastState();
+  if (!bc) return;
+  const queue = getBroadcastQueue();
+  const guest = queue[Math.max(0, Math.min(state.broadcastIndex, queue.length - 1))];
+  if (!guest) return;
+  const isEmail = state.broadcastSettings.channel === "email";
+  const msg = bc.formatInvitationMessage(guest, state.broadcastSettings);
+  const preview = $("#panel-broadcast .bc-preview-text");
+  if (preview) preview.textContent = msg;
+  const count = $("#panel-broadcast .bc-preview-head span:last-child");
+  if (count) count.textContent = `${msg.length} karakter`;
+  if (isEmail) {
+    const subjEl = $("#panel-broadcast .bc-subject-preview");
+    if (subjEl) subjEl.textContent = bc.formatInvitationSubject(guest, state.broadcastSettings);
+  }
+  const sendLink = $("#panel-broadcast [data-bc-send-next]");
+  if (sendLink) {
+    sendLink.href = isEmail ? bc.buildMailtoHref(guest, state.broadcastSettings) : bc.buildWaHref(guest, msg);
+  }
+  $$("#panel-broadcast [data-bc-mark-click]").forEach(el => {
+    const g = findGuestByRow(el.dataset.bcMarkClick);
+    if (g) el.href = isEmail ? bc.buildMailtoHref(g, state.broadcastSettings) : bc.buildWaHref(g, state.broadcastSettings);
+  });
+}
+
+if ($("#panel-broadcast")) {
+  $("#panel-broadcast").addEventListener("input", e => {
+    const bc = ensureBroadcastState();
+    if (!bc) return;
+    if (e.target.id === "bcSearch") {
+      const start = e.target.selectionStart;
+      state.broadcastQ = e.target.value;
+      state.broadcastIndex = 0;
+      renderBroadcast();
+      const input = $("#bcSearch");
+      if (input) {
+        input.focus();
+        try { input.setSelectionRange(start, start); } catch (_) {}
+      }
+      return;
+    }
+    if (e.target.id === "bcTemplateInput") {
+      const ed = state.broadcastSettings.activeEditor;
+      const field = ed === "email" ? "emailBody" : ed === "general" ? "general" : "priority";
+      state.broadcastSettings[field] = e.target.value;
+      state.broadcastSettings.preset = "custom";
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      $$("#panel-broadcast [data-bc-preset]").forEach(c => c.classList.remove("on"));
+      syncBroadcastPreviewOnly();
+      return;
+    }
+    if (e.target.id === "bcEmailSubjectInput") {
+      state.broadcastSettings.emailSubject = e.target.value;
+      state.broadcastSettings.preset = "custom";
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      $$("#panel-broadcast [data-bc-preset]").forEach(c => c.classList.remove("on"));
+      syncBroadcastPreviewOnly();
+      return;
+    }
+    if (e.target.id === "bcGuestTitle") {
+      state.broadcastSettings.guestTitleDefault = e.target.value;
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      syncBroadcastPreviewOnly();
+      return;
+    }
+    if (e.target.id === "bcDressCode") {
+      state.broadcastSettings.dressCode = e.target.value;
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      syncBroadcastPreviewOnly();
+      return;
+    }
+    if (e.target.id === "bcRsvpDeadline") {
+      state.broadcastSettings.rsvpDeadline = e.target.value;
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      syncBroadcastPreviewOnly();
+    }
+  });
+
+  $("#panel-broadcast").addEventListener("change", e => {
+    const toggle = e.target.closest("[data-bc-toggle]");
+    if (!toggle) return;
+    const bc = ensureBroadcastState();
+    const g = findGuestByRow(toggle.dataset.bcToggle);
+    if (!bc || !g) return;
+    state.broadcastSentLog = bc.markGuestSent(state.broadcastSentLog, g, toggle.checked);
+    renderBroadcast();
+  });
+
+  $("#panel-broadcast").addEventListener("click", async e => {
+    const bc = ensureBroadcastState();
+    if (!bc) return;
+
+    const filterBtn = e.target.closest("[data-bc-filter]");
+    if (filterBtn) {
+      state.broadcastFilter = filterBtn.dataset.bcFilter;
+      state.broadcastIndex = 0;
+      renderBroadcast();
+      return;
+    }
+
+    const presetBtn = e.target.closest("[data-bc-preset]");
+    if (presetBtn) {
+      const p = bc.TEMPLATE_PRESETS[presetBtn.dataset.bcPreset];
+      if (!p) return;
+      if (p.channel === "email") {
+        state.broadcastSettings = {
+          ...state.broadcastSettings,
+          preset: p.id,
+          channel: "email",
+          activeEditor: "email",
+          emailSubject: p.subject,
+          emailBody: p.body
+        };
+      } else {
+        const nextEditor = state.broadcastSettings.activeEditor === "general" ? "general" : "priority";
+        state.broadcastSettings = {
+          ...state.broadcastSettings,
+          preset: p.id,
+          channel: "whatsapp",
+          activeEditor: nextEditor,
+          priority: p.priority,
+          general: p.general
+        };
+      }
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      renderBroadcast();
+      toast(`Template "${p.label}" diterapkan.`);
+      return;
+    }
+
+    const editorTab = e.target.closest("[data-bc-editor]");
+    if (editorTab) {
+      const ed = editorTab.dataset.bcEditor;
+      state.broadcastSettings.activeEditor = ["priority", "general", "email"].includes(ed) ? ed : "priority";
+      state.broadcastSettings.channel = state.broadcastSettings.activeEditor === "email" ? "email" : "whatsapp";
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      renderBroadcast();
+      return;
+    }
+
+    const insertBtn = e.target.closest("[data-bc-insert]");
+    if (insertBtn) {
+      const ta = $("#bcTemplateInput");
+      if (!ta) return;
+      const token = insertBtn.dataset.bcInsert;
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+      const ed = state.broadcastSettings.activeEditor;
+      const field = ed === "email" ? "emailBody" : ed === "general" ? "general" : "priority";
+      state.broadcastSettings[field] = ta.value;
+      state.broadcastSettings.preset = "custom";
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      syncBroadcastPreviewOnly();
+      ta.focus();
+      ta.setSelectionRange(start + token.length, start + token.length);
+      return;
+    }
+
+    if (e.target.closest("[data-bc-prev]")) {
+      state.broadcastIndex = Math.max(0, state.broadcastIndex - 1);
+      renderBroadcast();
+      return;
+    }
+    if (e.target.closest("[data-bc-next]")) {
+      const queue = getBroadcastQueue();
+      state.broadcastIndex = Math.min(Math.max(0, queue.length - 1), state.broadcastIndex + 1);
+      renderBroadcast();
+      return;
+    }
+
+    const focusBtn = e.target.closest("[data-bc-focus]");
+    if (focusBtn) {
+      state.broadcastIndex = Math.max(0, +focusBtn.dataset.bcFocus || 0);
+      renderBroadcast();
+      return;
+    }
+
+    const sendNext = e.target.closest("[data-bc-send-next]");
+    if (sendNext) {
+      const g = findGuestByRow(sendNext.dataset.bcSendNext);
+      if (g) {
+        setTimeout(() => {
+          state.broadcastSentLog = bc.markGuestSent(state.broadcastSentLog, g, true);
+          if (state.broadcastFilter !== "pending") {
+            const queue = getBroadcastQueue();
+            state.broadcastIndex = Math.min(Math.max(0, queue.length - 1), state.broadcastIndex + 1);
+          }
+          renderBroadcast();
+          toast(`${g.nama} ditandai sudah dikirim.`);
+        }, 80);
+      }
+      return;
+    }
+
+    const markClick = e.target.closest("[data-bc-mark-click]");
+    if (markClick) {
+      const g = findGuestByRow(markClick.dataset.bcMarkClick);
+      if (g) {
+        setTimeout(() => {
+          state.broadcastSentLog = bc.markGuestSent(state.broadcastSentLog, g, true);
+          renderBroadcast();
+        }, 80);
+      }
+      return;
+    }
+
+    const markBtn = e.target.closest("[data-bc-mark]");
+    if (markBtn) {
+      const g = findGuestByRow(markBtn.dataset.bcMark);
+      if (!g) return;
+      const sent = markBtn.dataset.bcSent === "1";
+      state.broadcastSentLog = bc.markGuestSent(state.broadcastSentLog, g, sent);
+      renderBroadcast();
+      toast(sent ? `${g.nama} ditandai terkirim.` : `Status kirim ${g.nama} direset.`);
+      return;
+    }
+
+    const copySubject = e.target.closest("[data-bc-copy-subject]");
+    if (copySubject) {
+      const g = findGuestByRow(copySubject.dataset.bcCopySubject);
+      if (!g) return;
+      const ok = await copyText(bc.formatInvitationSubject(g, state.broadcastSettings));
+      toast(ok ? `Subjek email untuk ${g.nama} tersalin.` : "Gagal menyalin subjek.");
+      return;
+    }
+
+    const copyMsg = e.target.closest("[data-bc-copy-msg]");
+    if (copyMsg) {
+      const g = findGuestByRow(copyMsg.dataset.bcCopyMsg);
+      if (!g) return;
+      const ok = await copyText(bc.formatInvitationMessage(g, state.broadcastSettings));
+      toast(ok ? `Pesan untuk ${g.nama} tersalin.` : "Gagal menyalin pesan.");
+      return;
+    }
+
+    const copyLink = e.target.closest("[data-bc-copy-link]");
+    if (copyLink) {
+      const g = findGuestByRow(copyLink.dataset.bcCopyLink);
+      const link = guestLink(g);
+      if (!g || !link) return toast("Link tamu belum tersedia.");
+      const ok = await copyText(link);
+      toast(ok ? "Link undangan tersalin." : "Gagal menyalin link.");
+      return;
+    }
+
+    if (e.target.closest("[data-bc-copy-all-msgs]")) {
+      const queue = getBroadcastQueue();
+      if (!queue.length) return;
+      const text = queue.map(g =>
+        `=== ${g.nama}${g.wa ? ` (+${bc.normalizeWaNumber(g.wa)})` : ""} ===\n${bc.formatInvitationMessage(g, state.broadcastSettings)}`
+      ).join("\n\n--------------------------------\n\n");
+      const ok = await copyText(text);
+      toast(ok ? `${fmtNum(queue.length)} pesan personal tersalin.` : "Gagal menyalin pesan.");
+      return;
+    }
+
+    if (e.target.closest("[data-bc-copy-all-links]")) {
+      const queue = getBroadcastQueue().filter(g => g.link);
+      if (!queue.length) return toast("Belum ada link tersedia di antrean.");
+      const text = queue.map(g => `${g.nama}: ${guestLink(g)}`).join("\n");
+      const ok = await copyText(text);
+      toast(ok ? `${fmtNum(queue.length)} link tersalin.` : "Gagal menyalin link.");
+      return;
+    }
+
+    if (e.target.closest("[data-bc-mark-all]")) {
+      const queue = getBroadcastQueue();
+      if (!queue.length) return;
+      const ok = await confirmAction(
+        `Tandai ${queue.length} tamu terkirim?`,
+        "Semua tamu pada antrean ini akan ditandai sudah dikirim di perangkat ini.",
+        "Tandai terkirim"
+      );
+      if (!ok) return;
+      const next = { ...state.broadcastSentLog };
+      const now = new Date().toISOString();
+      queue.forEach(g => { next[bc.getGuestKey(g)] = now; });
+      bc.saveSentLog(next);
+      state.broadcastSentLog = next;
+      state.broadcastIndex = 0;
+      renderBroadcast();
+      toast(`${fmtNum(queue.length)} tamu ditandai terkirim.`);
+      return;
+    }
+
+    if (e.target.closest("[data-bc-reset-sent]")) {
+      const ok = await confirmAction(
+        "Reset status pengiriman?",
+        "Semua tanda terkirim pada perangkat ini akan dikosongkan agar antrean bisa dimulai ulang.",
+        "Reset status",
+        true
+      );
+      if (!ok) return;
+      bc.saveSentLog({});
+      state.broadcastSentLog = {};
+      state.broadcastIndex = 0;
+      renderBroadcast();
+      toast("Status pengiriman berhasil direset.");
+      return;
+    }
+
+    if (e.target.closest("[data-bc-export-csv]")) {
+      exportBroadcastCsv();
+      return;
+    }
+
+    if (e.target.closest("[data-bc-open-guide]")) {
+      openAutomationGuide();
+    }
+  });
+}
+
+document.addEventListener("click", async e => {
+  const copyRaw = e.target.closest("[data-bc-copy-raw]");
+  if (!copyRaw) return;
+  const ok = await copyText(copyRaw.dataset.bcCopyRaw || "");
+  toast(ok ? "Skrip / rumus tersalin." : "Gagal menyalin.");
+});
+
+window.addEventListener("wedding:admin-mvc-ready", () => {
+  if (!$("#app").hidden) {
+    renderGuests();
+    renderBroadcast();
+    renderAudit();
+  }
+});
 $$(".tab").forEach(t => t.addEventListener("click", () => openTab(t.dataset.tab)));
 document.addEventListener("click", e => {
   const go = e.target.closest("[data-goto]");
@@ -1055,6 +1653,7 @@ function openAddGuest() {
       wa: form.wa.value.trim(),
       catatan: form.catatan.value.trim()
     };
+    data.maxPax = data.max;
     if (!data.nama) return;
     btn.disabled = true;
     btn.innerHTML = "Menyimpan…";
@@ -1062,10 +1661,11 @@ function openAddGuest() {
       if (state.demo) {
         const row = Math.max(0, ...state.guests.map(g => +g.row || 0)) + 1;
         const kode = data.tipe === "prioritas" ? Math.random().toString(36).slice(2, 8).toUpperCase() : "";
+        const tipeLabel = data.tipe === "prioritas" ? "Prioritas" : "Umum";
         state.guests.push({
-          row, nama: data.nama, max: data.max, kode, tipe: data.tipe === "prioritas" ? "Prioritas" : "Umum",
+          row, nama: data.nama, max: data.max, maxPax: data.max, kode, tipe: tipeLabel,
           wa: data.wa, konfirmasi: "Belum", jumlahKonfirmasi: 0,
-          catatan: data.catatan, link: demoLink(kode, data.nama)
+          catatan: data.catatan, link: demoLink(kode, data.nama, data.max, tipeLabel)
         });
         state.stats = deriveStats();
         renderAll();
@@ -1099,6 +1699,171 @@ $("#refreshBtn").onclick = async () => {
 };
 $("#logoutBtn").onclick = () => logout(false);
 
+/* ---------- keamanan / MFA modal ---------- */
+async function openMfaModal() {
+  if (!mfaSessionToken) {
+    return toast("Sesi keamanan server belum tersedia. Silakan login ulang.");
+  }
+  $("#modalCard").innerHTML = `
+    <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
+    <p class="eyebrow">Keamanan Dashboard</p>
+    <h2>Verifikasi 2 Langkah (MFA)</h2>
+    <p class="modal-sub">Memuat status keamanan akun…</p>`;
+  modal.showModal();
+
+  let status;
+  try {
+    status = await mfaApi("/api/mfa/status");
+    mfaStatus = status;
+    syncMfaButtonUI();
+  } catch (err) {
+    $("#modalCard").innerHTML = `
+      <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
+      <p class="eyebrow">Keamanan Dashboard</p>
+      <h2>Verifikasi 2 Langkah (MFA)</h2>
+      <div class="bc-warn">${esc(err.message || "Gagal memuat status MFA.")}</div>
+      <div class="modal-actions"><button class="btn" type="button" data-close>Tutup</button></div>`;
+    return;
+  }
+
+  const roleLabel = status.role === "administrator" ? "Administrator" : "Moderator";
+  $("#modalCard").innerHTML = `
+    <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
+    <p class="eyebrow">Keamanan Dashboard</p>
+    <h2>Verifikasi 2 Langkah (MFA / TOTP)</h2>
+    <p class="modal-sub">Melindungi akses dashboard ${esc(roleLabel)} dengan kode 6 digit dari Google Authenticator, Authy, atau aplikasi TOTP lainnya.</p>
+
+    <div class="mfa-status-card">
+      <div>
+        <b>${esc(status.username)} · ${esc(roleLabel)}</b>
+        <small>${status.mfaEnabled
+          ? `Sisa kode cadangan: ${esc(status.backupCodesRemaining)} · Enkripsi AES-256-GCM`
+          : "Disarankan aktif untuk seluruh akun Administrator & Moderator."}</small>
+      </div>
+      <span class="pill ${status.mfaEnabled ? "ok" : "wait"}">${status.mfaEnabled ? "MFA Aktif" : "Belum Aktif"}</span>
+    </div>
+
+    <div id="mfaModalBody">
+      ${status.mfaEnabled ? `
+        <form id="mfaDisableForm" class="modal-form">
+          <div class="field">
+            <label for="mfaDisableCode">Masukkan kode OTP / kode cadangan untuk menonaktifkan MFA</label>
+            <input id="mfaDisableCode" type="text" maxlength="16" placeholder="cth. 123456 atau XXXX-XXXX" required>
+          </div>
+          <div class="modal-actions" style="justify-content:space-between">
+            <button class="btn btn-danger btn-sm" type="submit" id="mfaDisableBtn">Nonaktifkan MFA</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-close>Tutup</button>
+          </div>
+          <p class="form-msg" id="mfaDisableMsg" role="status"></p>
+        </form>
+      ` : `
+        <p class="bc-tpl-note" style="margin-top:0;margin-bottom:0.8rem">Catatan: pada environment container sementara ini, status MFA disimpan di memori server (terreset jika container restart). Gunakan variabel <code>MFA_ENCRYPTION_KEY</code> di environment produksi.</p>
+        <div class="modal-actions" style="justify-content:flex-start">
+          <button class="btn" type="button" id="mfaStartSetupBtn">${ic("shield")} Aktifkan MFA (QR Code)</button>
+          <button class="btn btn-ghost" type="button" data-close>Nanti saja</button>
+        </div>
+        <p class="form-msg" id="mfaSetupMsg" role="status"></p>
+      `}
+    </div>`;
+
+  const startBtn = $("#mfaStartSetupBtn");
+  if (startBtn) {
+    startBtn.onclick = async () => {
+      startBtn.disabled = true;
+      startBtn.textContent = "Menyiapkan QR…";
+      try {
+        const setup = await mfaApi("/api/mfa/setup", { method: "POST" });
+        $("#mfaModalBody").innerHTML = `
+          <div class="mfa-qr-box">
+            <img src="${esc(setup.qrDataUrl)}" alt="QR Code Authenticator MFA">
+            <div class="mfa-manual-key">
+              <span>Kunci manual:</span>
+              <code>${esc(setup.manualKey)}</code>
+              <button class="btn btn-sm btn-ghost" type="button" data-bc-copy-raw="${esc(setup.manualKey)}">${ic("copy")} Salin</button>
+            </div>
+          </div>
+          <form id="mfaConfirmForm" class="modal-form">
+            <div class="field">
+              <label for="mfaConfirmCode">Masukkan 6 digit kode dari aplikasi Authenticator</label>
+              <input id="mfaConfirmCode" type="text" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="123456" required>
+            </div>
+            <button class="btn" type="submit" id="mfaConfirmBtn">${ic("check")} Konfirmasi &amp; Aktifkan MFA</button>
+            <p class="form-msg" id="mfaConfirmMsg" role="status"></p>
+          </form>`;
+        $("#mfaConfirmCode").focus();
+        $("#mfaConfirmForm").onsubmit = async ev => {
+          ev.preventDefault();
+          const cBtn = $("#mfaConfirmBtn");
+          const cMsg = $("#mfaConfirmMsg");
+          cBtn.disabled = true;
+          cBtn.textContent = "Memverifikasi…";
+          cMsg.textContent = "";
+          try {
+            const res = await mfaApi("/api/mfa/confirm", {
+              method: "POST",
+              body: { code: $("#mfaConfirmCode").value.trim() }
+            });
+            mfaSessionToken = res.sessionToken || mfaSessionToken;
+            mfaStatus = {
+              mfaEnabled: true,
+              mfaVerified: true,
+              backupCodesRemaining: +res.backupCodesRemaining || 0,
+              persistence: "in-memory"
+            };
+            syncMfaButtonUI();
+            const codesText = (res.backupCodes || []).join("\n");
+            $("#mfaModalBody").innerHTML = `
+              <div class="audit-ok-box">${ic("check")} MFA berhasil diaktifkan! Simpan 8 kode cadangan sekali pakai ini sekarang (hanya tampil satu kali).</div>
+              <div class="mfa-backup-grid">
+                ${(res.backupCodes || []).map(c => `<div class="mfa-backup-code">${esc(c)}</div>`).join("")}
+              </div>
+              <div class="modal-actions">
+                <button class="btn btn-ghost btn-sm" type="button" data-bc-copy-raw="${esc(codesText)}">${ic("copy")} Salin semua kode</button>
+                <button class="btn btn-sm" type="button" data-close>Selesai</button>
+              </div>`;
+            toast("MFA berhasil diaktifkan.");
+          } catch (err) {
+            cMsg.textContent = err.message || "Kode OTP tidak cocok.";
+            cBtn.disabled = false;
+            cBtn.innerHTML = `${ic("check")} Konfirmasi &amp; Aktifkan MFA`;
+          }
+        };
+      } catch (err) {
+        $("#mfaSetupMsg").textContent = err.message || "Gagal membuat QR Code MFA.";
+        startBtn.disabled = false;
+        startBtn.innerHTML = `${ic("shield")} Aktifkan MFA (QR Code)`;
+      }
+    };
+  }
+
+  const disableForm = $("#mfaDisableForm");
+  if (disableForm) {
+    disableForm.onsubmit = async ev => {
+      ev.preventDefault();
+      const dBtn = $("#mfaDisableBtn");
+      const dMsg = $("#mfaDisableMsg");
+      dBtn.disabled = true;
+      dBtn.textContent = "Memproses…";
+      dMsg.textContent = "";
+      try {
+        await mfaApi("/api/mfa/disable", {
+          method: "POST",
+          body: { code: $("#mfaDisableCode").value.trim() }
+        });
+        mfaStatus = { mfaEnabled: false, mfaVerified: false, backupCodesRemaining: 0, persistence: "in-memory" };
+        syncMfaButtonUI();
+        closeModal();
+        toast("MFA berhasil dinonaktifkan.");
+      } catch (err) {
+        dMsg.textContent = err.message || "Gagal menonaktifkan MFA.";
+        dBtn.disabled = false;
+        dBtn.textContent = "Nonaktifkan MFA";
+      }
+    };
+  }
+}
+if ($("#mfaBtn")) $("#mfaBtn").onclick = openMfaModal;
+
 /* ---------- tautan pengajuan moderator ---------- */
 function initRequestLink() {
   const adminName = CONFIG.ADMIN_NAME || "Admin";
@@ -1118,6 +1883,47 @@ $("#gateForm").addEventListener("submit", e => {
   const password = $("#loginPass").value;
   if (username && password) login(username, password);
 });
+if ($("#mfaGateForm")) {
+  $("#mfaGateForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const code = $("#mfaCodeInput").value.trim();
+    const btn = $("#mfaGateBtn");
+    const msg = $("#mfaGateMsg");
+    if (!code || !mfaChallengeToken) return;
+    btn.disabled = true;
+    btn.textContent = "Memverifikasi…";
+    msg.textContent = "";
+    try {
+      const data = await mfaApi("/api/mfa/verify", {
+        method: "POST",
+        token: mfaChallengeToken,
+        body: { code }
+      });
+      mfaChallengeToken = "";
+      mfaSessionToken = data.sessionToken || "";
+      mfaStatus = {
+        mfaEnabled: true,
+        mfaVerified: true,
+        backupCodesRemaining: +data.backupCodesRemaining || 0,
+        persistence: "in-memory"
+      };
+      $("#mfaGateForm").hidden = true;
+      $("#gateForm").hidden = false;
+      await enterApp();
+      if (data.method === "backup_code") {
+        toast(`Masuk dengan kode cadangan. Sisa kode cadangan: ${mfaStatus.backupCodesRemaining}.`);
+      }
+    } catch (err) {
+      msg.textContent = err.message || "Kode OTP atau kode cadangan tidak valid.";
+      btn.disabled = false;
+      btn.textContent = "Verifikasi & masuk";
+      $("#mfaCodeInput").focus();
+    }
+  });
+}
+if ($("#mfaGateCancel")) {
+  $("#mfaGateCancel").onclick = () => logout(false);
+}
 function fillDemo(role) {
   $("#loginUser").value = role;
   $("#loginPass").value = role;
@@ -1142,7 +1948,19 @@ $("#fillModBtn").onclick = () => fillDemo("moderator");
     state.username = saved.username || "";
     state.name = saved.name || "";
     state.role = saved.role || "";
-    await enterApp();
+    try {
+      const challenge = await requestMfaChallenge({
+        username: state.username,
+        scriptToken: state.token,
+        demoMode: false
+      });
+      if (!challenge.requiresMfa) await enterApp();
+    } catch (err) {
+      clearSession();
+      state.token = "";
+      $("#gateMsg").textContent = err.message || "Sesi berakhir. Silakan masuk kembali.";
+      $("#loginUser").focus();
+    }
   } else {
     $("#loginUser").focus();
   }

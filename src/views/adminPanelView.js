@@ -19,8 +19,13 @@ const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`
 export function renderAdminGuestCardHTML(g, { admin, selected = false, waHref, fmtNum }) {
   const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
   const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
-  const maxPax = +g.max || 1;
-  const countValue = g.jumlahKonfirmasi ? `${fmtNum(g.jumlahKonfirmasi)} / ${fmtNum(maxPax)} orang` : `Maks. ${fmtNum(maxPax)} orang`;
+  const rawMax = Math.max(1, +g.max || 1);
+  const rawMaxPax = g.maxPax != null && String(g.maxPax).trim() !== "" ? Math.max(1, +g.maxPax || 1) : null;
+  const maxPax = rawMaxPax != null && rawMaxPax > 1 ? rawMaxPax : rawMax;
+  const mismatch = rawMaxPax != null && rawMaxPax !== rawMax ? ` (Max pax DB: ${fmtNum(rawMaxPax)})` : "";
+  const countValue = g.jumlahKonfirmasi
+    ? `${fmtNum(g.jumlahKonfirmasi)} / ${fmtNum(maxPax)} orang`
+    : `Maks. ${fmtNum(maxPax)} orang${mismatch}`;
   const metaSub = `${esc(g.tipe || "Prioritas")}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}`;
   const noteText = String(g.catatan || "").trim();
   const isSelected = Boolean(admin && selected);

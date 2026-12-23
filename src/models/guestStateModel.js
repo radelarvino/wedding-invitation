@@ -98,32 +98,43 @@ export function resolveGuestMode(search = location.search, guestConfig = window.
   };
 }
 
+function parsePositiveInt(value) {
+  if (value === null || value === undefined) return null;
+  const str = String(value).trim();
+  if (!str) return null;
+  const direct = Number(str);
+  const matched = str.match(/\d+/);
+  const n = Number.isFinite(direct) ? Math.floor(direct) : (matched ? Math.floor(Number(matched[0])) : NaN);
+  return Number.isFinite(n) && n >= 1 ? Math.min(20, n) : null;
+}
+
 /**
  * Normalize a raw guest payload from API or demo seed.
  */
 export function normalizeGuestPayload(raw = {}, fallbackMax = DEFAULT_MAX_PAX) {
-  const rawMax = Math.floor(Number(raw.max));
-  const rawPax = Math.floor(Number(raw.maxPax));
-  const max = Number.isFinite(rawMax) && rawMax >= 1 ? Math.min(20, rawMax) : Math.max(1, fallbackMax);
-  const maxPax = Number.isFinite(rawPax) && rawPax >= 1 ? Math.min(max, rawPax) : max;
-  const nama = String(raw.nama || raw.name || "Tamu Undangan").trim().slice(0, 80);
-  const tipeRaw = String(raw.tipe || raw.type || "Prioritas").trim().toLowerCase();
+  const payload = raw && raw.data && typeof raw.data === "object" ? raw.data : raw;
+  const rawMax = parsePositiveInt(payload.max ?? payload.maks ?? payload.kapasitas ?? payload.maksTamu ?? payload.maxGuest);
+  const rawPax = parsePositiveInt(payload.maxPax ?? payload.max_pax ?? payload.maksPax ?? payload.pax);
+  const max = rawMax ?? rawPax ?? Math.max(1, fallbackMax);
+  const maxPax = rawPax != null && rawPax > 1 ? rawPax : max;
+  const nama = String(payload.nama || payload.name || "Tamu Undangan").trim().slice(0, 80);
+  const tipeRaw = String(payload.tipe || payload.type || "Prioritas").trim().toLowerCase();
   const tipe = tipeRaw === "umum" || tipeRaw === "general" ? "Umum" : "Prioritas";
 
   return {
-    row: raw.row ?? null,
+    row: payload.row ?? null,
     nama,
     name: nama,
     max,
     maxPax,
-    kode: String(raw.kode || raw.code || "").trim(),
+    kode: String(payload.kode || payload.code || "").trim(),
     tipe,
-    wa: String(raw.wa || "").trim(),
-    konfirmasi: String(raw.konfirmasi || "Belum").trim(),
-    jumlahKonfirmasi: Math.max(0, Math.floor(Number(raw.jumlahKonfirmasi) || 0)),
-    catatan: String(raw.catatan || "").trim(),
-    link: String(raw.link || "").trim(),
-    rsvp: raw.rsvp || null
+    wa: String(payload.wa || "").trim(),
+    konfirmasi: String(payload.konfirmasi || "Belum").trim(),
+    jumlahKonfirmasi: Math.max(0, Math.floor(Number(payload.jumlahKonfirmasi) || 0)),
+    catatan: String(payload.catatan || "").trim(),
+    link: String(payload.link || "").trim(),
+    rsvp: payload.rsvp || null
   };
 }
 

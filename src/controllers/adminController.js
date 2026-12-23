@@ -18,7 +18,14 @@ import {
   renderAdminGuestCardHTML,
   renderAdminWishCardHTML,
   renderEditWishModalHTML
-} from "../views/adminPanelView.js?v=3";
+} from "../views/adminPanelView.js?v=5";
+import * as BroadcastModel from "../models/broadcastModel.js?v=4";
+import {
+  renderBroadcastPanelHTML,
+  renderAutomationGuideModalHTML
+} from "../views/broadcastView.js?v=4";
+import * as AuditModel from "../models/auditModel.js?v=1";
+import { renderAuditPanelHTML } from "../views/auditView.js?v=1";
 
 const inFlightDeletes = new Set();
 const inFlightWishEdits = new Set();
@@ -34,6 +41,15 @@ export const AdminMVC = {
   renderAdminGuestCardHTML,
   renderAdminWishCardHTML,
   renderEditWishModalHTML,
+  Broadcast: {
+    ...BroadcastModel,
+    renderBroadcastPanelHTML,
+    renderAutomationGuideModalHTML
+  },
+  Audit: {
+    ...AuditModel,
+    renderAuditPanelHTML
+  },
 
   /**
    * Execute wish edit with validation, optimistic update, rollback on failure,

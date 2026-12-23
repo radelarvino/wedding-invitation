@@ -83,7 +83,7 @@ const C = {
   ],
   generalMax: 1,                    // kapasitas tamu untuk tautan umum
   demoGuests: {
-    DEMO123: { name: "Budi Santoso", max: 1, maxPax: 1 },
+    DEMO123: { name: "Budi Santoso", max: 3, maxPax: 3 },
     DEMO456: { name: "Anggi", max: 4, maxPax: 2 }
   },
   floralImg: ""                     // opsional: PNG/WebP transparan bunga, mis. "assets/sakura.png"
@@ -104,6 +104,7 @@ const guest = {
   max: C.generalMax || 1,
   maxPax: C.generalMax || 1,
   priority: false,
+  fromServer: false,
   rsvp: null
 };
 
@@ -116,7 +117,7 @@ const guest = {
 function detectPriorityGuest() {
   if (window.WeddingMVC && typeof window.WeddingMVC.resolveGuestMode === "function") {
     const resolved = window.WeddingMVC.resolveGuestMode(location.search, window.GUEST_CONFIG, guest.priority);
-    if (resolved.maxPaxOverride != null) {
+    if (resolved.maxPaxOverride != null && !guest.fromServer) {
       guest.maxPax = resolved.maxPaxOverride;
     }
     return resolved.isPriority;
@@ -127,7 +128,7 @@ function detectPriorityGuest() {
     return false;
   }
   const paxParam = P.get("pax");
-  if (paxParam !== null && paxParam !== "") {
+  if (!guest.fromServer && paxParam !== null && paxParam !== "") {
     const parsedPax = Math.floor(Number(paxParam));
     if (Number.isFinite(parsedPax) && parsedPax >= 1) {
       guest.maxPax = Math.min(20, parsedPax);
@@ -284,18 +285,63 @@ const privateGate = FORCE_GUARD;
 
 let guardTimer = 0;
 
+function parseGuestPax(value) {
+  if (value === null || value === undefined) return null;
+  const str = String(value).trim();
+  if (!str) return null;
+  const direct = Number(str);
+  const matched = str.match(/\d+/);
+  const n = Number.isFinite(direct) ? Math.floor(direct) : (matched ? Math.floor(Number(matched[0])) : NaN);
+  return Number.isFinite(n) && n >= 1 ? Math.min(20, n) : null;
+}
+
 /**
  * Mengisi data tamu dari respons server.
+ * Menjaga sinkronisasi jumlah maksimal antara database (max / maxPax) dan parameter URL (?pax=).
  * @returns {boolean} true bila respons berisi nama tamu yang sah
  */
 function applyGuest(data) {
-  if (!data || !data.name) return false;
-  guest.name = String(data.name).slice(0, 80);
-  guest.max = Math.max(1, +data.max || 1);
-  guest.maxPax = Math.max(1, +data.maxPax || 1);
-  const tipeRaw = String(data.tipe || data.type || "Prioritas").trim().toLowerCase();
+  const raw = data && data.data && typeof data.data === "object" ? data.data : data;
+  if (!raw || !(raw.name || raw.nama)) return false;
+
+  guest.name = String(raw.name || raw.nama).slice(0, 80);
+
+  const serverMax = parseGuestPax(raw.max ?? raw.maks ?? raw.kapasitas ?? raw.maksTamu ?? raw.maxGuest);
+  const serverMaxPax = parseGuestPax(raw.maxPax ?? raw.max_pax ?? raw.maksPax ?? raw.pax);
+  const urlPax = parseGuestPax(P.get("pax"));
+
+  const effectiveMax = serverMax ?? serverMaxPax ?? 1;
+  let effectivePax;
+
+  if (urlPax != null) {
+    if (serverMaxPax != null && serverMaxPax > 1) {
+      // Nilai Max pax eksplisit (> 1) dari database menjadi acuan utama
+      effectivePax = serverMaxPax;
+    } else if (serverMax != null && urlPax <= serverMax) {
+      // Hormati ?pax= di URL bila <= kapasitas Maks tamu di database (termasuk ?pax=1)
+      effectivePax = urlPax;
+    } else if (serverMax != null && serverMax > 1) {
+      // Kolom Max pax di Sheets kosong/default 1 dan ?pax= lama melebihi batas: ikuti Maks tamu DB
+      effectivePax = serverMax;
+    } else {
+      effectivePax = serverMaxPax ?? urlPax;
+    }
+  } else if (serverMaxPax != null && serverMaxPax > 1) {
+    effectivePax = serverMaxPax;
+  } else if (serverMax != null && serverMax > 1) {
+    // Jika kolom Max pax belum diisi (server mengirim kosong/default 1), sinkronkan ke Maks tamu
+    effectivePax = serverMax;
+  } else {
+    effectivePax = serverMaxPax ?? effectiveMax;
+  }
+
+  guest.max = effectiveMax;
+  guest.maxPax = Math.max(1, Math.min(20, effectivePax));
+  guest.fromServer = true;
+
+  const tipeRaw = String(raw.tipe || raw.type || "Prioritas").trim().toLowerCase();
   guest.priority = !(tipeRaw === "umum" || tipeRaw === "general");
-  guest.rsvp = data.rsvp || null;
+  guest.rsvp = raw.rsvp || null;
   if (guest.rsvp) {
     try {
       const rk = "rsvp:" + KEY;
