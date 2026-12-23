@@ -24,7 +24,7 @@ function doPost(e) {
   if (!body) return mfaGate_(doPostAsli(e));
   if (body.action === 'mfaverify') return mfaVerify_(body);
   if (body.action === 'mfaresend') return mfaResend_(body);
-  if (body.action === 'rsvp') e = mfaBatasiPax_(e, body);
+  if ((body.action || 'rsvp') === 'rsvp') e = mfaBatasiPax_(e, body);
   return mfaGate_(doPostAsli(e));
 }
 
