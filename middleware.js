@@ -221,26 +221,27 @@ async function hasValidGuestAccess(searchParams) {
   const k = (searchParams.get("k") || "").trim();
   const vip = (searchParams.get("vip") || "").trim().toLowerCase();
   const tier = (searchParams.get("tier") || "").trim().toLowerCase();
-  const allowGeneral = getEnv("ALLOW_GENERAL_LINK").trim().toLowerCase() === "true";
+  const isGeneralQuery = vip === "0" || vip === "false" || tier === "umum" || tier === "general";
+  const allowGeneral = getEnv("ALLOW_GENERAL_LINK").trim().toLowerCase() !== "false";
 
   // Jika tanda tangan HMAC aktif, wajib lolos verifikasi kriptografis (mencegah manipulasi ?to=, ?vip=, ?pax=, dan ?k= acak).
   if (signingSecret) {
     const sigOk = await verifyInviteSignature(searchParams, signingSecret);
     if (!sigOk) return false;
     if (k && GUEST_CODE_RE.test(k)) return true;
-    if (allowGeneral && (vip === "0" || vip === "false" || tier === "umum" || tier === "general")) return true;
+    if (allowGeneral && isGeneralQuery) return true;
     return false;
   }
 
   // Tanpa INVITE_SIGNING_SECRET:
-  // - Tolak ?to= saja (seperti /?to=asal123), ?guard=1, ?vip=1, dan ?tier=vip tanpa kode ?k= yang valid.
-  // - Wajib kode undangan ?k= dengan format ketat (>= 6 karakter alfanumerik/-/_).
+  // - Wajib kode undangan prioritas ?k= dengan format ketat (>= 6 karakter alfanumerik/-/_).
   if (k && GUEST_CODE_RE.test(k)) {
     return true;
   }
 
-  // Opsional: hanya izinkan tautan tamu umum bila ALLOW_GENERAL_LINK=true diset eksplisit.
-  if (allowGeneral && (vip === "0" || vip === "false" || tier === "umum" || tier === "general")) {
+  // - Izinkan tautan tamu umum (?vip=0 / ?tier=umum — Tasyakuran saja) kecuali ALLOW_GENERAL_LINK=false.
+  // - Tetap tolak /, ?to= saja (seperti /?to=asal123), ?vip=1, ?vip=2, ?tier=vip, ?tier=priority, dan ?guard=1.
+  if (allowGeneral && isGeneralQuery) {
     return true;
   }
 
@@ -375,10 +376,10 @@ export default async function middleware(request) {
     return passThrough(ADMIN_HEADERS);
   }
 
-  // 4. Alias /umum dan /prioritas: hanya diteruskan bila ALLOW_GENERAL_LINK=true untuk /umum
+  // 4. Alias /umum diteruskan kecuali ALLOW_GENERAL_LINK=false; /prioritas ditolak bila ROOT_POLICY=deny/redirect
   if (normalizedPath === "/umum" || normalizedPath === "/prioritas") {
     const rootPolicy = (getEnv("ROOT_POLICY").trim() || "deny").toLowerCase();
-    const allowGeneral = getEnv("ALLOW_GENERAL_LINK").trim().toLowerCase() === "true";
+    const allowGeneral = getEnv("ALLOW_GENERAL_LINK").trim().toLowerCase() !== "false";
     if ((rootPolicy === "deny" || rootPolicy === "redirect") && !(normalizedPath === "/umum" && allowGeneral)) {
       return blockedRootResponse();
     }

@@ -29,7 +29,7 @@ const ADMIN_ASSET_RE = /^\/(admin\.js|admin\.css|src\/styles\/admin\.css|src\/co
 const ROOT_POLICY = String(process.env.ROOT_POLICY || (IS_PROD ? "deny" : "allow")).trim().toLowerCase();
 const ROOT_REDIRECT_URL = String(process.env.ROOT_REDIRECT_URL || "").trim();
 const INVITE_SIGNING_SECRET = String(process.env.INVITE_SIGNING_SECRET || "").trim();
-const ALLOW_GENERAL_LINK = String(process.env.ALLOW_GENERAL_LINK || "").trim().toLowerCase() === "true";
+const ALLOW_GENERAL_LINK = String(process.env.ALLOW_GENERAL_LINK || "").trim().toLowerCase() !== "false";
 
 function safeEqual(a, b) {
   const bufA = crypto.createHash("sha256").update(String(a)).digest();
@@ -130,17 +130,19 @@ function hasValidGuestQuery(query = {}) {
   const k = String(query.k || "").trim();
   const vip = String(query.vip || "").trim().toLowerCase();
   const tier = String(query.tier || "").trim().toLowerCase();
+  const isGeneralQuery = vip === "0" || vip === "false" || tier === "umum" || tier === "general";
 
   if (INVITE_SIGNING_SECRET) {
     if (!verifyInviteSignature(query)) return false;
     if (k && GUEST_CODE_RE.test(k)) return true;
-    if (ALLOW_GENERAL_LINK && (vip === "0" || vip === "false" || tier === "umum" || tier === "general")) return true;
+    if (ALLOW_GENERAL_LINK && isGeneralQuery) return true;
     return false;
   }
 
-  // Tolak ?to= saja, ?guard=1, ?vip=1, ?tier=vip, atau ?k= pendek tanpa format kode valid.
+  // Izinkan kode prioritas ?k= valid (>= 6 karakter) dan tautan umum (?vip=0 / ?tier=umum) kecuali ALLOW_GENERAL_LINK=false.
+  // Tolak /, ?to= saja, ?guard=1, ?vip=1, ?vip=2, ?tier=vip, dan ?tier=priority.
   if (k && GUEST_CODE_RE.test(k)) return true;
-  if (ALLOW_GENERAL_LINK && (vip === "0" || vip === "false" || tier === "umum" || tier === "general")) return true;
+  if (ALLOW_GENERAL_LINK && isGeneralQuery) return true;
   return false;
 }
 

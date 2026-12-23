@@ -100,8 +100,14 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 const IS_PROD_DOMAIN = /^(www\.)?tiaramiz\.my\.id$/i.test(location.hostname);
+const _vipInit = (P.get("vip") || "").trim().toLowerCase();
+const _tierInit = (P.get("tier") || "").trim().toLowerCase();
+const IS_GENERAL_LINK = !KEY && (
+  _vipInit === "0" || _vipInit === "false" ||
+  _tierInit === "umum" || _tierInit === "general"
+);
 const guest = {
-  name: IS_PROD_DOMAIN ? "Tamu Undangan" : ((TO || "").trim().slice(0, 60) || "Tamu Undangan"),
+  name: (IS_PROD_DOMAIN && !IS_GENERAL_LINK) ? "Tamu Undangan" : ((TO || "").trim().slice(0, 60) || "Tamu Undangan"),
   max: C.generalMax || 1,
   maxPax: C.generalMax || 1,
   priority: false,
@@ -286,7 +292,7 @@ async function copyText(text) {
 const LOCAL_DEV = location.protocol === "file:" ||
   ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
 const FORCE_GUARD = P.get("guard") === "1";
-const privateGate = FORCE_GUARD || IS_PROD_DOMAIN || (!LOCAL_DEV && Boolean(KEY));
+const privateGate = FORCE_GUARD || (!LOCAL_DEV && Boolean(KEY)) || (IS_PROD_DOMAIN && !IS_GENERAL_LINK);
 
 let guardTimer = 0;
 
