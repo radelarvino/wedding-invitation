@@ -99,8 +99,11 @@ const API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(C.SC
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
+const LOCAL_PREVIEW_HOST = location.protocol === "file:" ||
+  ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
+
 const guest = {
-  name: (TO || "").trim().slice(0, 60) || "Tamu Undangan",
+  name: LOCAL_PREVIEW_HOST ? ((TO || "").trim().slice(0, 60) || "Tamu Undangan") : "Tamu Undangan",
   max: C.generalMax || 1,
   maxPax: C.generalMax || 1,
   priority: false,
@@ -109,12 +112,16 @@ const guest = {
 };
 
 /**
- * Mendeteksi mode tamu prioritas dari parameter URL (?vip=1, ?vip=true, ?tier=priority/vip),
- * konfigurasi opsional window.GUEST_CONFIG.isPriority, atau status tamu undangan (?k=).
- * Aman kembali ke tamu standar bila parameter/data tidak tersedia.
+ * Mendeteksi mode tamu prioritas.
+ * Saat data tamu sudah diverifikasi server (`guest.fromServer`), status prioritas
+ * selalu mengikuti hasil verifikasi server sehingga parameter URL (?vip=1/?tier=priority)
+ * tidak dapat menaikkan hak akses tamu umum.
  * @returns {boolean}
  */
 function detectPriorityGuest() {
+  if (guest.fromServer) {
+    return Boolean(guest.priority);
+  }
   if (window.WeddingMVC && typeof window.WeddingMVC.resolveGuestMode === "function") {
     const resolved = window.WeddingMVC.resolveGuestMode(location.search, window.GUEST_CONFIG, guest.priority);
     if (resolved.maxPaxOverride != null && !guest.fromServer) {
@@ -274,14 +281,10 @@ async function copyText(text) {
 
 
 /* ====== 3. GUEST RESOLUTION & PRIVATE GATE ====== */
-/* Gate private dilepas sementara agar undangan dapat diakses publik.
-   Kembalikan menjadi `!LOCAL_DEV || FORCE_GUARD` bila ingin mengaktifkan
-   kunci perangkat lagi. ?guard=1 tetap bisa dipakai untuk menguji halaman
-   peringatan. */
-const LOCAL_DEV = location.protocol === "file:" ||
-  ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
+/* Gate private aktif di produksi (non-localhost) dan saat ?guard=1 dipakai. */
+const LOCAL_DEV = LOCAL_PREVIEW_HOST;
 const FORCE_GUARD = P.get("guard") === "1";
-const privateGate = FORCE_GUARD;
+const privateGate = !LOCAL_DEV || FORCE_GUARD;
 
 let guardTimer = 0;
 
@@ -3889,6 +3892,10 @@ async function boot() {
     observeReveals();
   } catch (err) {
     console.error("Inisialisasi undangan:", err);
+    if (privateGate) {
+      showGuard("network");
+      return;
+    }
     document.body.classList.remove("guard-pending");
     renderContent();
     primeCoverArt();

@@ -101,16 +101,87 @@ const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|L
 const ROOT_POLICY = String(process.env.ROOT_POLICY || "allow").trim().toLowerCase();
 const ROOT_REDIRECT_URL = String(process.env.ROOT_REDIRECT_URL || "").trim();
 
-function hasValidGuestQuery(query = {}) {
-  const vip = String(query.vip || "").trim().toLowerCase();
-  if (vip === "0" || vip === "1" || vip === "true" || vip === "false") return true;
-  const tier = String(query.tier || "").trim().toLowerCase();
-  if (tier === "umum" || tier === "general" || tier === "priority" || tier === "vip") return true;
-  if (String(query.k || "").trim().length >= 2) return true;
-  if (String(query.to || "").trim().length >= 1) return true;
-  if (String(query.guard || "") === "1") return true;
-  return false;
+const GUEST_CODE_RE = /^[A-Za-z0-9_-]{4,64}$/;
+const GUEST_VERIFY_TIMEOUT_MS = 4000;
+
+function getSafeGuestScriptUrl() {
+  const raw = String(process.env.GUEST_SCRIPT_URL || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.hostname !== "script.google.com" ||
+      !/^\/macros\/s\/[\w-]+\/exec$/.test(parsed.pathname)
+    ) {
+      return "";
+    }
+    return parsed.origin + parsed.pathname;
+  } catch {
+    return "";
+  }
 }
+
+function hasGuestNamePayload(data) {
+  if (!data || typeof data !== "object" || data.ok === false) return false;
+  const payload = data.data && typeof data.data === "object" ? data.data : data;
+  const name = String(payload.name || payload.nama || "").trim();
+  return name.length > 0;
+}
+
+async function verifyGuestAccess(query = {}) {
+  // Never trust client-controlled display/tier params (?to, ?vip, ?tier, ?guard) as access credentials.
+  if (typeof query.k !== "string") return false;
+  const code = query.k.trim();
+  if (!GUEST_CODE_RE.test(code)) return false;
+
+  const scriptUrl = getSafeGuestScriptUrl();
+  if (!scriptUrl) return false;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GUEST_VERIFY_TIMEOUT_MS);
+  try {
+    const target = `${scriptUrl}?action=guest&k=${encodeURIComponent(code)}`;
+    const res = await fetch(target, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      redirect: "follow",
+      signal: controller.signal
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return hasGuestNamePayload(data);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const OG_PREVIEW_HTML = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Denayu &amp; Ramiz">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Undangan Pernikahan Denayu &amp; Ramiz">
+<meta property="og:description" content="Dengan penuh syukur kami mengundang Anda untuk berbagi kebahagiaan di hari istimewa kami, Senin, 11 Januari 2027.">
+<meta property="og:url" content="https://www.tiaramiz.my.id/">
+<meta property="og:image" content="https://radelarvino.github.io/wedding-invitation/assets/og-cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Foto prewedding Denayu dan Ramiz">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Undangan Pernikahan Denayu &amp; Ramiz">
+<meta name="twitter:description" content="Dengan penuh syukur kami mengundang Anda untuk berbagi kebahagiaan di hari istimewa kami, Senin, 11 Januari 2027.">
+<meta name="twitter:image" content="https://radelarvino.github.io/wedding-invitation/assets/og-cover.jpg">
+<title>Undangan Pernikahan Denayu &amp; Ramiz</title>
+</head>
+<body></body>
+</html>`;
 
 function safeRootRedirect(raw, reqHost) {
   try {
@@ -123,19 +194,37 @@ function safeRootRedirect(raw, reqHost) {
   }
 }
 
-app.use(["/", "/index.html"], (req, res, next) => {
-  if (req.path !== "/" && req.path !== "/index.html") return next();
+app.use(["/", "/index", "/index.html"], async (req, res, next) => {
+  const lp = String(req.path || "").replace(/\/+$/, "").toLowerCase() || "/";
+  if (lp !== "/" && lp !== "/index" && lp !== "/index.html") return next();
   if (ROOT_POLICY !== "deny" && ROOT_POLICY !== "redirect") return next();
-  if (hasValidGuestQuery(req.query)) return next();
-  if (OG_BOT_RE.test(String(req.headers["user-agent"] || ""))) return next();
+
+  const hasGuestAccess = await verifyGuestAccess(req.query);
+  if (hasGuestAccess) {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+    res.setHeader("Vary", "User-Agent");
+    return next();
+  }
+
+  if (OG_BOT_RE.test(String(req.headers["user-agent"] || ""))) {
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+    res.setHeader("Vary", "User-Agent");
+    return res.status(200).type("text/html; charset=utf-8").send(OG_PREVIEW_HTML);
+  }
+
   if (ROOT_POLICY === "redirect") {
     const target = safeRootRedirect(ROOT_REDIRECT_URL, req.headers.host);
     if (target) return res.redirect(302, target);
   }
+
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.setHeader("Pragma", "no-cache");
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
   return res.status(403).type("text/html; charset=utf-8").send(
-    '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Akses Terbatas</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0E1527;color:#f3ebdd;font-family:system-ui,sans-serif;text-align:center;padding:24px"><main><h1>Halaman Tidak Tersedia</h1><p>Silakan buka melalui tautan undangan resmi yang dikirimkan kepada Anda.</p></main></body></html>'
+    '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>Akses Terbatas</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0E1527;color:#f3ebdd;font-family:system-ui,sans-serif;text-align:center;padding:24px"><main><h1>Halaman Tidak Tersedia</h1><p>Silakan buka melalui tautan undangan resmi yang dikirimkan kepada Anda.</p></main></body></html>'
   );
 });
 

@@ -54,18 +54,18 @@ Options -Indexes
   # -------------------------------------------------------------------
 
   # [OPSI A — DIREKOMENDASIKAN] Selective Teaser/Landing:
-  # Tamu tanpa parameter (?k=, ?to=, ?vip=, ?tier=) diarahkan ke halaman
-  # teaser statis (buat public_html/info.html tanpa data tamu sensitif).
-  # Bot WhatsApp/Facebook/Telegram/Twitter tetap menerima index.html (OG tag).
+  # Tamu tanpa kode undangan (?k=) diarahkan ke halaman teaser statis
+  # (buat public_html/info.html tanpa data tamu sensitif).
+  # Catatan: parameter ?to=, ?vip=, ?tier= tidak meloloskan akses.
   # RewriteCond %{REQUEST_URI} ^/(index\.html)?$ [NC]
-  # RewriteCond %{QUERY_STRING} !(^|&)(k|to|vip|tier|pax|guard)= [NC]
+  # RewriteCond %{QUERY_STRING} !(^|&)k=[A-Za-z0-9_-]{4,64}(&|$)
   # RewriteCond %{HTTP_USER_AGENT} !(facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot) [NC]
   # RewriteRule ^ /info.html [R=302,L]
 
-  # [OPSI B — ALTERNATIF KETAT] Tolak akses root polos (403 Forbidden),
-  # tetap izinkan bot OG dan tamu dengan query string valid.
+  # [OPSI B — ALTERNATIF KETAT] Tolak akses root polos & parameter tanpa ?k= valid (403 Forbidden).
+  # Untuk verifikasi ?k= ke database secara penuh, gunakan middleware/server Node (bukan static Apache).
   # RewriteCond %{REQUEST_URI} ^/(index\.html)?$ [NC]
-  # RewriteCond %{QUERY_STRING} !(^|&)(k|to|vip|tier|pax|guard)= [NC]
+  # RewriteCond %{QUERY_STRING} !(^|&)k=[A-Za-z0-9_-]{4,64}(&|$)
   # RewriteCond %{HTTP_USER_AGENT} !(facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot) [NC]
   # RewriteRule ^ - [F,L]
 
