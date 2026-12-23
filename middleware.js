@@ -153,8 +153,6 @@ function safeRedirectUrl(raw, currentUrl) {
   }
 }
 
-const GUEST_CODE_RE = /^[A-Za-z0-9_-]{4,64}$/;
-const GUEST_VERIFY_TIMEOUT_MS = 4000;
 const GUEST_ALLOWED_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
   "Pragma": "no-cache",
@@ -162,60 +160,17 @@ const GUEST_ALLOWED_HEADERS = {
   "Vary": "User-Agent"
 };
 
-function getSafeGuestScriptUrl() {
-  const raw = getEnv("GUEST_SCRIPT_URL").trim();
-  if (!raw) return "";
-  try {
-    const parsed = new URL(raw);
-    if (
-      parsed.protocol !== "https:" ||
-      parsed.hostname !== "script.google.com" ||
-      !/^\/macros\/s\/[\w-]+\/exec$/.test(parsed.pathname)
-    ) {
-      return "";
-    }
-    return parsed.origin + parsed.pathname;
-  } catch {
-    return "";
-  }
-}
+// Bentuk tautan undangan: ?k= (kode tamu), ?to= (nama), ?vip= / ?tier= (jenis undangan).
+// /umum dan /prioritas dialihkan vercel.json ke ?vip=0 / ?vip=1.
+function hasValidGuestAccess(searchParams) {
+  const vip = (searchParams.get("vip") || "").trim().toLowerCase();
+  if (vip === "0" || vip === "1" || vip === "true" || vip === "false") return true;
 
-function hasGuestNamePayload(data) {
-  if (!data || typeof data !== "object" || data.ok === false) return false;
-  const payload = data.data && typeof data.data === "object" ? data.data : data;
-  const name = String(payload.name || payload.nama || "").trim();
-  return name.length > 0;
-}
+  const tier = (searchParams.get("tier") || "").trim().toLowerCase();
+  if (tier === "umum" || tier === "general" || tier === "priority" || tier === "vip") return true;
 
-async function verifyGuestAccess(searchParams) {
-  // Never trust client-controlled display/tier params (?to, ?vip, ?tier, ?guard) as access credentials.
-  const values = searchParams.getAll("k");
-  if (values.length !== 1) return false;
-  const code = values[0].trim();
-  if (!GUEST_CODE_RE.test(code)) return false;
-
-  const scriptUrl = getSafeGuestScriptUrl();
-  if (!scriptUrl) return false;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GUEST_VERIFY_TIMEOUT_MS);
-  try {
-    const target = `${scriptUrl}?action=guest&k=${encodeURIComponent(code)}`;
-    const res = await fetch(target, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      redirect: "follow",
-      signal: controller.signal
-    });
-    if (!res.ok) return false;
-    const data = await res.json();
-    return hasGuestNamePayload(data);
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
+  if ((searchParams.get("k") || "").trim().length >= 2) return true;
+  return (searchParams.get("to") || "").trim().length >= 1;
 }
 
 function ogPreviewResponse() {
@@ -352,15 +307,13 @@ export default async function middleware(request) {
   }
 
   // 6. Tahan / sembunyikan root "/" polos secara default (ROOT_POLICY: deny | redirect | allow)
-  //    Hanya loloskan tamu dengan kode ?k= yang terverifikasi ke backend Apps Script.
-  //    Parameter tampilan/tier seperti ?to=, ?vip=, ?tier=, ?guard= tidak pernah meloloskan akses.
-  //    Bot preview OG (WhatsApp, dll.) hanya menerima meta tag OG minimal tanpa isi undangan.
+  //    Loloskan tautan undangan (?k=, ?to=, ?vip=, ?tier=).
+  //    Bot preview OG (WhatsApp, dll.) tanpa parameter hanya menerima meta tag OG.
   const lowerNormPath = normalizedPath.toLowerCase();
   if (lowerNormPath === "/" || lowerNormPath === "/index" || lowerNormPath === "/index.html") {
     const rootPolicy = (getEnv("ROOT_POLICY").trim() || "deny").toLowerCase();
     if (rootPolicy === "deny" || rootPolicy === "redirect") {
-      const hasGuestAccess = await verifyGuestAccess(url.searchParams);
-      if (hasGuestAccess) {
+      if (hasValidGuestAccess(url.searchParams)) {
         return passThrough(GUEST_ALLOWED_HEADERS);
       }
 

@@ -99,11 +99,8 @@ const API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(C.SC
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-const LOCAL_PREVIEW_HOST = location.protocol === "file:" ||
-  ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
-
 const guest = {
-  name: LOCAL_PREVIEW_HOST ? ((TO || "").trim().slice(0, 60) || "Tamu Undangan") : "Tamu Undangan",
+  name: (TO || "").trim().slice(0, 60) || "Tamu Undangan",
   max: C.generalMax || 1,
   maxPax: C.generalMax || 1,
   priority: false,
@@ -281,10 +278,12 @@ async function copyText(text) {
 
 
 /* ====== 3. GUEST RESOLUTION & PRIVATE GATE ====== */
-/* Gate private aktif di produksi (non-localhost) dan saat ?guard=1 dipakai. */
-const LOCAL_DEV = LOCAL_PREVIEW_HOST;
+/* Gate kunci perangkat nonaktif: tautan umum (?to=, ?vip=0) tidak memiliki kode.
+   ?guard=1 tetap bisa dipakai untuk menguji halaman peringatan. */
+const LOCAL_DEV = location.protocol === "file:" ||
+  ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
 const FORCE_GUARD = P.get("guard") === "1";
-const privateGate = !LOCAL_DEV || FORCE_GUARD;
+const privateGate = FORCE_GUARD;
 
 let guardTimer = 0;
 

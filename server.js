@@ -101,61 +101,13 @@ const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|L
 const ROOT_POLICY = String(process.env.ROOT_POLICY || "allow").trim().toLowerCase();
 const ROOT_REDIRECT_URL = String(process.env.ROOT_REDIRECT_URL || "").trim();
 
-const GUEST_CODE_RE = /^[A-Za-z0-9_-]{4,64}$/;
-const GUEST_VERIFY_TIMEOUT_MS = 4000;
-
-function getSafeGuestScriptUrl() {
-  const raw = String(process.env.GUEST_SCRIPT_URL || "").trim();
-  if (!raw) return "";
-  try {
-    const parsed = new URL(raw);
-    if (
-      parsed.protocol !== "https:" ||
-      parsed.hostname !== "script.google.com" ||
-      !/^\/macros\/s\/[\w-]+\/exec$/.test(parsed.pathname)
-    ) {
-      return "";
-    }
-    return parsed.origin + parsed.pathname;
-  } catch {
-    return "";
-  }
-}
-
-function hasGuestNamePayload(data) {
-  if (!data || typeof data !== "object" || data.ok === false) return false;
-  const payload = data.data && typeof data.data === "object" ? data.data : data;
-  const name = String(payload.name || payload.nama || "").trim();
-  return name.length > 0;
-}
-
-async function verifyGuestAccess(query = {}) {
-  // Never trust client-controlled display/tier params (?to, ?vip, ?tier, ?guard) as access credentials.
-  if (typeof query.k !== "string") return false;
-  const code = query.k.trim();
-  if (!GUEST_CODE_RE.test(code)) return false;
-
-  const scriptUrl = getSafeGuestScriptUrl();
-  if (!scriptUrl) return false;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GUEST_VERIFY_TIMEOUT_MS);
-  try {
-    const target = `${scriptUrl}?action=guest&k=${encodeURIComponent(code)}`;
-    const res = await fetch(target, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      redirect: "follow",
-      signal: controller.signal
-    });
-    if (!res.ok) return false;
-    const data = await res.json();
-    return hasGuestNamePayload(data);
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
+function hasValidGuestQuery(query = {}) {
+  const vip = String(query.vip || "").trim().toLowerCase();
+  if (vip === "0" || vip === "1" || vip === "true" || vip === "false") return true;
+  const tier = String(query.tier || "").trim().toLowerCase();
+  if (tier === "umum" || tier === "general" || tier === "priority" || tier === "vip") return true;
+  if (String(query.k || "").trim().length >= 2) return true;
+  return String(query.to || "").trim().length >= 1;
 }
 
 const OG_PREVIEW_HTML = `<!DOCTYPE html>
@@ -194,13 +146,12 @@ function safeRootRedirect(raw, reqHost) {
   }
 }
 
-app.use(["/", "/index", "/index.html"], async (req, res, next) => {
+app.use(["/", "/index", "/index.html"], (req, res, next) => {
   const lp = String(req.path || "").replace(/\/+$/, "").toLowerCase() || "/";
   if (lp !== "/" && lp !== "/index" && lp !== "/index.html") return next();
   if (ROOT_POLICY !== "deny" && ROOT_POLICY !== "redirect") return next();
 
-  const hasGuestAccess = await verifyGuestAccess(req.query);
-  if (hasGuestAccess) {
+  if (hasValidGuestQuery(req.query)) {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.setHeader("Pragma", "no-cache");
     res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
