@@ -1,10 +1,16 @@
 .aistudio
 .git
 apps-script
+apps-script-mfa
+deploy
 node_modules
 bun.lock
 server.js
 metadata.json
 README.md
 LAPORAN_REVISI.md
+*.md
+*.gs
+.env
+.env.*
 public/assets/aistudio/*.json

@@ -1,0 +1,53 @@
+{
+  "task": "security_and_access_control_audit",
+  "role": "Senior Web Application Security Engineer & DevOps Consultant",
+  "target_system": {
+    "name": "Wedding Invitation Web Application",
+    "primary_domain": "https://www.tiaramiz.my.id/",
+    "hosting_provider": "DomaiNesia (cPanel / Apache or LiteSpeed)",
+    "environment": "production"
+  },
+  "objectives": [
+    "Audit access control and routing behavior for the root domain (/) when accessed without a path.",
+    "Design a defense-in-depth access control architecture for the admin dashboard.",
+    "Evaluate compatibility between server-level authentication (cPanel Directory Privacy / HTTP Basic Auth) and application-level authentication.",
+    "Identify risks of locking out legitimate wedding guests, breaking SEO/OpenGraph previews, or exposing API endpoints."
+  ],
+  "requirements": {
+    "root_domain_policy": {
+      "url": "https://www.tiaramiz.my.id/",
+      "requested_behavior": "Deny, hide, or redirect when accessed without a path",
+      "required_analysis": "Validate whether blocking '/' conflicts with guest invitations, WhatsApp/OG metadata unfurling, and asset loading; provide safe alternatives (e.g., path-based routing, maintenance/teaser landing, or selective rewrite)."
+    },
+    "admin_panel_protection": {
+      "requirement": "Require an additional server-level authentication challenge (cPanel Directory Privacy / .htaccess Basic Auth) before reaching the admin dashboard login or app.",
+      "additional_controls": [
+        "Rename or obscure default admin paths if applicable",
+        "Enforce HTTPS only",
+        "Optional IP allowlisting or WAF/rate-limiting",
+        "Protect backend API/AJAX routes under /admin, not only static HTML"
+      ]
+    }
+  },
+  "deliverables": [
+    "Risk & conflict matrix (root blocking vs. guest UX & OG tags)",
+    "Recommended routing and auth flow diagram (text/Mermaid)",
+    "Production-ready .htaccess / rewrite rule templates (with rollback notes)",
+    "Verification checklist (curl/browser tests for 200, 301/302, 401, 403)"
+  ],
+  "constraints": {
+    "do_not_expose_secrets": true,
+    "preserve_guest_access": "Ensure valid invitation links and static assets remain accessible unless explicitly restricted",
+    "provide_rollback_plan": true
+  },
+  "output_format": {
+    "language": "Indonesian",
+    "sections": [
+      "Executive Summary",
+      "Vulnerability & Conflict Findings",
+      "Target Architecture",
+      "Implementation Rules",
+      "Testing & Rollback Plan"
+    ]
+  }
+}

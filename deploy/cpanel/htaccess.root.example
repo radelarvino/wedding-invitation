@@ -1,0 +1,117 @@
+# =====================================================================
+# Template .htaccess ROOT — https://www.tiaramiz.my.id/
+# Target: DomaiNesia cPanel (Apache / LiteSpeed)
+# Lokasi unggah: public_html/.htaccess (backup versi lama sebelum menimpa!)
+# =====================================================================
+
+Options -Indexes
+
+# ---------------------------------------------------------------------
+# 1. Paksa HTTPS + kanonis www.tiaramiz.my.id (hindari redirect loop)
+# ---------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Izinkan validasi AutoSSL / Let's Encrypt cPanel
+  RewriteCond %{REQUEST_URI} ^/\.well-known/ [NC]
+  RewriteRule ^ - [L]
+
+  # Paksa HTTPS
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteRule ^ https://www.tiaramiz.my.id%{REQUEST_URI} [R=301,L]
+
+  # Paksa kanonis www (opsional: hapus 2 baris ini jika ingin non-www)
+  RewriteCond %{HTTP_HOST} ^tiaramiz\.my\.id$ [NC]
+  RewriteRule ^ https://www.tiaramiz.my.id%{REQUEST_URI} [R=301,L]
+
+  # -------------------------------------------------------------------
+  # 2. Blokir file internal, dotfiles, source Apps Script, dan dokumentasi
+  # -------------------------------------------------------------------
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  RewriteRule ^(apps-script(-mfa)?|deploy|src/server)(/|$) - [F,L,NC]
+  RewriteRule ^(server\.js|package(-lock)?\.json|vercel\.json)$ - [F,L,NC]
+  RewriteRule \.(gs|md|lock|env|htaccess|htpasswd|bak|old|orig)$ - [F,L,NC]
+  RewriteRule ^public/assets/aistudio/.*\.json$ - [F,L,NC]
+
+  # -------------------------------------------------------------------
+  # 3. Blokir akses langsung ke dashboard default bila memakai path baru
+  #    Aktifkan baris di bawah SETELAH folder dashboard dipindah ke
+  #    mis. /panel-panitia-x9k/ dan diuji berhasil.
+  # -------------------------------------------------------------------
+  # RewriteRule ^admin(\.html)?(/|$) - [R=404,L,NC]
+
+  # -------------------------------------------------------------------
+  # 4. Alias singkat tamu umum & prioritas
+  # -------------------------------------------------------------------
+  RewriteRule ^umum/?$ /?vip=0 [R=302,QSA,L]
+  RewriteRule ^prioritas/?$ /?vip=1 [R=302,QSA,L]
+
+  # -------------------------------------------------------------------
+  # 5. Kebijakan ROOT (/) tanpa query string — PILIH SALAH SATU OPSI
+  #    PENTING: Bot pratinjau WhatsApp/OG & tamu dengan ?k= / ?to= / ?vip=
+  #    tetap LOLOS agar link undangan dan preview OG tidak rusak.
+  # -------------------------------------------------------------------
+
+  # [OPSI A — DIREKOMENDASIKAN] Selective Teaser/Landing:
+  # Tamu tanpa parameter (?k=, ?to=, ?vip=, ?tier=) diarahkan ke halaman
+  # teaser statis (buat public_html/info.html tanpa data tamu sensitif).
+  # Bot WhatsApp/Facebook/Telegram/Twitter tetap menerima index.html (OG tag).
+  # RewriteCond %{REQUEST_URI} ^/(index\.html)?$ [NC]
+  # RewriteCond %{QUERY_STRING} !(^|&)(k|to|vip|tier|pax|guard)= [NC]
+  # RewriteCond %{HTTP_USER_AGENT} !(facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot) [NC]
+  # RewriteRule ^ /info.html [R=302,L]
+
+  # [OPSI B — ALTERNATIF KETAT] Tolak akses root polos (403 Forbidden),
+  # tetap izinkan bot OG dan tamu dengan query string valid.
+  # RewriteCond %{REQUEST_URI} ^/(index\.html)?$ [NC]
+  # RewriteCond %{QUERY_STRING} !(^|&)(k|to|vip|tier|pax|guard)= [NC]
+  # RewriteCond %{HTTP_USER_AGENT} !(facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot) [NC]
+  # RewriteRule ^ - [F,L]
+
+  # [OPSI C — DEFAULT AMAN] Biarkan "/" memuat index.html normal
+  # (gunakan bila masih ada tamu lama yang dibagikan link polos).
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 6. Security Headers
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Aktifkan HSTS hanya setelah HTTPS stabil 100% di seluruh subdomain:
+  # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always unset X-Powered-By
+  Header always set Content-Security-Policy "frame-ancestors 'self';"
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 7. Cache Control (aset statis di-cache, HTML tidak)
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html?)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  <FilesMatch "\.(webp|jpg|jpeg|png|svg|woff2|otf|mp3)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 8. Proteksi file konfigurasi sensitif & blokir akses langsung ke .ht*
+# ---------------------------------------------------------------------
+<FilesMatch "^\.ht">
+  Require all denied
+</FilesMatch>
+
+# =====================================================================
+# ROLLBACK:
+# 1. Masuk cPanel -> File Manager -> public_html
+# 2. Ganti nama .htaccess -> .htaccess.disabled
+# 3. Pulihkan .htaccess.backup -> .htaccess (atau hapus aturan opsi A/B)
+# =====================================================================

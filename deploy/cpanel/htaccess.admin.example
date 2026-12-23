@@ -1,0 +1,80 @@
+# =====================================================================
+# Template .htaccess ADMIN — Area Panitia (Defense-in-Depth)
+# Target: DomaiNesia cPanel (Apache / LiteSpeed)
+# Lokasi unggah: public_html/panel-panitia-x9k/.htaccess
+# (atau public_html/admin/.htaccess bila belum diganti namanya)
+#
+# CATATAN PENTING:
+# Gunakan menu cPanel -> Directory Privacy terlebih dahulu agar cPanel
+# membuat file .htpasswd di luar public_html (mis. /home/USER/.htpasswds/...)
+# dan mengisi baris AuthUserFile yang akurat.
+# =====================================================================
+
+Options -Indexes
+
+# ---------------------------------------------------------------------
+# 1. Paksa HTTPS (jangan pernah kirim Basic Auth lewat HTTP polos!)
+# ---------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteRule ^ https://www.tiaramiz.my.id%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 2. Server-level HTTP Basic Auth (lapisan 1 sebelum login aplikasi + MFA)
+#    Ganti USER_CPANEL & nama folder dengan nilai asli dari cPanel.
+# ---------------------------------------------------------------------
+AuthType Basic
+AuthName "Area Panitia - Denayu & Ramiz"
+AuthUserFile /home/USER_CPANEL/.htpasswds/public_html/panel-panitia-x9k/passwd
+
+# Default: wajib lolos Basic Auth
+Require valid-user
+
+# Opsional: batasi juga berdasarkan IP statis panitia (aktifkan bila ada IP tetap)
+# <RequireAll>
+#   Require valid-user
+#   Require ip 203.0.113.10 198.51.100.0/24
+# </RequireAll>
+
+# Lindungi file HTML, JS, CSS, dan endpoint API/AJAX di bawah folder admin
+# (LiteSpeed/Apache menerapkan AuthType Basic ke seluruh file & subfolder)
+
+# ---------------------------------------------------------------------
+# 3. Header anti-cache & anti-indexing khusus dashboard
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-store, no-cache, must-revalidate, private"
+  Header always set Pragma "no-cache"
+  Header always set Expires "0"
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Content-Security-Policy "frame-ancestors 'none';"
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 4. Blokir akses langsung ke .htpasswd / dotfiles di dalam folder admin
+# ---------------------------------------------------------------------
+<FilesMatch "^\.ht">
+  Require all denied
+</FilesMatch>
+
+# =====================================================================
+# KOMPATIBILITAS DENGAN APP AUTH & APPS SCRIPT:
+# - HTTP Basic Auth dikirim melalui header "Authorization: Basic ..."
+#   ke server hosting (Apache/LiteSpeed) SEBELUM admin.html dimuat.
+# - Token login aplikasi + MFA dikirim oleh browser ke URL Google Apps
+#   Script (domain berbeda) di body POST / query param, sehingga TIDAK
+#   saling menimpa header Authorization.
+# - JANGAN mengganti /admin menjadi endpoint proxy same-origin yang
+#   meneruskan header Authorization Basic ke Google Apps Script.
+#
+# ROLLBACK:
+# 1. cPanel -> Directory Privacy -> matikan "Password protect this directory"
+# 2. Atau ganti nama public_html/panel-panitia-x9k/.htaccess -> .htaccess.disabled
+# 3. Aplikasi tetap terlindungi oleh login username/password + MFA email di Apps Script.
+# =====================================================================

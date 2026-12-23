@@ -618,7 +618,7 @@ function renderGuests() {
     const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
     const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
     const countValue = g.jumlahKonfirmasi ? fmtNum(g.jumlahKonfirmasi) + " orang" : "—";
-    return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${g.row}">
+    return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${esc(g.row)}">
       <div class="guest-top">
         ${admin ? `<label class="guest-select-wrap" title="Pilih peserta (Shift+Klik untuk rentang)">
           <input class="guest-select-cb" type="checkbox" data-guest-select="${esc(g.row)}" aria-label="Pilih peserta ${esc(g.nama)}"${isSelected ? " checked" : ""}>
@@ -635,7 +635,7 @@ function renderGuests() {
         <div><small>Konfirmasi tamu</small><span>${countValue}</span></div>
       </div>
       <div class="guest-actions">
-        <button class="btn btn-sm" type="button" data-copy="${g.row}">${ic("copy")} Salin link</button>
+        <button class="btn btn-sm" type="button" data-copy="${esc(g.row)}">${ic("copy")} Salin link</button>
         <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
         ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
       </div>

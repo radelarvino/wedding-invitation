@@ -407,6 +407,17 @@ async function resolveGuest() {
  * Menampilkan halaman peringatan undangan private.
  * @param {string} reason - missing | invalid | device | network
  */
+function safeHttpUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(s, location.origin);
+    return (u.protocol === "https:" || u.protocol === "http:") ? u.toString() : "";
+  } catch (_) {
+    return "";
+  }
+}
+
 function showGuard(reason) {
   const el = $("#guard");
   if (!el) return;
@@ -415,7 +426,7 @@ function showGuard(reason) {
   const desc = $("#guardDesc");
   const note = $("#guardNote");
   const back = $("#guardBack");
-  const redirect = String(CONFIG.REDIRECT_URL || "").trim();
+  const redirect = safeHttpUrl(CONFIG.REDIRECT_URL);
 
   const messages = {
     missing: "Tautan undangan tidak lengkap. Buka tautan yang dikirim kepada Anda.",
@@ -451,7 +462,7 @@ function showGuard(reason) {
         return;
       }
       if (history.length > 1) history.back();
-      else location.href = String(CONFIG.SITE_URL || "").trim() || "about:blank";
+      else location.href = safeHttpUrl(CONFIG.SITE_URL) || "about:blank";
     };
   }
 }
