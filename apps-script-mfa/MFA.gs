@@ -16,7 +16,11 @@ var MFA_MAX_TRIES = 5;    // percobaan per kode
 var MFA_MAX_FAILS = 10;   // total salah sebelum akun dikunci 30 menit
 var MFA_COOLDOWN = 60;    // jeda kirim kode (detik)
 
-function doGet(e) { return mfaGate_(doGetAsli(e)); }
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.action === 'cek') return mfaJson_({ ok: true, data: { valid: mfaTamuAda_(p.k, p.to) } });
+  return mfaGate_(doGetAsli(e));
+}
 
 function doPost(e) {
   var body = null;
@@ -24,7 +28,11 @@ function doPost(e) {
   if (!body) return mfaGate_(doPostAsli(e));
   if (body.action === 'mfaverify') return mfaVerify_(body);
   if (body.action === 'mfaresend') return mfaResend_(body);
-  if ((body.action || 'rsvp') === 'rsvp') e = mfaBatasiPax_(e, body);
+  if ((body.action || 'rsvp') === 'rsvp') {
+    // Tamu yang sudah dihapus tidak bisa lagi mengirim RSVP dari link lamanya.
+    if ((body.k || body.to) && !mfaTamuAda_(body.k, body.to)) return mfaError_('Undangan ini sudah tidak berlaku.');
+    e = mfaBatasiPax_(e, body);
+  }
   return mfaGate_(doPostAsli(e));
 }
 
@@ -123,6 +131,16 @@ function mfaBatasiPax_(e, body) {
   if (!cap || !(Number(body.jumlah) > cap)) return e;
   body.jumlah = cap;
   return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
+}
+
+/** Apakah link ini masih milik tamu yang ada di sheet Tamu? Kode diutamakan, lalu nama. */
+function mfaTamuAda_(kode, nama) {
+  var rows = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Tamu').getDataRange().getValues();
+  var head = rows.shift().map(function (h) { return String(h).trim().toLowerCase(); });
+  var kolom = head.indexOf(kode ? 'kode' : 'nama');
+  var rapi = function (v) { return String(v || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var cari = rapi(kode || nama);
+  return !!cari && rows.some(function (r) { return rapi(r[kolom]) === cari; });
 }
 
 function mfaEmail_(user) {

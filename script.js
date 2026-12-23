@@ -404,6 +404,31 @@ async function resolveGuest() {
 }
 
 /**
+ * Link personal (?k= atau ?to=) hanya terbuka bila tamunya masih ada di database.
+ */
+async function checkGuestLink() {
+  const query = new URLSearchParams({ action: "cek" });
+  if (KEY) query.set("k", KEY);
+  else query.set("to", TO);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 20000);
+  try {
+    const res = await fetch(`${API}?${query}`, { cache: "no-store", signal: abort.signal });
+    const json = await res.json();
+    if (json.ok && json.data && typeof json.data.valid === "boolean") {
+      return json.data.valid ? { ok: true } : { ok: false, reason: "invalid" };
+    }
+    // Apps Script belum diperbarui: jangan mengunci semua tamu.
+    if (/tidak dikenal/i.test(json.error || "")) return { ok: true };
+    return { ok: false, reason: "network" };
+  } catch (e) {
+    return { ok: false, reason: "network" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Menampilkan halaman peringatan undangan private.
  * @param {string} reason - missing | invalid | device | network
  */
@@ -2095,6 +2120,7 @@ if (rsvpForm) {
       jumlah: hadir === "Hadir" && j ? +j.value : 0,
       ucapan: u ? u.value.trim() : "",
       k: KEY || "",
+      to: TO,
       d: DID
     };
 
@@ -3855,6 +3881,14 @@ async function boot() {
     const mvc = await waitForMVC();
     if (mvc && typeof mvc.bindWishesSync === "function") {
       mvc.bindWishesSync(() => drawWishes());
+    }
+    const personal = Boolean(API && (KEY || TO));
+    if (personal) {
+      const check = await checkGuestLink();
+      if (!check.ok) {
+        showGuard(check.reason);
+        return;
+      }
     }
     if (!privateGate && !KEY) {
       document.body.classList.remove("guard-pending");
