@@ -19,11 +19,11 @@ import {
   renderAdminWishCardHTML,
   renderEditWishModalHTML
 } from "../views/adminPanelView.js?v=5";
-import * as BroadcastModel from "../models/broadcastModel.js?v=5";
+import * as BroadcastModel from "../models/broadcastModel.js?v=6";
 import {
   renderBroadcastPanelHTML,
   renderAutomationGuideModalHTML
-} from "../views/broadcastView.js?v=5";
+} from "../views/broadcastView.js?v=6";
 import * as AuditModel from "../models/auditModel.js?v=1";
 import { renderAuditPanelHTML } from "../views/auditView.js?v=1";
 

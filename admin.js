@@ -28,10 +28,12 @@ const state = {
   selectedGuestRows: new Set(),
   lastSelectedGuestRow: null,
   broadcastFilter: "pending",
+  broadcastSideFilter: "all",
   broadcastQ: "",
   broadcastIndex: 0,
   broadcastSettings: null,
   broadcastSentLog: null,
+  guestSideMap: null,
   auditLocale: "id"
 };
 let mfaChallenge = "";
@@ -49,14 +51,14 @@ const demoLink = (k, n, max = 1, tipe = "Prioritas") => {
   return url.toString();
 };
 const demoGuests = [
-  { row: 2, nama: "Budi Santoso", max: 3, maxPax: 3, kode: "DEMO123", tipe: "Prioritas", wa: "6281234567890", konfirmasi: "Hadir", jumlahKonfirmasi: 3, catatan: "" },
-  { row: 3, nama: "Keluarga Hartono", max: 4, maxPax: 4, kode: "HRT889", tipe: "Prioritas", wa: "6281298765432", konfirmasi: "Hadir", jumlahKonfirmasi: 4, catatan: "" },
-  { row: 4, nama: "Siti Aminah", max: 2, maxPax: 2, kode: "STA220", tipe: "Prioritas", wa: "", konfirmasi: "Tidak dapat hadir", jumlahKonfirmasi: 0, catatan: "" },
-  { row: 5, nama: "Rizky Pratama", max: 2, maxPax: 2, kode: "RZK551", tipe: "Prioritas", wa: "6281355566677", konfirmasi: "Hadir", jumlahKonfirmasi: 2, catatan: "" },
-  { row: 6, nama: "Nadia Safitri", max: 1, maxPax: 1, kode: "NAD771", tipe: "Prioritas", wa: "6281199911122", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
-  { row: 7, nama: "Keluarga Wijaya", max: 4, maxPax: 4, kode: "WJY332", tipe: "Prioritas", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
-  { row: 8, nama: "Alya Putri", max: 2, maxPax: 2, kode: "", tipe: "Umum", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
-  { row: 9, nama: "Fajar Nugroho", max: 1, maxPax: 1, kode: "", tipe: "Umum", wa: "", konfirmasi: "Hadir", jumlahKonfirmasi: 1, catatan: "" }
+  { row: 2, nama: "Budi Santoso", max: 3, maxPax: 3, kode: "DEMO123", tipe: "Prioritas", sisi: "pria", wa: "6281234567890", konfirmasi: "Hadir", jumlahKonfirmasi: 3, catatan: "Keluarga mempelai pria" },
+  { row: 3, nama: "Keluarga Hartono", max: 4, maxPax: 4, kode: "HRT889", tipe: "Prioritas", sisi: "perempuan", wa: "6281298765432", konfirmasi: "Hadir", jumlahKonfirmasi: 4, catatan: "Keluarga mempelai perempuan" },
+  { row: 4, nama: "Siti Aminah", max: 2, maxPax: 2, kode: "STA220", tipe: "Prioritas", sisi: "perempuan", wa: "", konfirmasi: "Tidak dapat hadir", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 5, nama: "Rizky Pratama", max: 2, maxPax: 2, kode: "RZK551", tipe: "Prioritas", sisi: "pria", wa: "6281355566677", konfirmasi: "Hadir", jumlahKonfirmasi: 2, catatan: "" },
+  { row: 6, nama: "Nadia Safitri", max: 1, maxPax: 1, kode: "NAD771", tipe: "Prioritas", sisi: "perempuan", wa: "6281199911122", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 7, nama: "Keluarga Wijaya", max: 4, maxPax: 4, kode: "WJY332", tipe: "Prioritas", sisi: "pria", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 8, nama: "Alya Putri", max: 2, maxPax: 2, kode: "", tipe: "Umum", sisi: "perempuan", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
+  { row: 9, nama: "Fajar Nugroho", max: 1, maxPax: 1, kode: "", tipe: "Umum", sisi: "pria", wa: "", konfirmasi: "Hadir", jumlahKonfirmasi: 1, catatan: "" }
 ].map(g => ({ ...g, link: demoLink(g.kode, g.nama, g.max, g.tipe) }));
 const demoWishes = [
   { id: "fajar nugroho|2026-12-01T20:10:00+07:00", nama: "Fajar Nugroho", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair.", waktu: "2026-12-01T20:10:00+07:00", status: "Tampil" },
@@ -103,6 +105,8 @@ function ensureBroadcastState() {
   if (!bc) return null;
   if (!state.broadcastSettings) state.broadcastSettings = bc.loadBroadcastSettings();
   if (!state.broadcastSentLog) state.broadcastSentLog = bc.loadSentLog();
+  if (!state.guestSideMap && typeof bc.loadGuestSides === "function") state.guestSideMap = bc.loadGuestSides();
+  if (!state.guestSideMap) state.guestSideMap = {};
   return bc;
 }
 function guestLink(g) {
@@ -1054,16 +1058,19 @@ function getBroadcastQueue() {
   }
   const q = state.broadcastQ.trim().toLowerCase();
   const f = state.broadcastFilter || "pending";
+  const sf = state.broadcastSideFilter || "all";
   return state.guests.filter(g => {
     const sent = !!state.broadcastSentLog[bc.getGuestKey(g)];
     const hasWa = !!bc.normalizeWaNumber(g.wa);
+    const catKey = bc.getGuestCategoryKey(g, state.guestSideMap);
     if (f === "selected" && !state.selectedGuestRows.has(String(g.row))) return false;
     if (f === "pending" && sent) return false;
     if (f === "sent" && !sent) return false;
     if (f === "with-wa" && !hasWa) return false;
     if (f === "no-wa" && hasWa) return false;
+    if (sf !== "all" && catKey !== sf) return false;
     if (!q) return true;
-    return [g.nama, g.kode, g.wa, g.catatan].some(v => String(v || "").toLowerCase().includes(q));
+    return [g.nama, g.kode, g.wa, g.catatan, g.sisi, g.pihak, g.kelompok].some(v => String(v || "").toLowerCase().includes(q));
   });
 }
 
@@ -1079,30 +1086,66 @@ function renderBroadcast() {
     queue,
     selectedCount: state.selectedGuestRows.size,
     filter: state.broadcastFilter,
+    sideFilter: state.broadcastSideFilter || "all",
     search: state.broadcastQ,
     activeIndex: state.broadcastIndex,
     settings: state.broadcastSettings,
     sentLog: state.broadcastSentLog,
+    sideMap: state.guestSideMap,
     fmtNum
   });
 }
 
-function exportBroadcastCsv() {
-  const bc = ensureBroadcastState();
-  if (!bc) return;
-  const list = getBroadcastQueue();
-  const targets = list.length ? list : state.guests;
-  if (!targets.length) return toast("Belum ada data tamu untuk diekspor.");
-  const csv = bc.buildBroadcastCsv(targets, state.broadcastSettings, state.broadcastSentLog);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `broadcast-undangan-denayu-ramiz-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportBroadcastXlsx() {
+  const bc = ensureBroadcastState();
+  if (!bc) return;
+  if (!state.guests.length) return toast("Belum ada data tamu untuk diekspor.");
+  const bytes = bc.buildFourSheetWorkbookBytes(
+    state.guests,
+    state.broadcastSettings,
+    state.broadcastSentLog,
+    state.guestSideMap
+  );
+  const blob = new Blob([bytes], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  });
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadBlob(blob, `spreadsheet-undangan-4-kategori-${stamp}.xlsx`);
+  const groups = bc.buildCategoryGroups(state.guests, state.guestSideMap);
+  const extra = groups.unassigned.length ? ` (+ ${groups.unassigned.length} di sheet Belum Ditentukan)` : "";
+  toast(`Spreadsheet 4 kategori berhasil diunduh${extra}.`);
+}
+
+function exportBroadcastCsv(categoryKey) {
+  const bc = ensureBroadcastState();
+  if (!bc) return;
+  const stamp = new Date().toISOString().slice(0, 10);
+  if (categoryKey) {
+    const groups = bc.buildCategoryGroups(state.guests, state.guestSideMap);
+    const list = groups[categoryKey] || [];
+    if (!list.length) return toast("Belum ada tamu di kategori ini.");
+    const cat = bc.CATEGORY_MAP[categoryKey];
+    const csv = bc.buildCategoryCsv(state.guests, categoryKey, state.broadcastSettings, state.broadcastSentLog, state.guestSideMap);
+    downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8;" }), `undangan-${cat ? cat.fileSlug : categoryKey}-${stamp}.csv`);
+    toast(`${fmtNum(list.length)} tamu (${cat ? cat.shortLabel : categoryKey}) diekspor ke CSV.`);
+    return;
+  }
+  const list = getBroadcastQueue();
+  const targets = list.length ? list : state.guests;
+  if (!targets.length) return toast("Belum ada data tamu untuk diekspor.");
+  const csv = bc.buildBroadcastCsv(targets, state.broadcastSettings, state.broadcastSentLog, state.guestSideMap);
+  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8;" }), `broadcast-undangan-denayu-ramiz-${stamp}.csv`);
   toast(`${fmtNum(targets.length)} baris broadcast diekspor ke CSV.`);
 }
 
@@ -1116,26 +1159,101 @@ function openAutomationGuide() {
 function syncBroadcastPreviewOnly() {
   const bc = ensureBroadcastState();
   if (!bc) return;
+  const s = state.broadcastSettings;
+  const validEditors = ["priority_pria", "priority_perempuan", "general_pria", "general_perempuan", "email"];
+  const activeEditor = validEditors.includes(s.activeEditor) ? s.activeEditor : "priority_pria";
+  const isEmail = activeEditor === "email";
+  const catTemplates = s.categoryTemplates || {};
+  const rawVal = isEmail ? String(s.emailBody || "") : String(catTemplates[activeEditor] || "");
+  const activeCat = bc.CATEGORY_MAP ? bc.CATEGORY_MAP[activeEditor] : null;
+
+  const charEl = $("#bcCharCount");
+  if (charEl) charEl.textContent = fmtNum(rawVal.length);
+
+  const applyAllBtn = $("#panel-broadcast [data-bc-apply-all-cats]");
+  if (applyAllBtn) applyAllBtn.disabled = !rawVal.trim();
+  const clearBtn = $("#panel-broadcast [data-bc-clear-template]");
+  if (clearBtn) clearBtn.disabled = !rawVal.trim() && !(isEmail && String(s.emailSubject || "").trim());
+
+  // Sync status dots & category card badges
+  $$("#panel-broadcast [data-bc-editor]").forEach(btn => {
+    const id = btn.dataset.bcEditor;
+    const filled = id === "email"
+      ? Boolean(String(s.emailBody || "").trim())
+      : Boolean(String(catTemplates[id] || "").trim());
+    const dot = btn.querySelector(".bc-dot");
+    if (dot) dot.classList.toggle("is-filled", filled);
+  });
+  const filledCats = (bc.FOUR_CATEGORIES || []).filter(c => Boolean(String(catTemplates[c.id] || "").trim())).length;
+  const filledBadge = $("#panel-broadcast .bc-filled-badge");
+  if (filledBadge) {
+    filledBadge.textContent = `${fmtNum(filledCats)} / 4 kategori terisi`;
+    filledBadge.classList.toggle("is-complete", filledCats === 4);
+  }
+  $$("#panel-broadcast .bc-cat-card").forEach(card => {
+    const btn = card.querySelector("[data-bc-side-filter]");
+    const st = card.querySelector(".bc-cat-msg-state");
+    if (btn && st) {
+      const filled = Boolean(String(catTemplates[btn.dataset.bcSideFilter] || "").trim());
+      st.textContent = filled ? "Pesan siap" : "Belum ditulis";
+      st.classList.toggle("is-ready", filled);
+    }
+  });
+
+  // Pick sample guest matching the editor category
+  const groups = bc.buildCategoryGroups(state.guests, state.guestSideMap);
+  const samplePool = !isEmail && groups[activeEditor] && groups[activeEditor].length
+    ? groups[activeEditor]
+    : state.guests;
+  const sampleGuest = samplePool.length
+    ? samplePool[0]
+    : {
+        nama: "Nama Contoh Tamu",
+        kode: activeCat && activeCat.tier === "general" ? "" : "CONTOH",
+        tipe: activeCat && activeCat.tier === "general" ? "Umum" : "Prioritas",
+        sisi: activeCat ? activeCat.side : "pria",
+        max: 2,
+        link: "https://contoh-undangan.id/?to=Nama+Contoh+Tamu&pax=2"
+      };
+  const sampleSideMap = activeCat
+    ? { ...state.guestSideMap, [bc.getGuestKey(sampleGuest)]: activeCat.side }
+    : state.guestSideMap;
+  const previewMsg = bc.formatInvitationMessage(sampleGuest, { ...s, channel: isEmail ? "email" : "whatsapp" }, sampleSideMap);
+  const bubble = $("#panel-broadcast .bc-preview-bubble");
+  if (bubble) {
+    bubble.classList.toggle("is-empty", !previewMsg);
+    if (previewMsg) {
+      bubble.innerHTML = `<pre class="bc-preview-text">${esc(previewMsg)}</pre>`;
+    } else {
+      const catLabel = activeCat ? activeCat.shortLabel : "Email";
+      bubble.innerHTML = `<p class="bc-preview-empty">Belum ada kata pengantar untuk kategori <b>${esc(catLabel)}</b>.<br>Mulai ketik di kotak sebelah kiri — pratinjau otomatis muncul di sini.</p>`;
+    }
+  }
+  if (isEmail) {
+    const subjEl = $("#panel-broadcast .bc-preview-subj span");
+    if (subjEl) subjEl.textContent = bc.formatInvitationSubject(sampleGuest, s, sampleSideMap);
+  }
+
+  // Update quick-send links in queue
   const queue = getBroadcastQueue();
   const guest = queue[Math.max(0, Math.min(state.broadcastIndex, queue.length - 1))];
-  if (!guest) return;
-  const isEmail = state.broadcastSettings.channel === "email";
-  const msg = bc.formatInvitationMessage(guest, state.broadcastSettings);
-  const preview = $("#panel-broadcast .bc-preview-text");
-  if (preview) preview.textContent = msg;
-  const count = $("#panel-broadcast .bc-preview-head span:last-child");
-  if (count) count.textContent = `${msg.length} karakter`;
-  if (isEmail) {
-    const subjEl = $("#panel-broadcast .bc-subject-preview");
-    if (subjEl) subjEl.textContent = bc.formatInvitationSubject(guest, state.broadcastSettings);
-  }
-  const sendLink = $("#panel-broadcast [data-bc-send-next]");
-  if (sendLink) {
-    sendLink.href = isEmail ? bc.buildMailtoHref(guest, state.broadcastSettings) : bc.buildWaHref(guest, msg);
+  if (guest) {
+    const sendLink = $("#panel-broadcast [data-bc-send-next]");
+    if (sendLink) {
+      sendLink.href = isEmail
+        ? bc.buildMailtoHref(guest, s, state.guestSideMap)
+        : bc.buildWaHref(guest, s, state.guestSideMap);
+    }
+    const copyMsgBtn = $("#panel-broadcast .bc-focus-compact [data-bc-copy-msg]");
+    if (copyMsgBtn) copyMsgBtn.disabled = !bc.formatInvitationMessage(guest, s, state.guestSideMap).trim();
   }
   $$("#panel-broadcast [data-bc-mark-click]").forEach(el => {
     const g = findGuestByRow(el.dataset.bcMarkClick);
-    if (g) el.href = isEmail ? bc.buildMailtoHref(g, state.broadcastSettings) : bc.buildWaHref(g, state.broadcastSettings);
+    if (g) {
+      el.href = isEmail
+        ? bc.buildMailtoHref(g, s, state.guestSideMap)
+        : bc.buildWaHref(g, s, state.guestSideMap);
+    }
   });
 }
 
@@ -1157,8 +1275,14 @@ if ($("#panel-broadcast")) {
     }
     if (e.target.id === "bcTemplateInput") {
       const ed = state.broadcastSettings.activeEditor;
-      const field = ed === "email" ? "emailBody" : ed === "general" ? "general" : "priority";
-      state.broadcastSettings[field] = e.target.value;
+      if (ed === "email") {
+        state.broadcastSettings.emailBody = e.target.value;
+      } else {
+        if (!state.broadcastSettings.categoryTemplates) state.broadcastSettings.categoryTemplates = {};
+        state.broadcastSettings.categoryTemplates[ed] = e.target.value;
+        if (ed.startsWith("general")) state.broadcastSettings.general = e.target.value;
+        else state.broadcastSettings.priority = e.target.value;
+      }
       state.broadcastSettings.preset = "custom";
       bc.saveBroadcastSettings(state.broadcastSettings);
       $$("#panel-broadcast [data-bc-preset]").forEach(c => c.classList.remove("on"));
@@ -1206,6 +1330,19 @@ if ($("#panel-broadcast")) {
     const bc = ensureBroadcastState();
     if (!bc) return;
 
+    const sideFilterBtn = e.target.closest("[data-bc-side-filter]");
+    if (sideFilterBtn) {
+      const nextSide = sideFilterBtn.dataset.bcSideFilter || "all";
+      state.broadcastSideFilter = nextSide;
+      if (nextSide !== "all" && state.broadcastFilter === "pending") {
+        // When selecting a category card, show all guests inside it so none look hidden
+        state.broadcastFilter = "all";
+      }
+      state.broadcastIndex = 0;
+      renderBroadcast();
+      return;
+    }
+
     const filterBtn = e.target.closest("[data-bc-filter]");
     if (filterBtn) {
       state.broadcastFilter = filterBtn.dataset.bcFilter;
@@ -1214,40 +1351,77 @@ if ($("#panel-broadcast")) {
       return;
     }
 
-    const presetBtn = e.target.closest("[data-bc-preset]");
-    if (presetBtn) {
-      const p = bc.TEMPLATE_PRESETS[presetBtn.dataset.bcPreset];
-      if (!p) return;
-      if (p.channel === "email") {
-        state.broadcastSettings = {
-          ...state.broadcastSettings,
-          preset: p.id,
-          channel: "email",
-          activeEditor: "email",
-          emailSubject: p.subject,
-          emailBody: p.body
-        };
+    const setSideBtn = e.target.closest("[data-bc-set-side]");
+    if (setSideBtn) {
+      const g = findGuestByRow(setSideBtn.dataset.bcSetSide);
+      if (!g) return;
+      const side = setSideBtn.dataset.bcSide || "";
+      state.guestSideMap = bc.setGuestSide(state.guestSideMap, g, side);
+      renderBroadcast();
+      toast(side ? `${g.nama} → ${bc.GUEST_SIDE_LABELS[side]}.` : `Pihak mempelai ${g.nama} dikosongkan.`);
+      return;
+    }
+
+    const bulkSideBtn = e.target.closest("[data-bc-bulk-side]");
+    if (bulkSideBtn) {
+      const queue = getBroadcastQueue();
+      if (!queue.length) return;
+      const side = bulkSideBtn.dataset.bcBulkSide;
+      state.guestSideMap = bc.setGuestsSideBulk(state.guestSideMap, queue, side);
+      renderBroadcast();
+      toast(`${fmtNum(queue.length)} tamu ditandai sebagai ${bc.GUEST_SIDE_LABELS[side]}.`);
+      return;
+    }
+
+    if (e.target.closest("[data-bc-apply-all-cats]")) {
+      const ed = state.broadcastSettings.activeEditor;
+      const cats = state.broadcastSettings.categoryTemplates || {};
+      const text = String(cats[ed] || "");
+      if (!text.trim()) return;
+      state.broadcastSettings.categoryTemplates = {
+        priority_pria: text,
+        priority_perempuan: text,
+        general_pria: text,
+        general_perempuan: text
+      };
+      state.broadcastSettings.priority = text;
+      state.broadcastSettings.general = text;
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      renderBroadcast();
+      toast("Kata pengantar disalin ke semua 4 kategori. Tinggal sesuaikan seperlunya.");
+      return;
+    }
+
+    if (e.target.closest("[data-bc-clear-template]")) {
+      const ed = state.broadcastSettings.activeEditor;
+      const isEmail = ed === "email";
+      const ok = await confirmAction(
+        "Kosongkan kata pengantar?",
+        isEmail
+          ? "Subjek dan isi email yang Anda tulis akan dihapus."
+          : "Isi kata pengantar untuk kategori ini akan dikosongkan.",
+        "Kosongkan",
+        true
+      );
+      if (!ok) return;
+      if (isEmail) {
+        state.broadcastSettings.emailSubject = "";
+        state.broadcastSettings.emailBody = "";
       } else {
-        const nextEditor = state.broadcastSettings.activeEditor === "general" ? "general" : "priority";
-        state.broadcastSettings = {
-          ...state.broadcastSettings,
-          preset: p.id,
-          channel: "whatsapp",
-          activeEditor: nextEditor,
-          priority: p.priority,
-          general: p.general
-        };
+        if (!state.broadcastSettings.categoryTemplates) state.broadcastSettings.categoryTemplates = {};
+        state.broadcastSettings.categoryTemplates[ed] = "";
       }
       bc.saveBroadcastSettings(state.broadcastSettings);
       renderBroadcast();
-      toast(`Template "${p.label}" diterapkan.`);
+      toast("Kata pengantar dikosongkan.");
       return;
     }
 
     const editorTab = e.target.closest("[data-bc-editor]");
     if (editorTab) {
       const ed = editorTab.dataset.bcEditor;
-      state.broadcastSettings.activeEditor = ["priority", "general", "email"].includes(ed) ? ed : "priority";
+      const valid = ["priority_pria", "priority_perempuan", "general_pria", "general_perempuan", "email"];
+      state.broadcastSettings.activeEditor = valid.includes(ed) ? ed : "priority_pria";
       state.broadcastSettings.channel = state.broadcastSettings.activeEditor === "email" ? "email" : "whatsapp";
       bc.saveBroadcastSettings(state.broadcastSettings);
       renderBroadcast();
@@ -1263,8 +1437,14 @@ if ($("#panel-broadcast")) {
       const end = ta.selectionEnd ?? ta.value.length;
       ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
       const ed = state.broadcastSettings.activeEditor;
-      const field = ed === "email" ? "emailBody" : ed === "general" ? "general" : "priority";
-      state.broadcastSettings[field] = ta.value;
+      if (ed === "email") {
+        state.broadcastSettings.emailBody = ta.value;
+      } else {
+        if (!state.broadcastSettings.categoryTemplates) state.broadcastSettings.categoryTemplates = {};
+        state.broadcastSettings.categoryTemplates[ed] = ta.value;
+        if (ed.startsWith("general")) state.broadcastSettings.general = ta.value;
+        else state.broadcastSettings.priority = ta.value;
+      }
       state.broadcastSettings.preset = "custom";
       bc.saveBroadcastSettings(state.broadcastSettings);
       syncBroadcastPreviewOnly();
@@ -1336,7 +1516,7 @@ if ($("#panel-broadcast")) {
     if (copySubject) {
       const g = findGuestByRow(copySubject.dataset.bcCopySubject);
       if (!g) return;
-      const ok = await copyText(bc.formatInvitationSubject(g, state.broadcastSettings));
+      const ok = await copyText(bc.formatInvitationSubject(g, state.broadcastSettings, state.guestSideMap));
       toast(ok ? `Subjek email untuk ${g.nama} tersalin.` : "Gagal menyalin subjek.");
       return;
     }
@@ -1345,7 +1525,7 @@ if ($("#panel-broadcast")) {
     if (copyMsg) {
       const g = findGuestByRow(copyMsg.dataset.bcCopyMsg);
       if (!g) return;
-      const ok = await copyText(bc.formatInvitationMessage(g, state.broadcastSettings));
+      const ok = await copyText(bc.formatInvitationMessage(g, state.broadcastSettings, state.guestSideMap));
       toast(ok ? `Pesan untuk ${g.nama} tersalin.` : "Gagal menyalin pesan.");
       return;
     }
@@ -1364,7 +1544,7 @@ if ($("#panel-broadcast")) {
       const queue = getBroadcastQueue();
       if (!queue.length) return;
       const text = queue.map(g =>
-        `=== ${g.nama}${g.wa ? ` (+${bc.normalizeWaNumber(g.wa)})` : ""} ===\n${bc.formatInvitationMessage(g, state.broadcastSettings)}`
+        `=== ${g.nama}${g.wa ? ` (+${bc.normalizeWaNumber(g.wa)})` : ""} ===\n${bc.formatInvitationMessage(g, state.broadcastSettings, state.guestSideMap)}`
       ).join("\n\n--------------------------------\n\n");
       const ok = await copyText(text);
       toast(ok ? `${fmtNum(queue.length)} pesan personal tersalin.` : "Gagal menyalin pesan.");
@@ -1413,6 +1593,17 @@ if ($("#panel-broadcast")) {
       state.broadcastIndex = 0;
       renderBroadcast();
       toast("Status pengiriman berhasil direset.");
+      return;
+    }
+
+    if (e.target.closest("[data-bc-export-xlsx]")) {
+      exportBroadcastXlsx();
+      return;
+    }
+
+    const exportCatBtn = e.target.closest("[data-bc-export-cat]");
+    if (exportCatBtn) {
+      exportBroadcastCsv(exportCatBtn.dataset.bcExportCat);
       return;
     }
 

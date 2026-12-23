@@ -1,18 +1,24 @@
 /**
- * Broadcast model (v4):
- * - 5 ready-to-use invitation templates (4 WhatsApp + 1 Email)
- * - 10 standard {{placeholder}} variables + backward-compatible {nama}/{link}/{kode}/{max}/{tipe}
+ * Broadcast model (v6):
+ * - No built-in/preset intro templates — user writes their own messages per category
+ * - 4 guest-category spreadsheets: Prioritas Pria, Prioritas Perempuan, Umum Pria, Umum Perempuan
+ *   (+ optional "Belum Ditentukan" sheet so no guest is ever omitted)
+ * - Side detection from guest columns/notes + manual overrides saved in localStorage
  * - Synced effective max/maxPax link builder
- * - Sent status tracking persisted in localStorage
- * - WhatsApp & mailto URL builders, CSV export, and Google Sheets/Apps Script automation snippets
+ * - Real multi-sheet OOXML (.xlsx) workbook export + per-category CSV export
  */
 
-const SETTINGS_KEY = "wedding_broadcast_settings_v2";
-const LEGACY_SETTINGS_KEY = "wedding_broadcast_settings_v1";
+import { buildXlsxBytes } from "../utils/xlsxWriter.js?v=1";
+
+const SETTINGS_KEY = "wedding_broadcast_settings_v4";
 const SENT_LOG_KEY = "wedding_broadcast_sent_v1";
+const GUEST_SIDES_KEY = "wedding_guest_sides_v1";
+
+export const GROOM_FULL_NAME = "Ramiz Qudamah";
+export const BRIDE_FULL_NAME = "Denayu Tiara Annisa Faisal";
 
 export const EVENT_DEFAULTS = {
-  couple_names: "Denayu Tiara Annisa Faisal & Ramiz Qudamah",
+  couple_names: `${BRIDE_FULL_NAME} & ${GROOM_FULL_NAME}`,
   event_date: "Senin, 11 Januari 2027",
   priority_time: "10.30 – 14.30 WIB",
   general_time: "12.00 – 14.30 WIB",
@@ -21,145 +27,138 @@ export const EVENT_DEFAULTS = {
   priority_address: "Jl. Tebet Barat Dalam Raya No.6B & No.34, Tebet Barat, Kec. Tebet, Jakarta Selatan 12810",
   general_address: "Jl. Tebet Barat Dalam Raya No.34, RT.14/RW.3, Tebet Barat, Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
   guest_title_default: "Bapak/Ibu",
-  dress_code: "Formal / Batik / Busana Muslim",
-  rsvp_deadline: "4 Januari 2027"
+  dress_code: "",
+  rsvp_deadline: ""
 };
 
-export const TEMPLATE_PRESETS = {
-  whatsapp_formal: {
-    id: "whatsapp_formal",
-    label: "WA Formal",
-    channel: "whatsapp",
-    tone: "formal",
-    priority:
-      "Kepada Yth.\n{{guest_title}} {{guest_name}}\n\n" +
-      "Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n" +
-      "Dengan memohon rahmat dan rida Allah SWT, kami bermaksud mengundang {{guest_title}} untuk hadir dan memberikan doa restu pada Akad Nikah serta Tasyakuran pernikahan {{couple_names}}.\n\n" +
-      "Hari, tanggal: {{event_date}}\nWaktu: {{event_time}}\nTempat: {{venue_name}}\nAlamat: {{venue_address}}\n\n" +
-      "Undangan lengkap dan konfirmasi kehadiran:\n{{invitation_url}}\n\n" +
-      "Undangan ini berlaku untuk {max} orang. Kami mohon konfirmasi kehadiran paling lambat {{rsvp_deadline}}.\n\n" +
-      "Merupakan kehormatan dan kebahagiaan bagi kami apabila {{guest_title}} berkenan hadir. Mohon maaf undangan ini kami sampaikan melalui pesan elektronik.\n\n" +
-      "Wassalamu'alaikum Warahmatullahi Wabarakatuh.\n\nHormat kami,\nDenayu & Ramiz beserta keluarga",
-    general:
-      "Kepada Yth.\n{{guest_title}} {{guest_name}}\n\n" +
-      "Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n" +
-      "Dengan penuh rasa syukur, kami bermaksud mengundang {{guest_title}} untuk hadir dan memberikan doa restu pada Tasyakuran pernikahan {{couple_names}}.\n\n" +
-      "Hari, tanggal: {{event_date}}\nWaktu: {{event_time}}\nTempat: {{venue_name}}\nAlamat: {{venue_address}}\n\n" +
-      "Undangan lengkap dan konfirmasi kehadiran:\n{{invitation_url}}\n\n" +
-      "Undangan ini berlaku untuk {max} orang. Kami mohon konfirmasi kehadiran paling lambat {{rsvp_deadline}}.\n\n" +
-      "Merupakan kehormatan dan kebahagiaan bagi kami apabila {{guest_title}} berkenan hadir. Mohon maaf undangan ini kami sampaikan melalui pesan elektronik.\n\n" +
-      "Wassalamu'alaikum Warahmatullahi Wabarakatuh.\n\nHormat kami,\nDenayu & Ramiz beserta keluarga"
+export const GUEST_SIDE_LABELS = {
+  pria: "Mempelai Pria",
+  perempuan: "Mempelai Perempuan",
+  "": "Belum ditentukan"
+};
+
+export const FOUR_CATEGORIES = [
+  {
+    id: "priority_pria",
+    sheetName: "Prioritas Pria",
+    shortLabel: "Prioritas Pria",
+    label: "Tamu Prioritas — Mempelai Pria",
+    helper: `Pesan untuk tamu Prioritas (Akad & Tasyakuran) dari pihak Mempelai Pria (${GROOM_FULL_NAME}).`,
+    hostShort: "Ramiz",
+    hostName: GROOM_FULL_NAME,
+    tier: "priority",
+    side: "pria",
+    fileSlug: "prioritas-pria"
   },
-  whatsapp_warm_casual: {
-    id: "whatsapp_warm_casual",
-    label: "WA Kasual Hangat",
-    channel: "whatsapp",
-    tone: "warm_casual",
-    priority:
-      "Halo {{guest_name}}! {{couple_names}} mau berbagi kabar bahagia nih. Kami mengundangmu hadir di hari pernikahan kami (kuota {max} orang) pada {{event_date}} jam {{event_time}} di {{venue_name}}. Cek detail lokasi, dress code ({{dress_code}}), dan isi RSVP di sini ya: {{invitation_url}}. Ditunggu kehadirannya!",
-    general:
-      "Halo {{guest_name}}! {{couple_names}} mau berbagi kabar bahagia nih. Kami mengundangmu hadir di hari pernikahan kami pada {{event_date}} jam {{event_time}} di {{venue_name}}. Cek detail lokasi, dress code ({{dress_code}}), dan isi RSVP di sini ya: {{invitation_url}}. Ditunggu kehadirannya!"
+  {
+    id: "priority_perempuan",
+    sheetName: "Prioritas Perempuan",
+    shortLabel: "Prioritas Perempuan",
+    label: "Tamu Prioritas — Mempelai Perempuan",
+    helper: `Pesan untuk tamu Prioritas (Akad & Tasyakuran) dari pihak Mempelai Perempuan (${BRIDE_FULL_NAME}).`,
+    hostShort: "Denayu",
+    hostName: BRIDE_FULL_NAME,
+    tier: "priority",
+    side: "perempuan",
+    fileSlug: "prioritas-perempuan"
   },
-  whatsapp_vip_priority: {
-    id: "whatsapp_vip_priority",
-    label: "WA VIP Prioritas",
-    channel: "whatsapp",
-    tone: "vip_priority",
-    priority:
-      "Yth. {{guest_title}} {{guest_name}}, kami merasa terhormat mengundang Anda sebagai tamu kehormatan pada akad & resepsi {{couple_names}}, {{event_date}} pukul {{event_time}} di {{venue_name}}. Akses undangan prioritas (kode: {kode}, kuota {max} orang) & panduan parkir khusus tersedia di: {{invitation_url}}.",
-    general:
-      "Yth. {{guest_title}} {{guest_name}}, kami merasa terhormat mengundang Anda pada acara tasyakuran {{couple_names}}, {{event_date}} pukul {{event_time}} di {{venue_name}}. Akses undangan & informasi lokasi tersedia di: {{invitation_url}}."
+  {
+    id: "general_pria",
+    sheetName: "Umum Pria",
+    shortLabel: "Umum Pria",
+    label: "Tamu Umum — Mempelai Pria",
+    helper: `Pesan untuk tamu Umum (Tasyakuran) dari pihak Mempelai Pria (${GROOM_FULL_NAME}).`,
+    hostShort: "Ramiz",
+    hostName: GROOM_FULL_NAME,
+    tier: "general",
+    side: "pria",
+    fileSlug: "umum-pria"
   },
-  short_reminder: {
-    id: "short_reminder",
-    label: "WA Pengingat",
-    channel: "whatsapp",
-    tone: "reminder",
-    priority:
-      "Pengingat ramah untuk {{guest_name}}: acara pernikahan {{couple_names}} akan berlangsung pada {{event_date}} ({{event_time}}) di {{venue_name}}. Jika belum sempat konfirmasi RSVP, silakan buka {{invitation_url}}.",
-    general:
-      "Pengingat ramah untuk {{guest_name}}: acara pernikahan {{couple_names}} akan berlangsung pada {{event_date}} ({{event_time}}) di {{venue_name}}. Jika belum sempat konfirmasi RSVP, silakan buka {{invitation_url}}."
-  },
-  email_subject_and_body: {
-    id: "email_subject_and_body",
-    label: "Email Formal",
-    channel: "email",
-    tone: "formal",
-    subject: "Undangan Pernikahan {{couple_names}} — Untuk {{guest_name}}",
-    body:
-      "Kepada Yth. {{guest_title}} {{guest_name}},\n\n" +
-      "Dengan penuh syukur, kami mengundang Anda untuk hadir pada pernikahan {{couple_names}}.\n\n" +
-      "Tanggal: {{event_date}}\n" +
-      "Waktu: {{event_time}}\n" +
-      "Lokasi: {{venue_name}} — {{venue_address}}\n" +
-      "Dress Code: {{dress_code}}\n\n" +
-      "Buka undangan digital & konfirmasi RSVP: {{invitation_url}}\n" +
-      "Batas RSVP: {{rsvp_deadline}}\n\n" +
-      "Hormat kami,\n{{couple_names}}"
+  {
+    id: "general_perempuan",
+    sheetName: "Umum Perempuan",
+    shortLabel: "Umum Perempuan",
+    label: "Tamu Umum — Mempelai Perempuan",
+    helper: `Pesan untuk tamu Umum (Tasyakuran) dari pihak Mempelai Perempuan (${BRIDE_FULL_NAME}).`,
+    hostShort: "Denayu",
+    hostName: BRIDE_FULL_NAME,
+    tier: "general",
+    side: "perempuan",
+    fileSlug: "umum-perempuan"
   }
-};
-
-export const TEMPLATE_PLACEHOLDERS = [
-  { token: "{{guest_name}}", desc: "Nama tamu" },
-  { token: "{{guest_title}}", desc: "Sapaan (mis. Bapak/Ibu, Kak)" },
-  { token: "{{invitation_url}}", desc: "Link undangan tersinkron ?pax=" },
-  { token: "{{event_date}}", desc: "Tanggal acara" },
-  { token: "{{event_time}}", desc: "Jam acara (Prioritas / Umum)" },
-  { token: "{{venue_name}}", desc: "Nama lokasi acara" },
-  { token: "{{venue_address}}", desc: "Alamat lengkap lokasi" },
-  { token: "{{dress_code}}", desc: "Ketentuan busana" },
-  { token: "{{rsvp_deadline}}", desc: "Batas konfirmasi RSVP" },
-  { token: "{{couple_names}}", desc: "Nama kedua mempelai" },
-  { token: "{kode}", desc: "Kode tamu prioritas" },
-  { token: "{max}", desc: "Kuota orang (tersinkron)" }
 ];
+
+export const CATEGORY_MAP = Object.fromEntries(FOUR_CATEGORIES.map(c => [c.id, c]));
+
+// Kept empty so no built-in template text is forced on users
+export const TEMPLATE_PRESETS = {};
+
+export const PRIMARY_PLACEHOLDERS = [
+  { token: "{{guest_name}}", label: "Nama Tamu", desc: "Otomatis diganti nama lengkap tamu" },
+  { token: "{{invitation_url}}", label: "Link Undangan", desc: "Otomatis berisi link unik & jumlah pax" },
+  { token: "{max}", label: "Kuota Tamu", desc: "Jumlah maksimal orang sesuai database" },
+  { token: "{kode}", label: "Kode Prioritas", desc: "Kode unik tamu prioritas" }
+];
+
+export const EXTRA_PLACEHOLDERS = [
+  { token: "{{guest_title}}", label: "Sapaan", desc: "Sapaan default (kosong jika nama sudah diawali Bapak/Ibu/Keluarga)" },
+  { token: "{{guest_side}}", label: "Pihak Mempelai", desc: "Mempelai Pria / Mempelai Perempuan" },
+  { token: "{{event_date}}", label: "Tanggal Acara", desc: EVENT_DEFAULTS.event_date },
+  { token: "{{event_time}}", label: "Jam Acara", desc: "Jam Prioritas atau Umum" },
+  { token: "{{venue_name}}", label: "Nama Tempat", desc: "KUA Tebet & Roemah Kraton / Roemah Kraton" },
+  { token: "{{venue_address}}", label: "Alamat Tempat", desc: "Alamat lengkap lokasi acara" },
+  { token: "{{dress_code}}", label: "Dress Code", desc: "Sesuai kolom info tambahan" },
+  { token: "{{rsvp_deadline}}", label: "Batas RSVP", desc: "Sesuai kolom info tambahan" },
+  { token: "{{couple_names}}", label: "Nama Mempelai", desc: EVENT_DEFAULTS.couple_names }
+];
+
+export const TEMPLATE_PLACEHOLDERS = [...PRIMARY_PLACEHOLDERS, ...EXTRA_PLACEHOLDERS];
+
+const VALID_EDITORS = ["priority_pria", "priority_perempuan", "general_pria", "general_perempuan", "email"];
 
 export function defaultBroadcastSettings() {
   return {
     channel: "whatsapp",
-    preset: "whatsapp_formal",
-    priority: TEMPLATE_PRESETS.whatsapp_formal.priority,
-    general: TEMPLATE_PRESETS.whatsapp_formal.general,
-    emailSubject: TEMPLATE_PRESETS.email_subject_and_body.subject,
-    emailBody: TEMPLATE_PRESETS.email_subject_and_body.body,
+    priority: "",
+    general: "",
+    categoryTemplates: {
+      priority_pria: "",
+      priority_perempuan: "",
+      general_pria: "",
+      general_perempuan: ""
+    },
+    emailSubject: "",
+    emailBody: "",
     guestTitleDefault: EVENT_DEFAULTS.guest_title_default,
-    dressCode: EVENT_DEFAULTS.dress_code,
-    rsvpDeadline: EVENT_DEFAULTS.rsvp_deadline,
-    activeEditor: "priority"
+    dressCode: "",
+    rsvpDeadline: "",
+    activeEditor: "priority_pria"
   };
 }
 
 export function loadBroadcastSettings() {
   const fallback = defaultBroadcastSettings();
   try {
-    const raw =
-      JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null") ||
-      JSON.parse(localStorage.getItem(LEGACY_SETTINGS_KEY) || "null");
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
     if (!raw || typeof raw !== "object") return fallback;
-    const validEditor = ["priority", "general", "email"].includes(raw.activeEditor)
-      ? raw.activeEditor
-      : fallback.activeEditor;
-    if (raw.preset === "whatsapp_formal") {
-      raw.priority = fallback.priority;
-      raw.general = fallback.general;
-    }
+    const rawCats = raw.categoryTemplates && typeof raw.categoryTemplates === "object" ? raw.categoryTemplates : {};
+    const activeEditor = VALID_EDITORS.includes(raw.activeEditor) ? raw.activeEditor : fallback.activeEditor;
     return {
-      channel: raw.channel === "email" ? "email" : "whatsapp",
-      preset: typeof raw.preset === "string" ? raw.preset : fallback.preset,
-      priority: typeof raw.priority === "string" && raw.priority.trim() ? raw.priority : fallback.priority,
-      general: typeof raw.general === "string" && raw.general.trim() ? raw.general : fallback.general,
-      emailSubject: typeof raw.emailSubject === "string" && raw.emailSubject.trim() ? raw.emailSubject : fallback.emailSubject,
-      emailBody: typeof raw.emailBody === "string" && raw.emailBody.trim() ? raw.emailBody : fallback.emailBody,
-      guestTitleDefault: typeof raw.guestTitleDefault === "string" && raw.guestTitleDefault.trim()
-        ? raw.guestTitleDefault.trim()
-        : fallback.guestTitleDefault,
-      dressCode: typeof raw.dressCode === "string" && raw.dressCode.trim()
-        ? raw.dressCode.trim()
-        : fallback.dressCode,
-      rsvpDeadline: typeof raw.rsvpDeadline === "string" && raw.rsvpDeadline.trim()
-        ? raw.rsvpDeadline.trim()
-        : fallback.rsvpDeadline,
-      activeEditor: validEditor
+      channel: activeEditor === "email" ? "email" : "whatsapp",
+      priority: typeof raw.priority === "string" ? raw.priority : "",
+      general: typeof raw.general === "string" ? raw.general : "",
+      categoryTemplates: {
+        priority_pria: typeof rawCats.priority_pria === "string" ? rawCats.priority_pria : "",
+        priority_perempuan: typeof rawCats.priority_perempuan === "string" ? rawCats.priority_perempuan : "",
+        general_pria: typeof rawCats.general_pria === "string" ? rawCats.general_pria : "",
+        general_perempuan: typeof rawCats.general_perempuan === "string" ? rawCats.general_perempuan : ""
+      },
+      emailSubject: typeof raw.emailSubject === "string" ? raw.emailSubject : "",
+      emailBody: typeof raw.emailBody === "string" ? raw.emailBody : "",
+      guestTitleDefault: typeof raw.guestTitleDefault === "string" ? raw.guestTitleDefault : fallback.guestTitleDefault,
+      dressCode: typeof raw.dressCode === "string" ? raw.dressCode : "",
+      rsvpDeadline: typeof raw.rsvpDeadline === "string" ? raw.rsvpDeadline : "",
+      activeEditor
     };
   } catch (_) {
     return fallback;
@@ -167,21 +166,24 @@ export function loadBroadcastSettings() {
 }
 
 export function saveBroadcastSettings(settings) {
-  const fallback = defaultBroadcastSettings();
+  const cats = (settings && settings.categoryTemplates) || {};
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      channel: settings.channel === "email" ? "email" : "whatsapp",
-      preset: settings.preset || "custom",
-      priority: String(settings.priority ?? fallback.priority),
-      general: String(settings.general ?? fallback.general),
-      emailSubject: String(settings.emailSubject ?? fallback.emailSubject),
-      emailBody: String(settings.emailBody ?? fallback.emailBody),
-      guestTitleDefault: String(settings.guestTitleDefault || fallback.guestTitleDefault).trim(),
-      dressCode: String(settings.dressCode || fallback.dressCode).trim(),
-      rsvpDeadline: String(settings.rsvpDeadline || fallback.rsvpDeadline).trim(),
-      activeEditor: ["priority", "general", "email"].includes(settings.activeEditor)
-        ? settings.activeEditor
-        : "priority"
+      channel: settings.activeEditor === "email" ? "email" : "whatsapp",
+      priority: String(settings.priority ?? ""),
+      general: String(settings.general ?? ""),
+      categoryTemplates: {
+        priority_pria: String(cats.priority_pria ?? ""),
+        priority_perempuan: String(cats.priority_perempuan ?? ""),
+        general_pria: String(cats.general_pria ?? ""),
+        general_perempuan: String(cats.general_perempuan ?? "")
+      },
+      emailSubject: String(settings.emailSubject ?? ""),
+      emailBody: String(settings.emailBody ?? ""),
+      guestTitleDefault: String(settings.guestTitleDefault ?? "").trim(),
+      dressCode: String(settings.dressCode ?? "").trim(),
+      rsvpDeadline: String(settings.rsvpDeadline ?? "").trim(),
+      activeEditor: VALID_EDITORS.includes(settings.activeEditor) ? settings.activeEditor : "priority_pria"
     }));
   } catch (_) {}
 }
@@ -195,6 +197,104 @@ export function getGuestKey(g) {
 
 export function isGuestPriority(g) {
   return String((g && g.tipe) || "Prioritas").trim().toLowerCase() !== "umum";
+}
+
+export function normalizeSideValue(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (!s) return "";
+  if (/\b(pria|laki|cowok|groom|cpp|ramiz|suami)\b/.test(s)) return "pria";
+  if (/\b(perempuan|wanita|cewek|bride|cpw|denayu|istri)\b/.test(s)) return "perempuan";
+  return "";
+}
+
+export function loadGuestSides() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GUEST_SIDES_KEY) || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+export function saveGuestSides(sideMap) {
+  try {
+    localStorage.setItem(GUEST_SIDES_KEY, JSON.stringify(sideMap || {}));
+  } catch (_) {}
+}
+
+export function setGuestSide(sideMap, guest, side) {
+  const key = getGuestKey(guest);
+  if (!key) return sideMap || {};
+  const next = { ...(sideMap || {}) };
+  const clean = side === "pria" || side === "perempuan" ? side : "";
+  if (clean) next[key] = clean;
+  else delete next[key];
+  saveGuestSides(next);
+  return next;
+}
+
+export function setGuestsSideBulk(sideMap, guests, side) {
+  const next = { ...(sideMap || {}) };
+  const clean = side === "pria" || side === "perempuan" ? side : "";
+  for (const g of guests || []) {
+    const key = getGuestKey(g);
+    if (!key) continue;
+    if (clean) next[key] = clean;
+    else delete next[key];
+  }
+  saveGuestSides(next);
+  return next;
+}
+
+export function detectGuestSide(guest, sideMap) {
+  if (!guest) return "";
+  const key = getGuestKey(guest);
+  if (sideMap && key && (sideMap[key] === "pria" || sideMap[key] === "perempuan")) {
+    return sideMap[key];
+  }
+  const explicitFields = [
+    guest.sisi,
+    guest.pihak,
+    guest.mempelai,
+    guest.side,
+    guest.dari,
+    guest.kelompok,
+    guest.group,
+    guest.keluarga
+  ];
+  for (const val of explicitFields) {
+    const found = normalizeSideValue(val);
+    if (found) return found;
+  }
+  const note = String(guest.catatan || "").toLowerCase();
+  if (note) {
+    if (/(mempelai|pihak|keluarga|tamu)\s+(pria|laki|ramiz)|\bcpp\b/.test(note)) return "pria";
+    if (/(mempelai|pihak|keluarga|tamu)\s+(perempuan|wanita|denayu)|\bcpw\b/.test(note)) return "perempuan";
+  }
+  return "";
+}
+
+export function getGuestCategoryKey(guest, sideMap) {
+  const prio = isGuestPriority(guest);
+  const side = detectGuestSide(guest, sideMap);
+  if (side === "pria") return prio ? "priority_pria" : "general_pria";
+  if (side === "perempuan") return prio ? "priority_perempuan" : "general_perempuan";
+  return "unassigned";
+}
+
+export function buildCategoryGroups(guests, sideMap) {
+  const groups = {
+    priority_pria: [],
+    priority_perempuan: [],
+    general_pria: [],
+    general_perempuan: [],
+    unassigned: []
+  };
+  for (const g of guests || []) {
+    const cat = getGuestCategoryKey(g, sideMap);
+    groups[cat].push(g);
+  }
+  return groups;
 }
 
 export function normalizeWaNumber(raw) {
@@ -232,10 +332,16 @@ export function markGuestSent(log, guest, sent = true) {
   return next;
 }
 
-export function getTemplateForGuest(guest, settings) {
+export function getTemplateForGuest(guest, settings, sideMap) {
   const s = settings || defaultBroadcastSettings();
-  if (s.channel === "email") return s.emailBody || TEMPLATE_PRESETS.email_subject_and_body.body;
-  return isGuestPriority(guest) ? s.priority : s.general;
+  if (s.channel === "email") return String(s.emailBody || "");
+  const catKey = getGuestCategoryKey(guest, sideMap);
+  const catTemplates = s.categoryTemplates || {};
+  if (catKey !== "unassigned") {
+    return String(catTemplates[catKey] || "");
+  }
+  // Unassigned guests fall back to the corresponding tier's last edited text if present, else empty
+  return String(isGuestPriority(guest) ? (s.priority || "") : (s.general || ""));
 }
 
 function parsePositivePax(value) {
@@ -280,10 +386,17 @@ export function buildSyncedGuestLink(guest) {
   }
 }
 
-export function resolveTemplateVars(guest, settings) {
+export function resolveTemplateVars(guest, settings, sideMap) {
   const s = settings || defaultBroadcastSettings();
   const prio = isGuestPriority(guest);
   const tipe = prio ? "Prioritas" : "Umum";
+  const side = detectGuestSide(guest, sideMap);
+  const guestSide = GUEST_SIDE_LABELS[side] || "Belum ditentukan";
+  const hostSignature = side === "pria"
+    ? `${GROOM_FULL_NAME} beserta keluarga mempelai pria`
+    : side === "perempuan"
+      ? `${BRIDE_FULL_NAME} beserta keluarga mempelai perempuan`
+      : "Denayu & Ramiz beserta keluarga";
   const max = getGuestEffectiveMax(guest);
   const kode = String((guest && guest.kode) || "").trim() || "-";
   const link = buildSyncedGuestLink(guest);
@@ -291,19 +404,22 @@ export function resolveTemplateVars(guest, settings) {
   const hasOwnTitle = /^(keluarga|bapak|ibu|bpk|sdr|sdri|saudara|saudari|kak|mas|mbak|om|tante|h\.|hj\.)(?=\s|$|\/)/i.test(nama);
   const guestTitle = String(
     (guest && (guest.sapaan || guest.title || guest.guest_title)) ||
-    (hasOwnTitle ? "" : s.guestTitleDefault || EVENT_DEFAULTS.guest_title_default)
+    (hasOwnTitle ? "" : s.guestTitleDefault || "")
   ).trim();
 
   return {
     guest_name: nama,
     guest_title: guestTitle,
+    guest_side: guestSide,
+    host_name: side === "pria" ? GROOM_FULL_NAME : side === "perempuan" ? BRIDE_FULL_NAME : EVENT_DEFAULTS.couple_names,
+    host_signature: hostSignature,
     invitation_url: link,
     event_date: EVENT_DEFAULTS.event_date,
     event_time: prio ? EVENT_DEFAULTS.priority_time : EVENT_DEFAULTS.general_time,
     venue_name: prio ? EVENT_DEFAULTS.priority_venue : EVENT_DEFAULTS.general_venue,
     venue_address: prio ? EVENT_DEFAULTS.priority_address : EVENT_DEFAULTS.general_address,
-    dress_code: String(s.dressCode || EVENT_DEFAULTS.dress_code).trim(),
-    rsvp_deadline: String(s.rsvpDeadline || EVENT_DEFAULTS.rsvp_deadline).trim(),
+    dress_code: String(s.dressCode || "").trim(),
+    rsvp_deadline: String(s.rsvpDeadline || "").trim(),
     couple_names: EVENT_DEFAULTS.couple_names,
     nama,
     link,
@@ -315,6 +431,7 @@ export function resolveTemplateVars(guest, settings) {
 
 export function applyTemplatePlaceholders(tpl, vars) {
   let out = String(tpl || "");
+  if (!out.trim()) return "";
   if (vars && !vars.guest_title) {
     out = out
       .replace(/\{\{\s*guest_title\s*\}\}[ \t]+(?=\{\{\s*guest_name)/gi, "")
@@ -334,44 +451,47 @@ export function applyTemplatePlaceholders(tpl, vars) {
     .trim();
 }
 
-export function formatInvitationMessage(guest, settingsOrTemplate) {
+export function formatInvitationMessage(guest, settingsOrTemplate, sideMap) {
   if (!guest) return "";
   const settings = typeof settingsOrTemplate === "object" && settingsOrTemplate
     ? settingsOrTemplate
     : defaultBroadcastSettings();
   const tpl = typeof settingsOrTemplate === "string"
     ? settingsOrTemplate
-    : getTemplateForGuest(guest, settings);
-  return applyTemplatePlaceholders(tpl, resolveTemplateVars(guest, settings));
+    : getTemplateForGuest(guest, settings, sideMap);
+  if (!String(tpl || "").trim()) return "";
+  return applyTemplatePlaceholders(tpl, resolveTemplateVars(guest, settings, sideMap));
 }
 
-export function formatInvitationSubject(guest, settings) {
+export function formatInvitationSubject(guest, settings, sideMap) {
   if (!guest) return "";
   const s = settings || defaultBroadcastSettings();
-  const subjectTpl = s.emailSubject || TEMPLATE_PRESETS.email_subject_and_body.subject;
-  return applyTemplatePlaceholders(subjectTpl, resolveTemplateVars(guest, s));
+  const subjectTpl = String(s.emailSubject || "").trim();
+  if (!subjectTpl) return "";
+  return applyTemplatePlaceholders(subjectTpl, resolveTemplateVars(guest, s, sideMap));
 }
 
-export function buildWaHref(guest, settingsOrMessage) {
+export function buildWaHref(guest, settingsOrMessage, sideMap) {
   const msg = typeof settingsOrMessage === "string"
     ? settingsOrMessage
-    : formatInvitationMessage(guest, { ...(settingsOrMessage || defaultBroadcastSettings()), channel: "whatsapp" });
+    : formatInvitationMessage(guest, { ...(settingsOrMessage || defaultBroadcastSettings()), channel: "whatsapp" }, sideMap);
   const num = normalizeWaNumber(guest && guest.wa);
+  const fallbackText = msg || buildSyncedGuestLink(guest);
   return num
-    ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}`
-    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    ? `https://wa.me/${num}?text=${encodeURIComponent(fallbackText)}`
+    : `https://wa.me/?text=${encodeURIComponent(fallbackText)}`;
 }
 
-export function buildMailtoHref(guest, settings) {
+export function buildMailtoHref(guest, settings, sideMap) {
   const s = settings || defaultBroadcastSettings();
   const to = String((guest && guest.email) || "").trim();
-  const subject = formatInvitationSubject(guest, s);
-  const body = applyTemplatePlaceholders(
-    s.emailBody || TEMPLATE_PRESETS.email_subject_and_body.body,
-    resolveTemplateVars(guest, s)
-  );
-  const params = new URLSearchParams({ subject, body });
-  return `mailto:${encodeURIComponent(to)}?${params.toString().replace(/\+/g, "%20")}`;
+  const subject = formatInvitationSubject(guest, s, sideMap);
+  const body = formatInvitationMessage(guest, { ...s, channel: "email" }, sideMap) || buildSyncedGuestLink(guest);
+  const params = new URLSearchParams();
+  if (subject) params.set("subject", subject);
+  if (body) params.set("body", body);
+  const qs = params.toString().replace(/\+/g, "%20");
+  return `mailto:${encodeURIComponent(to)}${qs ? `?${qs}` : ""}`;
 }
 
 function csvCell(value) {
@@ -380,53 +500,202 @@ function csvCell(value) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-export function buildBroadcastCsv(guests, settings, sentLog) {
-  const s = settings || defaultBroadcastSettings();
-  const headers = [
-    "Nama",
-    "WhatsApp",
-    "Tipe",
-    "Kode",
-    "Kapasitas",
-    "Status Kirim",
-    "Link Undangan",
-    "Pesan WA Siap Kirim",
-    "Link WA Direct",
-    "Email Subjek",
-    "Email Isi"
-  ];
-  const rows = (guests || []).map(g => {
-    const wa = normalizeWaNumber(g.wa);
-    const max = getGuestEffectiveMax(g);
-    const syncedLink = buildSyncedGuestLink(g);
-    const waMsg = formatInvitationMessage(g, { ...s, channel: "whatsapp" });
-    const waLink = buildWaHref(g, waMsg);
-    const emailSubject = formatInvitationSubject(g, s);
-    const emailBody = formatInvitationMessage(g, { ...s, channel: "email" });
-    const sentAt = sentLog && sentLog[getGuestKey(g)];
+function buildGuestSheetRow(g, index, settings, sentLog, sideMap, { asXlsx = false } = {}) {
+  const wa = normalizeWaNumber(g.wa);
+  const max = getGuestEffectiveMax(g);
+  const prio = isGuestPriority(g);
+  const side = detectGuestSide(g, sideMap);
+  const sideLabel = GUEST_SIDE_LABELS[side] || "Belum ditentukan";
+  const catKey = getGuestCategoryKey(g, sideMap);
+  const catLabel = CATEGORY_MAP[catKey] ? CATEGORY_MAP[catKey].sheetName : "Belum Ditentukan";
+  const vars = resolveTemplateVars(g, settings, sideMap);
+  const syncedLink = vars.link;
+  const waMsg = formatInvitationMessage(g, { ...settings, channel: "whatsapp" }, sideMap);
+  const waLink = waMsg ? buildWaHref(g, waMsg, sideMap) : "";
+  const emailSubject = formatInvitationSubject(g, settings, sideMap);
+  const sentAt = sentLog && sentLog[getGuestKey(g)];
+  const sentStatus = sentAt ? `Terkirim (${sentAt.slice(0, 10)})` : "Belum";
+
+  if (asXlsx) {
     return [
+      { v: index + 1, t: "n", s: 4 },
       g.nama || "",
-      wa,
-      isGuestPriority(g) ? "Prioritas" : "Umum",
-      g.kode || "",
-      max,
-      sentAt ? `Terkirim (${sentAt.slice(0, 10)})` : "Belum",
-      syncedLink,
+      vars.guest_title || "-",
+      sideLabel,
+      prio ? "Prioritas" : "Umum",
+      g.kode || "-",
+      { v: max, t: "n", s: 4 },
+      wa ? `+${wa}` : "",
+      sentStatus,
       waMsg,
-      waLink,
+      { v: syncedLink, t: "s", s: 3 },
+      { v: waLink, t: "s", s: 3 },
       emailSubject,
-      emailBody
-    ].map(csvCell).join(",");
-  });
-  return "\uFEFF" + [headers.map(csvCell).join(","), ...rows].join("\r\n");
+      g.catatan || ""
+    ];
+  }
+
+  return [
+    String(index + 1),
+    g.nama || "",
+    vars.guest_title || "",
+    sideLabel,
+    catLabel,
+    prio ? "Prioritas" : "Umum",
+    g.kode || "",
+    String(max),
+    wa,
+    sentStatus,
+    waMsg,
+    syncedLink,
+    waLink,
+    emailSubject,
+    g.catatan || ""
+  ];
+}
+
+const XLSX_GUEST_HEADERS = [
+  "No",
+  "Nama Tamu",
+  "Sapaan",
+  "Pihak Mempelai",
+  "Tipe",
+  "Kode",
+  "Maks. Tamu",
+  "No. WhatsApp",
+  "Status Kirim",
+  "Kata Pengantar (Siap Kirim)",
+  "Link Undangan",
+  "Link Kirim WA Direct",
+  "Subjek Email",
+  "Catatan"
+];
+
+const XLSX_GUEST_COL_WIDTHS = [6, 26, 14, 20, 12, 12, 12, 18, 16, 56, 48, 44, 34, 22];
+
+export function buildFourSheetWorkbookBytes(guests, settings, sentLog, sideMap) {
+  const s = settings || defaultBroadcastSettings();
+  const groups = buildCategoryGroups(guests, sideMap);
+  const exportDate = new Date().toISOString().slice(0, 10);
+
+  const summaryRows = [
+    ["Sheet / Kategori", "Pihak Mempelai", "Tipe Tamu", "Jumlah Tamu", "Total Kuota (Pax)", "Sudah Terkirim", "Belum Terkirim"],
+    ...FOUR_CATEGORIES.map(cat => {
+      const list = groups[cat.id];
+      const pax = list.reduce((sum, g) => sum + getGuestEffectiveMax(g), 0);
+      const sent = list.filter(g => !!(sentLog && sentLog[getGuestKey(g)])).length;
+      return [
+        cat.sheetName,
+        GUEST_SIDE_LABELS[cat.side],
+        cat.tier === "priority" ? "Prioritas (Akad & Tasyakuran)" : "Umum (Tasyakuran)",
+        list.length,
+        pax,
+        sent,
+        Math.max(0, list.length - sent)
+      ];
+    })
+  ];
+
+  if (groups.unassigned.length > 0) {
+    const list = groups.unassigned;
+    const pax = list.reduce((sum, g) => sum + getGuestEffectiveMax(g), 0);
+    const sent = list.filter(g => !!(sentLog && sentLog[getGuestKey(g)])).length;
+    summaryRows.push([
+      "Belum Ditentukan",
+      "Perlu dipilih (Pria / Perempuan)",
+      "Campuran",
+      list.length,
+      pax,
+      sent,
+      Math.max(0, list.length - sent)
+    ]);
+  }
+
+  const totalGuests = (guests || []).length;
+  const totalPax = (guests || []).reduce((sum, g) => sum + getGuestEffectiveMax(g), 0);
+  const totalSent = (guests || []).filter(g => !!(sentLog && sentLog[getGuestKey(g)])).length;
+  summaryRows.push([
+    { v: "TOTAL KESELURUHAN", t: "s", s: 2 },
+    { v: "", t: "s", s: 2 },
+    { v: "", t: "s", s: 2 },
+    { v: totalGuests, t: "n", s: 2 },
+    { v: totalPax, t: "n", s: 2 },
+    { v: totalSent, t: "n", s: 2 },
+    { v: Math.max(0, totalGuests - totalSent), t: "n", s: 2 }
+  ]);
+  summaryRows.push([]);
+  summaryRows.push([`Tanggal ekspor: ${exportDate}`, "Undangan Denayu & Ramiz", "Buka di Google Sheets: File → Impor → Upload file .xlsx ini"]);
+
+  const sheets = [
+    {
+      name: "Ringkasan",
+      rows: summaryRows,
+      colWidths: [24, 28, 30, 15, 18, 16, 16],
+      freezeHeader: true,
+      autoFilter: false
+    },
+    ...FOUR_CATEGORIES.map(cat => ({
+      name: cat.sheetName,
+      rows: [
+        XLSX_GUEST_HEADERS,
+        ...groups[cat.id].map((g, i) => buildGuestSheetRow(g, i, s, sentLog, sideMap, { asXlsx: true }))
+      ],
+      colWidths: XLSX_GUEST_COL_WIDTHS,
+      freezeHeader: true,
+      autoFilter: true
+    }))
+  ];
+
+  if (groups.unassigned.length > 0) {
+    sheets.push({
+      name: "Belum Ditentukan",
+      rows: [
+        XLSX_GUEST_HEADERS,
+        ...groups.unassigned.map((g, i) => buildGuestSheetRow(g, i, s, sentLog, sideMap, { asXlsx: true }))
+      ],
+      colWidths: XLSX_GUEST_COL_WIDTHS,
+      freezeHeader: true,
+      autoFilter: true
+    });
+  }
+
+  return buildXlsxBytes(sheets);
+}
+
+const CSV_HEADERS = [
+  "No",
+  "Nama",
+  "Sapaan",
+  "Pihak Mempelai",
+  "Kategori Sheet",
+  "Tipe",
+  "Kode",
+  "Kapasitas",
+  "WhatsApp",
+  "Status Kirim",
+  "Kata Pengantar (Siap Kirim)",
+  "Link Undangan",
+  "Link WA Direct",
+  "Email Subjek",
+  "Catatan"
+];
+
+export function buildBroadcastCsv(guests, settings, sentLog, sideMap) {
+  const s = settings || defaultBroadcastSettings();
+  const rows = (guests || []).map((g, i) =>
+    buildGuestSheetRow(g, i, s, sentLog, sideMap, { asXlsx: false }).map(csvCell).join(",")
+  );
+  return "\uFEFF" + [CSV_HEADERS.map(csvCell).join(","), ...rows].join("\r\n");
+}
+
+export function buildCategoryCsv(guests, categoryKey, settings, sentLog, sideMap) {
+  const groups = buildCategoryGroups(guests, sideMap);
+  const targets = categoryKey === "all" ? (guests || []) : (groups[categoryKey] || []);
+  return buildBroadcastCsv(targets, settings, sentLog, sideMap);
 }
 
 export function buildSheetsFormula() {
-  return (
-    '=IF(B2="","",HYPERLINK("https://wa.me/"&REGEXREPLACE(TEXT(B2,"0"),"^0","62")' +
-    '&"?text="&ENCODEURL("Assalamu\'alaikum "&A2&", kami mengundang Anda pada pernikahan Denayu & Ramiz. "' +
-    '&"Tautan undangan: "&G2),"Kirim WA"))'
-  );
+  return '=IF(I2="","",IF(M2="","",HYPERLINK(M2,"Kirim WA")))';
 }
 
 export function buildAppsScriptBlastSnippet() {
@@ -435,28 +704,28 @@ function kirimBroadcastFonnte() {
   const token = PropertiesService.getScriptProperties().getProperty("FONNTE_TOKEN");
   if (!token) throw new Error("Isi FONNTE_TOKEN di Project Settings > Script Properties.");
 
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Tamu");
+  // Ganti nama sheet sesuai kategori: "Prioritas Pria", "Prioritas Perempuan", "Umum Pria", atau "Umum Perempuan"
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Prioritas Pria");
   const rows = sheet.getDataRange().getValues();
   const MAX_PER_RUN = 15; // jeda aman anti-spam
   let sent = 0;
 
   for (let i = 1; i < rows.length && sent < MAX_PER_RUN; i++) {
-    const [nama, max, kode, tipe, wa, , , , link, statusKirim] = rows[i];
-    if (!wa || !link || statusKirim === "Terkirim") continue;
+    const wa = rows[i][7];
+    const statusKirim = rows[i][8];
+    const pesan = rows[i][9];
+    const link = rows[i][10];
+    if (!wa || !link || !String(pesan).trim() || String(statusKirim).startsWith("Terkirim")) continue;
 
     const nomor = String(wa).replace(/\\D/g, "").replace(/^0/, "62");
-    const pesan = "Assalamu'alaikum " + nama + ",\\n\\n"
-      + "Kami mengundang Anda di pernikahan Denayu & Ramiz.\\n"
-      + "Tautan undangan: " + link;
-
     UrlFetchApp.fetch("https://api.fonnte.com/send", {
       method: "post",
       headers: { Authorization: token },
-      payload: { target: nomor, message: pesan, countryCode: "62" },
+      payload: { target: nomor, message: String(pesan), countryCode: "62" },
       muteHttpExceptions: true
     });
 
-    sheet.getRange(i + 1, 10).setValue("Terkirim");
+    sheet.getRange(i + 1, 9).setValue("Terkirim");
     sent++;
     Utilities.sleep(15000); // jeda 15 detik antar pesan
   }
