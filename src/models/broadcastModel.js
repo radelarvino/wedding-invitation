@@ -374,13 +374,13 @@ export function buildSyncedGuestLink(guest) {
     if (url.protocol !== "https:" && url.protocol !== "http:") return "";
     const params = url.searchParams;
     const nama = String(guest.nama || "").trim();
-    const kode = String(guest.kode || "").trim() || params.get("k") || "";
+    const kode = String(guest.kode || "").trim() || params.get("k") || params.get("kd") || "";
     const prio = isGuestPriority(guest);
-    ["k", "vip", "tier", "to", "pax"].forEach(key => params.delete(key));
+    ["k", "kd", "vip", "tier", "to", "pax"].forEach(key => params.delete(key));
     if (prio && kode) params.set("k", kode);
     else params.set("vip", prio ? "1" : "0");
-    if (nama) params.set("to", nama);
-    params.set("pax", String(getGuestEffectiveMax(guest)));
+    if (!prio && kode) params.set("kd", kode);
+    else if (nama && !kode) params.set("to", nama);
     return url.toString();
   } catch (_) {
     return "";

@@ -93,6 +93,7 @@ const [a, b] = C.couple;
 const P = new URLSearchParams(location.search);
 const KEY = P.get("k") || "";
 const TO = P.get("to") || "";
+const KD = (P.get("kd") || "").trim().toUpperCase(); // kode tamu umum
 const CONFIG = window.WEDDING_CONFIG || {};
 const API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(C.SCRIPT_URL || CONFIG.SCRIPT_URL || "")
   ? (C.SCRIPT_URL || CONFIG.SCRIPT_URL) : "";
@@ -107,7 +108,7 @@ const IS_GENERAL_LINK = !KEY && (
   _tierInit === "umum" || _tierInit === "general"
 );
 const guest = {
-  name: (IS_PROD_DOMAIN && !IS_GENERAL_LINK) ? "Tamu Undangan" : ((TO || "").trim().slice(0, 60) || "Tamu Undangan"),
+  name: "Tamu Undangan", // nama hanya dari Google Sheets, tidak pernah dari URL
   max: C.generalMax || 1,
   maxPax: C.generalMax || 1,
   priority: false,
@@ -124,22 +125,12 @@ const guest = {
 function detectPriorityGuest() {
   if (window.WeddingMVC && typeof window.WeddingMVC.resolveGuestMode === "function") {
     const resolved = window.WeddingMVC.resolveGuestMode(location.search, window.GUEST_CONFIG, guest.priority);
-    if (resolved.maxPaxOverride != null && !guest.fromServer) {
-      guest.maxPax = resolved.maxPaxOverride;
-    }
     return resolved.isPriority;
   }
   const vip = (P.get("vip") || "").trim().toLowerCase();
   const tier = (P.get("tier") || "").trim().toLowerCase();
   if (vip === "0" || vip === "false" || tier === "general" || tier === "umum") {
     return false;
-  }
-  const paxParam = P.get("pax");
-  if (!guest.fromServer && paxParam !== null && paxParam !== "") {
-    const parsedPax = Math.floor(Number(paxParam));
-    if (Number.isFinite(parsedPax) && parsedPax >= 1) {
-      guest.maxPax = Math.min(20, parsedPax);
-    }
   }
   const cfg = window.GUEST_CONFIG;
   return Boolean(
@@ -319,7 +310,7 @@ function applyGuest(data) {
 
   const serverMax = parseGuestPax(raw.max ?? raw.maks ?? raw.kapasitas ?? raw.maksTamu ?? raw.maxGuest);
   const serverMaxPax = parseGuestPax(raw.maxPax ?? raw.max_pax ?? raw.maksPax ?? raw.pax);
-  const urlPax = parseGuestPax(P.get("pax"));
+  const urlPax = null; // kuota hanya dari Google Sheets, tidak pernah dari URL
 
   const effectiveMax = serverMax ?? serverMaxPax ?? 1;
   let effectivePax;
@@ -1758,7 +1749,7 @@ function setupRsvpForm() {
   const n = $("#n");
   if (n) {
     n.value = guest.name === "Tamu Undangan" ? "" : guest.name;
-    n.readOnly = Boolean(KEY && guest.priority && guest.name !== "Tamu Undangan");
+    n.readOnly = Boolean((KD || (KEY && guest.priority)) && guest.name !== "Tamu Undangan");
   }
   const max = Math.max(1, +guest.maxPax || 1);
   const j = $("#j");
@@ -2117,6 +2108,7 @@ if (rsvpForm) {
       jumlah: hadir === "Hadir" && j ? +j.value : 0,
       ucapan: u ? u.value.trim() : "",
       k: KEY || "",
+      kd: KD,
       d: DID
     };
 
@@ -3872,6 +3864,31 @@ function waitForMVC(timeoutMs = 1500) {
   });
 }
 
+/* Nama dan kuota tamu umum diambil dari Sheets berdasarkan kode (?kd=). */
+async function loadGeneralGuest() {
+  if (!API || !KD) return;
+  try {
+    const res = await fetch(`${API}?action=kuota&kode=${encodeURIComponent(KD)}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined
+    });
+    const data = await res.json();
+    const max = data && data.ok ? parseGuestPax(data.maxPax) : null;
+    if (!max || !data.nama) return;
+    guest.name = String(data.nama).slice(0, 80);
+    guest.max = guest.maxPax = max;
+  } catch (err) {
+    console.warn("Data tamu belum bisa dimuat:", err);
+  }
+}
+
+/* Bersihkan ?pax= dari link lama di bilah alamat. */
+if (P.has("pax")) {
+  const clean = new URL(location.href);
+  clean.searchParams.delete("pax");
+  history.replaceState(history.state, "", clean);
+}
+
 async function boot() {
   try {
     const mvc = await waitForMVC();
@@ -3879,6 +3896,7 @@ async function boot() {
       mvc.bindWishesSync(() => drawWishes());
     }
     if (!privateGate && !KEY) {
+      await loadGeneralGuest();
       document.body.classList.remove("guard-pending");
       renderContent();
       primeCoverArt();
