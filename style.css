@@ -20946,3 +20946,39 @@ html #cerita {
 @media (max-width: 599.98px) {
   html body #pill, html body #audioBtn { z-index: 44; }
 }
+
+/* Mempelai ponsel: lebih kecil, jarak seimbang, teks kiri-kanan sejajar */
+@media (max-width: 599.98px) {
+  html body #mempelai {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: clamp(48px, 8svh, 72px);
+  }
+  html body #mempelai .wrap { width: 100%; margin-block: 0; }
+  html body #mempelai .sec-head { margin-bottom: 20px; }
+  html body #mempelai #pair.pair {
+    grid-template-columns: minmax(0, 1fr) 1rem minmax(0, 1fr) !important;
+    gap: 0 10px !important;
+    max-width: 20.5rem;
+  }
+  html body #mempelai #pair .role-tag { margin-bottom: 10px !important; font-size: clamp(1.15rem, 5.2vw, 1.45rem) !important; }
+  html body #mempelai #pair .person .ph { max-width: 8.75rem !important; }
+  html body #mempelai #pair > .person .ph > .floral.flower { --fw: clamp(34px, 10vw, 44px); }
+  html body #mempelai #pair > .amp { margin-top: clamp(96px, 27vw, 112px) !important; font-size: 1.6rem !important; }
+  html body #mempelai #pair .person h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    column-gap: .25em;
+    min-height: 2.4em;
+    margin: 14px 0 8px !important;
+    font-size: clamp(1.05rem, 4.6vw, 1.25rem) !important;
+  }
+  html body #mempelai #pair .person .parents { font-size: clamp(.72rem, 3vw, .82rem) !important; line-height: 1.6 !important; }
+  html body #mempelai .motive { margin: 24px auto 0; max-width: 20rem; }
+}
+@media (max-width: 599.98px) {
+  html body #mempelai > .wrap { margin-block: auto !important; }
+}
