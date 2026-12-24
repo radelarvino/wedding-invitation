@@ -20807,3 +20807,7 @@ main > section {
 #rsvp #rsvpForm select#j:disabled {
   opacity: 1;
 }
+
+/* Catatan kirim sekali pada form RSVP */
+.rsvp-note { margin: 0 0 14px; font-size: 12px; line-height: 1.5; text-align: center; opacity: .75; }
+select:disabled, input[readonly] { cursor: not-allowed; }

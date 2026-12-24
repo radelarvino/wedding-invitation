@@ -29,9 +29,9 @@ const C = {
   ],
   motive: "Kami percaya pernikahan adalah ibadah terpanjang: belajar saling menjaga, bertumbuh bersama, dan pulang ke tempat yang sama.",
   story: [
-    { date: "2024", t: "Cerita Kami", d: "Ruang untuk melengkapi kisah perjalanan kami pada tahun 2024.", full: "Bagian ini disiapkan sebagai tempat untuk menambahkan cerita dan momen penting tahun 2024." },
-    { date: "2025", t: "Lamaran", d: "Keluarga bertemu dan kami sepakat melangkah lebih serius.", full: "Dengan niat baik, keluarga kedua belah pihak bertemu. Dalam suasana hangat, kami sepakat melangkah ke jenjang yang lebih serius." },
-    { date: "2026", t: "Cerita Kami", d: "Ruang untuk melengkapi kisah perjalanan kami pada tahun 2026.", full: "Bagian ini disiapkan sebagai tempat untuk menambahkan cerita dan momen penting tahun 2026." }
+    { date: "2024", t: "How It Started", d: "It all began with a simple hello, a few conversations, and a connection neither of us expected. And just like that, our journey together began." },
+    { date: "2025", t: "Growing Together", d: "Through good days, tough days, and a few silly arguments, we learned, grew, and kept choosing each other." },
+    { date: "2026", t: "The Beginning of Forever", d: "After all the ups and downs, we've found our forever in each other. Here's to a lifetime of love, growth, and figuring it all out together." }
   ],
   events: [
     {
@@ -391,10 +391,21 @@ async function loadQuota() {
   try {
     const res = await fetch(`${API}?action=kuota&kd=${encodeURIComponent(KD)}&nama=${encodeURIComponent(TO.trim())}`, { cache: "no-store" });
     const json = await res.json();
-    const kuota = json && json.ok && json.data ? parseGuestPax(json.data.kuota) : null;
-    if (kuota == null) return;
-    guest.max = guest.maxPax = kuota;
-    renderRsvpCount();
+    const data = json && json.ok && json.data ? json.data : null;
+    if (!data) return;
+    const kuota = parseGuestPax(data.kuota);
+    if (kuota != null) guest.max = guest.maxPax = kuota;
+    /* Nama dari sheet (lewat kode ?kd=) menggantikan ?to= agar tidak bisa diubah lewat alamat. */
+    const nama = String(data.nama || "").trim().slice(0, 80);
+    if (KD && nama) guest.name = nama;
+    if ($("#j")) {
+      renderRsvpCount();
+      const n = $("#n");
+      if (n && !n.readOnly) {
+        n.value = guest.name === "Tamu Undangan" ? "" : guest.name;
+        n.readOnly = guest.name !== "Tamu Undangan";
+      }
+    }
   } catch (_) {}
 }
 
@@ -1713,7 +1724,7 @@ async function loadWishes() {
   drawWishes();
 }
 
-const RK = "rsvp:" + (KEY || "umum");
+const RK = "rsvp:" + (KEY || KD || "umum");
 const DID = (() => {
   try {
     let d = localStorage.getItem("did");
@@ -1763,7 +1774,7 @@ function setupRsvpForm() {
   const n = $("#n");
   if (n) {
     n.value = guest.name === "Tamu Undangan" ? "" : guest.name;
-    n.readOnly = Boolean(KEY && guest.priority && guest.name !== "Tamu Undangan");
+    n.readOnly = guest.name !== "Tamu Undangan";
   }
   renderRsvpCount();
   restoreRsvp();
@@ -1791,7 +1802,7 @@ function restoreRsvp() {
         ? `Terima kasih, ${r.nama}. Kami mencatat konfirmasi kehadiran Anda untuk ${r.jumlah} orang.`
         : `Terima kasih atas kabarnya, ${r.nama}. Kami mendoakan yang terbaik untuk Anda.`;
       sumTxt.textContent = who;
-      sbtn.innerHTML = ic("check") + " Simpan perubahan";
+      sbtn.innerHTML = ic("check") + " Simpan ucapan";
     } else if (sbtn) {
       sbtn.innerHTML = ic("check") + " Kirim konfirmasi";
     }
@@ -2069,8 +2080,10 @@ if (editBtn) {
     if (k) k.value = r.hadir || "Hadir";
     if (u) u.value = r.ucapan || "";
     if (j && r.jumlah) j.value = String(r.jumlah);
-    if (j && k) j.disabled = k.value !== "Hadir";
-    if (sbtn) sbtn.innerHTML = ic("check") + " Simpan perubahan";
+    /* Kehadiran dan jumlah tamu hanya bisa diisi sekali; yang bisa diubah hanya ucapan. */
+    if (k) k.disabled = true;
+    if (j) j.disabled = true;
+    if (sbtn) sbtn.innerHTML = ic("check") + " Simpan ucapan";
     if (sum) sum.hidden = true;
     openRsvpForm({ focus: false });
   };
@@ -2100,12 +2113,17 @@ if (rsvpForm) {
       if (n) n.focus();
       return;
     }
-    const hadir = k ? k.value : "Hadir";
+    /* Isian kedua dan seterusnya: kehadiran + jumlah tetap memakai yang pertama. */
+    const first = savedRsvp();
+    const hadir = first && first.hadir ? first.hadir : (k ? k.value : "Hadir");
+    const jumlah = first && first.hadir
+      ? (first.hadir === "Hadir" ? +first.jumlah || 1 : 0)
+      : (hadir === "Hadir" && j ? +j.value : 0);
     const data = {
       action: "rsvp",
-      nama,
+      nama: first && first.nama ? first.nama : nama,
       hadir,
-      jumlah: hadir === "Hadir" && j ? +j.value : 0,
+      jumlah,
       ucapan: u ? u.value.trim() : "",
       k: KEY || "",
       to: TO.trim(),
@@ -2132,6 +2150,11 @@ if (rsvpForm) {
         });
         const json = await res.json().catch(() => ({ ok: true }));
         if (json && json.ok === false) throw new Error(json.error || "Data ditolak server.");
+        /* Server memakai isian pertama bila kehadiran sudah pernah dikirim dari perangkat lain. */
+        if (json && json.kunci) {
+          data.hadir = json.kunci.hadir;
+          data.jumlah = json.kunci.jumlah;
+        }
       }
       try {
         localStorage.setItem(RK, JSON.stringify(data));
@@ -3873,8 +3896,8 @@ async function boot() {
     }
     if (!privateGate && !KEY) {
       document.body.classList.remove("guard-pending");
+      await Promise.race([loadQuota(), new Promise(r => setTimeout(r, 3000))]);
       renderContent();
-      loadQuota();
       primeCoverArt();
       whenIdle(() => initAllStages());
       whenIdle(() => loadWishes());

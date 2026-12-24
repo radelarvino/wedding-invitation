@@ -18,7 +18,12 @@ var MFA_COOLDOWN = 60;    // jeda kirim kode (detik)
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.action === 'kuota') return mfaJson_({ ok: true, data: { kuota: mfaKuota_(p.k || p.kd, p.nama) || 1, v: 3 } });
+  if (p.action === 'kuota') {
+    var kode = p.k || p.kd;
+    var t = mfaCariTamu_(kode, p.nama);
+    /* Nama dari sheet hanya dikirim bila tamu dicari lewat kode (nama di tautan bisa diubah-ubah). */
+    return mfaJson_({ ok: true, data: { kuota: t ? t.cap : 1, nama: (t && kode) ? t.nama : '', v: 4 } });
+  }
   return mfaGate_(doGetAsli(e));
 }
 
@@ -28,7 +33,10 @@ function doPost(e) {
   if (!body) return mfaGate_(doPostAsli(e));
   if (body.action === 'mfaverify') return mfaVerify_(body);
   if (body.action === 'mfaresend') return mfaResend_(body);
-  if ((body.action || 'rsvp') === 'rsvp') e = mfaBatasiPax_(e, body);
+  if ((body.action || 'rsvp') === 'rsvp') {
+    e = mfaBatasiPax_(e, body);
+    return mfaTandai_(mfaGate_(doPostAsli(e)));
+  }
   return mfaGate_(doPostAsli(e));
 }
 
@@ -136,40 +144,76 @@ function mfaResend_(body) {
   }
 }
 
-/** Jumlah RSVP selalu berupa integer aman [1..cap] dan tidak melebihi pax tamu di sheet. */
+var MFA_KUNCI_ = null;
+
+/**
+ * RSVP: nama selalu nama dari sheet, kehadiran + jumlah hanya bisa diisi sekali
+ * (isian berikutnya diganti nilai yang sudah tersimpan; ucapan tetap boleh diubah),
+ * dan jumlah tidak melebihi kuota tamu.
+ */
 function mfaBatasiPax_(e, body) {
   var requested = Math.floor(Number(body.jumlah));
   if (!isFinite(requested) || requested < 1) requested = 1;
   /* Tautan umum: cocokkan nama pada tautan (body.to) dulu, baru nama yang diketik. */
   var kode = body.k || body.kd;
-  var cap = kode ? mfaKuota_(kode, '') : (mfaKuota_('', body.to) || mfaKuota_('', body.nama));
-  body.jumlah = Math.min(cap || 1, requested);
+  var t = kode ? mfaCariTamu_(kode, '') : (mfaCariTamu_('', body.to) || mfaCariTamu_('', body.nama));
+  MFA_KUNCI_ = null;
+  if (t) {
+    body.nama = t.nama;
+    if (t.terkunci) {
+      body.hadir = t.hadir;
+      if (t.jumlah != null) body.jumlah = t.hadir.toLowerCase() === 'hadir' ? t.jumlah : 0;
+      MFA_KUNCI_ = { hadir: body.hadir, jumlah: body.jumlah };
+      return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
+    }
+  }
+  body.jumlah = Math.min(t ? t.cap : 1, requested);
   return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
 }
 
-/** Kuota tamu dari sheet "Tamu" menurut kode, atau nama bila tanpa kode. 0 = tidak ditemukan. */
-function mfaKuota_(k, namaTamu) {
+/** Beri tahu halaman nilai yang benar-benar tersimpan bila isian dikunci. */
+function mfaTandai_(out) {
+  if (!MFA_KUNCI_) return out;
+  var json;
+  try { json = JSON.parse(out.getContent()); } catch (err) { return out; }
+  if (!json || typeof json !== 'object' || json.ok === false) return out;
+  json.kunci = MFA_KUNCI_;
+  return mfaJson_(json);
+}
+
+/** Data tamu dari sheet "Tamu" menurut kode, atau nama bila tanpa kode. null = tidak ditemukan. */
+function mfaCariTamu_(k, namaTamu) {
   var kode = String(k || '').trim().toUpperCase();
   var nama = kode ? '' : String(namaTamu || '').trim().toLowerCase();
-  if (!kode && !nama) return 0;
+  if (!kode && !nama) return null;
   var book = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = book && book.getSheetByName('Tamu');
-  if (!sheet) return 0;
+  if (!sheet) return null;
   var rows = sheet.getDataRange().getValues();
   var head = rows.shift().map(function (h) { return String(h).trim().toLowerCase(); });
   var iNama = mfaKolom_(head, 'nama'), iKode = mfaKolom_(head, 'kode'),
       iMax = mfaKolom_(head, 'maks tamu'), iPax = mfaKolom_(head, 'max pax');
-  if (iKode < 0 && iNama < 0) return 0;
-  var cap = 0;
+  var iJumlah = mfaKolomIf_(head, function (h) { return h.indexOf('jumlah') >= 0; });
+  var iHadir = mfaKolomIf_(head, function (h) { return h.indexOf('konfirmasi') >= 0 && h.indexOf('jumlah') < 0; });
+  if (iKode < 0 && iNama < 0) return null;
+  var hasil = null;
   rows.forEach(function (r) {
     var cocok = kode ? (iKode >= 0 && String(r[iKode]).trim().toUpperCase() === kode)
                      : (iNama >= 0 && String(r[iNama]).trim().toLowerCase() === nama);
-    if (!cocok) return;
+    if (!cocok || hasil) return;
     var pax = iPax < 0 ? 0 : Number(r[iPax]) || 0;
     var maks = iMax < 0 ? 0 : Number(r[iMax]) || 0;
-    cap = Math.max(cap, Math.floor(pax > 1 ? pax : maks || pax || 1));
+    var status = iHadir < 0 ? '' : String(r[iHadir]).trim();
+    var belum = !status || /^(belum|-|0)/i.test(status);
+    hasil = {
+      cap: Math.min(20, Math.max(1, Math.floor(pax > 1 ? pax : maks || pax || 1))),
+      nama: iNama >= 0 ? String(r[iNama]).trim() : '',
+      hadir: status,
+      jumlah: iJumlah < 0 ? null : Math.floor(Number(r[iJumlah]) || 0),
+      terkunci: !belum
+    };
   });
-  return Math.min(20, cap);
+  return hasil;
 }
 
 /** Cari kolom menurut judul: sama persis dulu, lalu judul yang memuat kata itu (mis. "Kode Undangan"). */
@@ -177,6 +221,11 @@ function mfaKolom_(head, nama) {
   var i = head.indexOf(nama);
   if (i >= 0) return i;
   for (var n = 0; n < head.length; n++) if (head[n].indexOf(nama) >= 0) return n;
+  return -1;
+}
+
+function mfaKolomIf_(head, uji) {
+  for (var n = 0; n < head.length; n++) if (uji(head[n])) return n;
   return -1;
 }
 

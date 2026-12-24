@@ -31,7 +31,7 @@
 <link rel="preload" as="image" href="assets/img/tirai_navy_desktop_1920x1080.jpg?v=1" media="(min-width: 1600px), (min-resolution: 1.01dppx)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=111">
+<link rel="stylesheet" href="style.css?v=112">
 <link rel="stylesheet" href="curtain.css?v=82">
 <link rel="stylesheet" href="src/styles/tokens.css?v=5">
 <link rel="stylesheet" href="src/styles/layout.css?v=10">
@@ -298,7 +298,7 @@
       <div id="sum" class="sum" hidden>
         <span class="sum-icon"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
         <p id="sumTxt"></p>
-        <button class="btn ghost" id="edit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg> Edit</button>
+        <button class="btn ghost" id="edit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg> Ubah ucapan</button>
       </div>
       <div class="rsvp-cta" id="rsvpCta" hidden>
         <p class="rsvp-hint" id="rsvpHint">Mohon konfirmasi kehadiran sebelum hari acara.</p>
@@ -317,6 +317,7 @@
           <div class="field"><label for="k">Kehadiran</label><select id="k"><option value="Hadir" selected>Hadir</option><option value="Tidak dapat hadir">Tidak dapat hadir</option></select></div>
           <div class="field"><label id="jl" for="j">Jumlah tamu</label><select id="j"></select></div>
         </div>
+        <p class="rsvp-note" id="rsvpNote">Kehadiran dan jumlah tamu hanya dapat dikirim satu kali. Ucapan &amp; doa masih bisa diubah setelahnya.</p>
         <div class="field"><label for="u">Ucapan &amp; doa</label><textarea id="u" rows="3" maxlength="300" placeholder="Tulis ucapan &amp; doa restu Anda..."></textarea></div>
         <button class="btn" type="submit" id="sbtn"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> Kirim konfirmasi</button>
         <div id="msg" role="status" aria-live="polite"></div>
@@ -391,7 +392,7 @@
 
 <script src="config.js?v=4"></script>
 <script type="module" src="src/controllers/appController.js?v=9"></script>
-<script src="script.js?v=89"></script>
+<script src="script.js?v=90"></script>
 <script src="curtain.js?v=73"></script>
 </body>
 </html>
