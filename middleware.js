@@ -421,7 +421,7 @@ export default async function middleware(request) {
       return Response.redirect(url.toString(), 308);
     }
 
-    if (isCustomAdminHit) {
+    if (isCustomAdminHit || (isDefaultAdminHit && normalizedPath.toLowerCase() === "/admin")) {
       return rewriteTo(new URL("/admin.html", url.origin), ADMIN_HEADERS);
     }
     return passThrough(ADMIN_HEADERS);
