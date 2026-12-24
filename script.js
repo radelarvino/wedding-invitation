@@ -93,6 +93,8 @@ const [a, b] = C.couple;
 const P = new URLSearchParams(location.search);
 const KEY = P.get("k") || "";
 const TO = P.get("to") || "";
+/* Tautan umum dari sheet membawa kode tamu di ?kd= (bukan ?k=). Dipakai hanya untuk mencari kuota. */
+const KD = (P.get("kd") || "").trim().slice(0, 64);
 const CONFIG = window.WEDDING_CONFIG || {};
 const API = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(C.SCRIPT_URL || CONFIG.SCRIPT_URL || "")
   ? (C.SCRIPT_URL || CONFIG.SCRIPT_URL) : "";
@@ -381,13 +383,13 @@ async function resolveGuest() {
 }
 
 /**
- * Tautan tanpa ?k=: ambil kuota dari sheet berdasarkan nama pada tautan.
+ * Tautan tanpa ?k=: ambil kuota dari sheet berdasarkan kode ?kd= (utama) atau nama pada tautan.
  * Selama belum ada jawaban yang sah, dropdown tetap pada C.generalMax.
  */
 async function loadQuota() {
-  if (!API || !TO) return;
+  if (!API || (!TO && !KD)) return;
   try {
-    const res = await fetch(`${API}?action=kuota&nama=${encodeURIComponent(TO.trim())}`, { cache: "no-store" });
+    const res = await fetch(`${API}?action=kuota&kd=${encodeURIComponent(KD)}&nama=${encodeURIComponent(TO.trim())}`, { cache: "no-store" });
     const json = await res.json();
     const kuota = json && json.ok && json.data ? parseGuestPax(json.data.kuota) : null;
     if (kuota == null) return;
@@ -2107,6 +2109,7 @@ if (rsvpForm) {
       ucapan: u ? u.value.trim() : "",
       k: KEY || "",
       to: TO.trim(),
+      kd: KD,
       d: DID
     };
 

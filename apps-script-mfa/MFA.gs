@@ -18,7 +18,7 @@ var MFA_COOLDOWN = 60;    // jeda kirim kode (detik)
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.action === 'kuota') return mfaJson_({ ok: true, data: { kuota: mfaKuota_(p.k, p.nama) || 1 } });
+  if (p.action === 'kuota') return mfaJson_({ ok: true, data: { kuota: mfaKuota_(p.k || p.kd, p.nama) || 1 } });
   return mfaGate_(doGetAsli(e));
 }
 
@@ -141,7 +141,8 @@ function mfaBatasiPax_(e, body) {
   var requested = Math.floor(Number(body.jumlah));
   if (!isFinite(requested) || requested < 1) requested = 1;
   /* Tautan umum: cocokkan nama pada tautan (body.to) dulu, baru nama yang diketik. */
-  var cap = body.k ? mfaKuota_(body.k, '') : (mfaKuota_('', body.to) || mfaKuota_('', body.nama));
+  var kode = body.k || body.kd;
+  var cap = kode ? mfaKuota_(kode, '') : (mfaKuota_('', body.to) || mfaKuota_('', body.nama));
   body.jumlah = Math.min(cap || 1, requested);
   return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
 }
@@ -149,7 +150,7 @@ function mfaBatasiPax_(e, body) {
 /** Kuota tamu dari sheet "Tamu" menurut kode, atau nama bila tanpa kode. 0 = tidak ditemukan. */
 function mfaKuota_(k, namaTamu) {
   var kode = String(k || '').trim().toUpperCase();
-  var nama = String(namaTamu || '').trim().toLowerCase();
+  var nama = kode ? '' : String(namaTamu || '').trim().toLowerCase();
   if (!kode && !nama) return 0;
   var book = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = book && book.getSheetByName('Tamu');
