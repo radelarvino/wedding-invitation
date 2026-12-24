@@ -20811,3 +20811,54 @@ main > section {
 /* Catatan kirim sekali pada form RSVP */
 .rsvp-note { margin: 0 0 14px; font-size: 12px; line-height: 1.5; text-align: center; opacity: .75; }
 select:disabled, input[readonly] { cursor: not-allowed; }
+
+/* =====================================================================
+   PERBAIKAN MEMPELAI & OUR JOURNEY
+   ===================================================================== */
+
+/* Lompat dari menu pas di tepi section, tanpa sisa section sebelumnya. */
+html #mempelai,
+html #cerita {
+  scroll-margin-top: 0;
+}
+
+/* Tinggi mengikuti isi, tumpukan lapisan terisolasi. */
+#mempelai {
+  box-sizing: border-box;
+  position: relative;
+  height: auto;
+  overflow: clip;
+  isolation: isolate;
+}
+
+/* Foto mempelai di ponsel: lebih besar, di tengah, rasio tetap. */
+@media (max-width: 599.98px) {
+  #mempelai .person {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-inline: auto;
+  }
+
+  #mempelai .pair .person .ph {
+    box-sizing: border-box;
+    width: min(64vw, 17rem) !important;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+
+  #mempelai .pair .person .ph > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: center !important;
+  }
+
+  #mempelai .pair > .person .ph > .floral.flower {
+    --fw: clamp(64px, 19vw, 92px);
+  }
+}
