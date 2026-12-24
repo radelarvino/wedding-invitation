@@ -726,42 +726,35 @@ function renderGuests() {
     }
     const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
     const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
-      const rawMax = Math.max(1, +g.max || 1);
-      const rawMaxPax = g.maxPax != null && String(g.maxPax).trim() !== "" ? Math.max(1, +g.maxPax || 1) : null;
-      const maxPax = Math.min(20, Math.max(1, rawMaxPax != null && rawMaxPax > 1 ? rawMaxPax : rawMax));
-      const confirmedCount = Math.max(0, +g.jumlahKonfirmasi || 0);
-      const countValue = confirmedCount ? `${fmtNum(confirmedCount)} / ${fmtNum(maxPax)} orang` : `Maks. ${fmtNum(maxPax)} orang`;
-      const paxHtml = admin
-        ? `<div class="guest-pax-control" role="group" aria-label="Atur jumlah tamu ${esc(g.nama)}">
-            <button class="guest-pax-btn" type="button" data-guest-pax-step="-1" data-row="${esc(g.row)}" aria-label="Kurangi jumlah tamu ${esc(g.nama)}"${maxPax <= 1 ? " disabled" : ""}>−</button>
-            <span class="guest-pax-val">${confirmedCount ? `${fmtNum(confirmedCount)} / ${fmtNum(maxPax)}` : fmtNum(maxPax)} org</span>
-            <button class="guest-pax-btn" type="button" data-guest-pax-step="1" data-row="${esc(g.row)}" aria-label="Tambah jumlah tamu ${esc(g.nama)}"${maxPax >= 20 ? " disabled" : ""}>+</button>
-          </div>`
-        : `<span>${countValue}</span>`;
-      const sideText = side === "pria" ? "Ramiz" : side === "perempuan" ? "Inay" : "";
-      return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${esc(g.row)}">
-        <div class="guest-top">
-          ${admin ? `<label class="guest-select-wrap" title="Pilih peserta (Shift+Klik untuk rentang)">
-            <input class="guest-select-cb" type="checkbox" data-guest-select="${esc(g.row)}" aria-label="Pilih peserta ${esc(g.nama)}"${isSelected ? " checked" : ""}>
-          </label>` : ""}
-          <span class="guest-avatar">${esc((g.nama || "?").charAt(0).toUpperCase())}</span>
-          <div class="guest-id">
-            <b>${esc(g.nama)}</b>
-            <small>${esc(g.tipe || "Prioritas")}${sideText ? ` · ${esc(sideText)}` : ""}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}</small>
-          </div>
-          <span class="pill ${confirmClass}">${confirmLabel}</span>
+    const rawMax = Math.max(1, +g.max || 1);
+    const rawMaxPax = g.maxPax != null && String(g.maxPax).trim() !== "" ? Math.max(1, +g.maxPax || 1) : null;
+    const maxPax = Math.min(20, Math.max(1, rawMaxPax != null && rawMaxPax > 1 ? rawMaxPax : rawMax));
+    const confirmedCount = Math.max(0, +g.jumlahKonfirmasi || 0);
+    const countValue = confirmedCount ? `${fmtNum(confirmedCount)} / ${fmtNum(maxPax)} orang` : `Maks. ${fmtNum(maxPax)} orang`;
+    const sideText = side === "pria" ? "Ramiz" : side === "perempuan" ? "Inay" : "";
+    return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${esc(g.row)}">
+      <div class="guest-top">
+        ${admin ? `<label class="guest-select-wrap" title="Pilih peserta (Shift+Klik untuk rentang)">
+          <input class="guest-select-cb" type="checkbox" data-guest-select="${esc(g.row)}" aria-label="Pilih peserta ${esc(g.nama)}"${isSelected ? " checked" : ""}>
+        </label>` : ""}
+        <span class="guest-avatar">${esc((g.nama || "?").charAt(0).toUpperCase())}</span>
+        <div class="guest-id">
+          <b>${esc(g.nama)}</b>
+          <small>${esc(g.tipe || "Prioritas")}${sideText ? ` · ${esc(sideText)}` : ""}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}</small>
         </div>
-        <div class="guest-meta">
-          <div><small>Tipe</small><span>${esc(g.tipe || "Prioritas")}</span></div>
-          <div><small>${confirmedCount ? "Hadir / Maks." : "Jumlah tamu (maks.)"}</small>${paxHtml}</div>
-        </div>
-        <div class="guest-actions">
-          <button class="btn btn-sm" type="button" data-copy="${esc(g.row)}">${ic("copy")} Salin link</button>
-          <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
-          ${admin ? `<button class="icon-btn guest-edit-btn" type="button" data-guest-edit="${esc(g.row)}" aria-label="Edit undangan ${esc(g.nama)}" title="Edit undangan">${ic("edit")}</button>` : ""}
-          ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
-        </div>
-      </article>`;
+        <span class="pill ${confirmClass}">${confirmLabel}</span>
+      </div>
+      <div class="guest-meta">
+        <div><small>Tipe</small><span>${esc(g.tipe || "Prioritas")}</span></div>
+        <div><small>Konfirmasi tamu</small><span>${countValue}</span></div>
+      </div>
+      <div class="guest-actions">
+        <button class="btn btn-sm" type="button" data-copy="${esc(g.row)}">${ic("copy")} Salin link</button>
+        <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
+        ${admin ? `<button class="icon-btn guest-edit-btn" type="button" data-guest-edit="${esc(g.row)}" aria-label="Edit undangan ${esc(g.nama)}" title="Edit undangan">${ic("edit")}</button>` : ""}
+        ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
+      </div>
+    </article>`;
   }).join("");
 }
 function renderWishes() {
@@ -921,46 +914,6 @@ $("#guestList").addEventListener("click", async e => {
     if (!g.link) return toast("Link belum dibuat. Jalankan menu Undangan → Buat / perbarui link tamu.");
     const ok = await copyText(waMessage(g));
     toast(ok ? "Pesan undangan WhatsApp tersalin" : "Gagal menyalin pesan");
-    return;
-  }
-
-  const paxStepBtn = e.target.closest("[data-guest-pax-step]");
-  if (paxStepBtn) {
-    if (!isAdmin()) return toast("Hanya administrator yang dapat mengubah jumlah tamu.");
-    if (!window.AdminMVC || typeof window.AdminMVC.submitGuestEdit !== "function") return;
-    const g = findGuestByRow(paxStepBtn.dataset.row);
-    if (!g) return;
-    const step = parseInt(paxStepBtn.dataset.guestPaxStep, 10) || 0;
-    const rawMax = Math.max(1, +g.max || 1);
-    const rawMaxPax = g.maxPax != null && String(g.maxPax).trim() !== "" ? Math.max(1, +g.maxPax || 1) : null;
-    const curMax = Math.min(20, Math.max(1, rawMaxPax != null && rawMaxPax > 1 ? rawMaxPax : rawMax));
-    const nextMax = Math.min(20, Math.max(1, curMax + step));
-    if (nextMax === curMax) return;
-    const bc = ensureBroadcastState();
-    const curSide = bc && typeof bc.detectGuestSide === "function"
-      ? bc.detectGuestSide(g, state.guestSideMap)
-      : (g.sisi || "");
-    const curTipe = String(g.tipe || "Prioritas").toLowerCase() === "umum" ? "umum" : "prioritas";
-    paxStepBtn.disabled = true;
-    await window.AdminMVC.submitGuestEdit({
-      state,
-      guest: g,
-      formData: {
-        nama: g.nama || "",
-        max: nextMax,
-        tipe: curTipe,
-        sisi: curSide,
-        kode: g.kode || "",
-        wa: g.wa || "",
-        catatan: g.catatan || ""
-      },
-      apiPost,
-      rebuildLink: item => state.demo ? demoLink(item.kode, item.nama, item.tipe) : rebuildGuestLink(item),
-      deriveStats,
-      onRender: renderAll,
-      onToast: toast,
-      onAuthError: err => { if (isAuthError(err)) logout(true); }
-    });
     return;
   }
 
@@ -1975,6 +1928,29 @@ function openEditGuestModal(guest) {
   modal.showModal();
   const nameInput = $("#egName");
   if (nameInput) nameInput.focus();
+
+  const egMaxInput = $("#egMax");
+  const syncEgPaxButtons = () => {
+    if (!egMaxInput) return;
+    const val = Math.min(20, Math.max(1, Math.floor(Number(egMaxInput.value) || 1)));
+    const dec = $('[data-eg-pax-step="-1"]');
+    const inc = $('[data-eg-pax-step="1"]');
+    if (dec) dec.disabled = val <= 1;
+    if (inc) inc.disabled = val >= 20;
+  };
+  $$("[data-eg-pax-step]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!egMaxInput) return;
+      const step = parseInt(btn.dataset.egPaxStep, 10) || 0;
+      const cur = Math.min(20, Math.max(1, Math.floor(Number(egMaxInput.value) || 1)));
+      egMaxInput.value = String(Math.min(20, Math.max(1, cur + step)));
+      syncEgPaxButtons();
+    });
+  });
+  if (egMaxInput) {
+    egMaxInput.addEventListener("input", syncEgPaxButtons);
+    syncEgPaxButtons();
+  }
 
   $("#editGuestForm").addEventListener("submit", async e => {
     e.preventDefault();

@@ -27,13 +27,6 @@ export function renderAdminGuestCardHTML(g, { admin, selected = false, side = ""
   const countValue = confirmedCount
     ? `${fmtNum(confirmedCount)} / ${fmtNum(maxPax)} orang`
     : `Maks. ${fmtNum(maxPax)} orang${mismatch}`;
-  const paxControlHtml = admin
-    ? `<div class="guest-pax-control" role="group" aria-label="Atur jumlah tamu ${esc(g.nama)}">
-        <button class="guest-pax-btn" type="button" data-guest-pax-step="-1" data-row="${esc(g.row)}" aria-label="Kurangi jumlah tamu ${esc(g.nama)}"${maxPax <= 1 ? " disabled" : ""}>−</button>
-        <span class="guest-pax-val" title="Jumlah maksimal tamu (klik tombol edit untuk ubah data lain)">${confirmedCount ? `${fmtNum(confirmedCount)} / ${fmtNum(maxPax)}` : fmtNum(maxPax)} org</span>
-        <button class="guest-pax-btn" type="button" data-guest-pax-step="1" data-row="${esc(g.row)}" aria-label="Tambah jumlah tamu ${esc(g.nama)}"${maxPax >= 20 ? " disabled" : ""}>+</button>
-      </div>`
-    : `<span>${countValue}</span>`;
   const sideText = side === "pria" ? "Ramiz" : side === "perempuan" ? "Inay" : "";
   const metaSub = `${esc(g.tipe || "Prioritas")}${sideText ? ` · ${esc(sideText)}` : ""}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}`;
   const noteText = String(g.catatan || "").trim();
@@ -53,7 +46,7 @@ export function renderAdminGuestCardHTML(g, { admin, selected = false, side = ""
     </div>
     <div class="guest-meta">
       <div><small>Tipe</small><span>${esc(g.tipe || "Prioritas")}</span></div>
-      <div><small>${confirmedCount ? "Hadir / Maks." : "Jumlah tamu (maks.)"}</small>${paxControlHtml}</div>
+      <div><small>Konfirmasi tamu</small><span>${countValue}</span></div>
     </div>
     ${noteText ? `<p class="guest-note"><small>Catatan:</small> ${esc(noteText)}</p>` : ""}
     <div class="guest-actions">
@@ -157,7 +150,11 @@ export function renderEditGuestModalHTML(guest, { side = "" } = {}) {
       <div class="row">
         <div class="field">
           <label for="egMax">Jumlah Undangan (pax)</label>
-          <input id="egMax" name="max" type="number" min="1" max="20" value="${maxVal}" required>
+          <div class="modal-pax-control">
+            <button class="modal-pax-btn" type="button" data-eg-pax-step="-1" aria-label="Kurangi jumlah tamu"${maxVal <= 1 ? " disabled" : ""}>−</button>
+            <input id="egMax" name="max" type="number" min="1" max="20" value="${maxVal}" required>
+            <button class="modal-pax-btn" type="button" data-eg-pax-step="1" aria-label="Tambah jumlah tamu"${maxVal >= 20 ? " disabled" : ""}>+</button>
+          </div>
         </div>
         <div class="field">
           <label for="egType">Jenis Undangan</label>

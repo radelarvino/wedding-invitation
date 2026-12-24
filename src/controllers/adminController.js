@@ -19,7 +19,7 @@ import {
   renderAdminWishCardHTML,
   renderEditGuestModalHTML,
   renderEditWishModalHTML
-} from "../views/adminPanelView.js?v=7";
+} from "../views/adminPanelView.js?v=8";
 import * as BroadcastModel from "../models/broadcastModel.js?v=8";
 import {
   renderBroadcastPanelHTML,
