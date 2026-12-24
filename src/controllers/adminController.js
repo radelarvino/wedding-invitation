@@ -6,7 +6,7 @@
  * - Syncs edited/moderated wishes into the main invitation Wishes deck
  */
 
-import { canPerformAdminAction, canEditGuest } from "../models/guestStateModel.js?v=2";
+import { canPerformAdminAction, canEditGuest } from "../models/guestStateModel.js?v=6";
 import {
   WISHES_MAX_LENGTH,
   getWishId,

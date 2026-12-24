@@ -106,7 +106,7 @@ function ensureAdminMvcLoaded() {
   if (window.AdminMVC) return Promise.resolve(window.AdminMVC);
   if (adminMvcLoadPromise) return adminMvcLoadPromise;
   adminMvcLoadError = "";
-  adminMvcLoadPromise = import("/src/controllers/adminController.js?v=19")
+  adminMvcLoadPromise = import("/src/controllers/adminController.js?v=20")
     .then(mod => {
       if (mod && mod.AdminMVC && !window.AdminMVC) window.AdminMVC = mod.AdminMVC;
       return window.AdminMVC || null;

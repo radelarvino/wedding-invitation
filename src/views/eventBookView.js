@@ -14,7 +14,7 @@
  *   so cards remain balanced with zero wasted blank space.
  */
 
-import { EVENT_SCOPE, getEventScope, resolveVisibleEvents } from "../models/guestStateModel.js?v=2";
+import { EVENT_SCOPE, getEventScope, resolveVisibleEvents } from "../models/guestStateModel.js?v=6";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
   "&": "&amp;",

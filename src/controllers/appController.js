@@ -13,7 +13,7 @@ import {
   resolveGuestMode,
   normalizeGuestPayload,
   canPerformAdminAction
-} from "../models/guestStateModel.js?v=5";
+} from "../models/guestStateModel.js?v=6";
 import {
   WISHES_SYNC_KEY,
   applyWishOverrides,
