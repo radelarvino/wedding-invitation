@@ -18,7 +18,7 @@ var MFA_COOLDOWN = 60;    // jeda kirim kode (detik)
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.action === 'kuota') return mfaJson_({ ok: true, data: { kuota: mfaKuota_(p.k || p.kd, p.nama) || 1 } });
+  if (p.action === 'kuota') return mfaJson_({ ok: true, data: { kuota: mfaKuota_(p.k || p.kd, p.nama) || 1, v: 3 } });
   return mfaGate_(doGetAsli(e));
 }
 
@@ -157,17 +157,27 @@ function mfaKuota_(k, namaTamu) {
   if (!sheet) return 0;
   var rows = sheet.getDataRange().getValues();
   var head = rows.shift().map(function (h) { return String(h).trim().toLowerCase(); });
-  var iNama = head.indexOf('nama'), iKode = head.indexOf('kode'),
-      iMax = head.indexOf('maks tamu'), iPax = head.indexOf('max pax');
+  var iNama = mfaKolom_(head, 'nama'), iKode = mfaKolom_(head, 'kode'),
+      iMax = mfaKolom_(head, 'maks tamu'), iPax = mfaKolom_(head, 'max pax');
+  if (iKode < 0 && iNama < 0) return 0;
   var cap = 0;
   rows.forEach(function (r) {
-    var cocok = kode ? String(r[iKode]).trim().toUpperCase() === kode
-                     : String(r[iNama]).trim().toLowerCase() === nama;
+    var cocok = kode ? (iKode >= 0 && String(r[iKode]).trim().toUpperCase() === kode)
+                     : (iNama >= 0 && String(r[iNama]).trim().toLowerCase() === nama);
     if (!cocok) return;
     var pax = iPax < 0 ? 0 : Number(r[iPax]) || 0;
-    cap = Math.max(cap, Math.floor(pax > 1 ? pax : Number(r[iMax]) || pax || 1));
+    var maks = iMax < 0 ? 0 : Number(r[iMax]) || 0;
+    cap = Math.max(cap, Math.floor(pax > 1 ? pax : maks || pax || 1));
   });
   return Math.min(20, cap);
+}
+
+/** Cari kolom menurut judul: sama persis dulu, lalu judul yang memuat kata itu (mis. "Kode Undangan"). */
+function mfaKolom_(head, nama) {
+  var i = head.indexOf(nama);
+  if (i >= 0) return i;
+  for (var n = 0; n < head.length; n++) if (head[n].indexOf(nama) >= 0) return n;
+  return -1;
 }
 
 function mfaEmail_(user) {
