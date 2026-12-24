@@ -91,8 +91,17 @@ const C = {
 
 const [a, b] = C.couple;
 const P = new URLSearchParams(location.search);
-const KEY = P.get("k") || "";
-const TO = P.get("to") || "";
+/* Hapus parameter ?pax= segera dari URL agar tidak tampil maupun dijadikan acuan. */
+if (P.has("pax")) {
+  P.delete("pax");
+  try {
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete("pax");
+    history.replaceState(null, "", cleanUrl.pathname + (cleanUrl.search || "") + (cleanUrl.hash || ""));
+  } catch (_) {}
+}
+const KEY = (P.get("k") || "").trim();
+const TO = (P.get("to") || "").trim();
 /* Tautan umum dari sheet membawa kode tamu di ?kd= (bukan ?k=). Dipakai hanya untuk mencari kuota. */
 const KD = (P.get("kd") || "").trim().slice(0, 64);
 const CONFIG = window.WEDDING_CONFIG || {};
@@ -109,13 +118,43 @@ const IS_GENERAL_LINK = !KEY && (
   _tierInit === "umum" || _tierInit === "general"
 );
 const guest = {
-  name: (IS_PROD_DOMAIN && !IS_GENERAL_LINK) ? "Tamu Undangan" : ((TO || "").trim().slice(0, 60) || "Tamu Undangan"),
+  name: IS_PROD_DOMAIN ? "Tamu Undangan" : ((TO || "").trim().slice(0, 60) || "Tamu Undangan"),
   max: C.generalMax || 1,
   maxPax: C.generalMax || 1,
   priority: false,
   fromServer: false,
   rsvp: null
 };
+
+/* Kuota dan status RSVP terkunci dalam closure agar tidak bisa diubah lewat DevTools atau URL ?pax=. */
+let _authoritativeMaxPax = Math.max(1, Math.min(20, +(C.generalMax || 1)));
+let _lockedRsvpSnapshot = null;
+function setAuthoritativeMaxPax(val) {
+  const n = parseGuestPax(val);
+  if (n != null) {
+    _authoritativeMaxPax = n;
+    guest.max = n;
+    guest.maxPax = n;
+  }
+}
+function getAuthoritativeMaxPax() {
+  return _authoritativeMaxPax;
+}
+function lockRsvpSnapshot(snap) {
+  if (!snap || typeof snap !== "object") return;
+  const hadir = String(snap.hadir || "").trim();
+  if (!hadir || /^(belum|-|0)/i.test(hadir)) return;
+  const maxAllowed = getAuthoritativeMaxPax();
+  const jumlah = hadir.toLowerCase() === "hadir"
+    ? Math.max(1, Math.min(maxAllowed, Math.floor(Number(snap.jumlah) || 1)))
+    : 0;
+  _lockedRsvpSnapshot = Object.freeze({
+    nama: String(snap.nama || guest.name || "").trim().slice(0, 80),
+    hadir,
+    jumlah,
+    ucapan: String(snap.ucapan || "").trim()
+  });
+}
 
 /**
  * Mendeteksi mode tamu prioritas dari parameter URL (?vip=1, ?vip=true, ?tier=priority/vip),
@@ -284,7 +323,8 @@ async function copyText(text) {
 const LOCAL_DEV = location.protocol === "file:" ||
   ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) !== -1;
 const FORCE_GUARD = P.get("guard") === "1";
-const privateGate = FORCE_GUARD || (!LOCAL_DEV && Boolean(KEY)) || (IS_PROD_DOMAIN && !IS_GENERAL_LINK);
+const HAS_GUEST_IDENTIFIER = Boolean(KEY || KD || TO);
+const privateGate = FORCE_GUARD || IS_PROD_DOMAIN || Boolean(KEY) || (!LOCAL_DEV && HAS_GUEST_IDENTIFIER);
 
 let guardTimer = 0;
 
@@ -314,68 +354,81 @@ function applyGuest(data) {
   const effectiveMax = serverMax ?? serverMaxPax ?? 1;
   const effectivePax = serverMaxPax > 1 ? serverMaxPax : effectiveMax;
 
+  setAuthoritativeMaxPax(effectivePax);
   guest.max = effectiveMax;
-  guest.maxPax = Math.max(1, Math.min(20, effectivePax));
   guest.fromServer = true;
 
   const tipeRaw = String(raw.tipe || raw.type || "Prioritas").trim().toLowerCase();
   guest.priority = !(tipeRaw === "umum" || tipeRaw === "general");
   guest.rsvp = raw.rsvp || null;
   if (guest.rsvp) {
+    lockRsvpSnapshot(guest.rsvp);
     try {
-      const rk = "rsvp:" + KEY;
-      if (!localStorage.getItem(rk)) localStorage.setItem(rk, JSON.stringify(guest.rsvp));
+      const rk = "rsvp:" + (KEY || KD || (TO ? "to:" + TO.toLowerCase() : "umum"));
+      if (!localStorage.getItem(rk)) localStorage.setItem(rk, JSON.stringify(_lockedRsvpSnapshot || guest.rsvp));
     } catch (_) {}
   }
   return true;
 }
 
 /**
- * Verifikasi tamu prioritas via parameter ?k=KODE.
- * Perangkat pertama yang membuka tautan didaftarkan di server; perangkat
- * lain ditolak. Isi undangan tidak dirender sebelum hasilnya sah.
+ * Verifikasi tamu (baik prioritas ?k= maupun umum ?kd=/?to=) langsung ke database Spreadsheet.
+ * Link yang tidak terdaftar atau sudah dihapus dari panel admin akan ditolak.
  */
 async function resolveGuest() {
   /* Pratinjau lokal: kode demo selalu dilayani dari data demo agar form RSVP
      (batas max pax) bisa diuji tanpa deployment Apps Script baru. */
-  if (LOCAL_DEV && C.demoGuests[KEY]) {
+  if (LOCAL_DEV && KEY && C.demoGuests[KEY]) {
     return applyGuest(C.demoGuests[KEY]) ? { ok: true, preview: true } : { ok: false, reason: "invalid" };
   }
 
   if (!privateGate) {
-    /* Pratinjau lokal: ambil nama bila kode valid, tanpa mengunci perangkat. */
-    if (KEY) {
-      try {
-        let data = null;
-        if (API) {
-          const res = await fetch(`${API}?action=guest&k=${encodeURIComponent(KEY)}`, { cache: "no-store" });
-          data = await res.json();
-        } else if (C.demoGuests[KEY]) {
-          data = C.demoGuests[KEY];
-        }
-        applyGuest(data);
-      } catch (_) {}
-    }
     return { ok: true, preview: true };
   }
 
-  if (!KEY) return { ok: false, reason: "missing" };
+  if (!KEY && !KD && !TO) return { ok: false, reason: "missing" };
 
   try {
-    let data = null;
-    if (API) {
-      const res = await fetch(
-        `${API}?action=guest&k=${encodeURIComponent(KEY)}&d=${encodeURIComponent(DID)}`,
-        { cache: "no-store" }
-      );
-      data = await res.json();
-    } else if (C.demoGuests[KEY]) {
-      return applyGuest(C.demoGuests[KEY]) ? { ok: true } : { ok: false, reason: "invalid" };
-    } else {
-      return { ok: false, reason: "invalid" };
+    if (KEY) {
+      let data = null;
+      if (API) {
+        const res = await fetch(
+          `${API}?action=guest&k=${encodeURIComponent(KEY)}&d=${encodeURIComponent(DID)}`,
+          { cache: "no-store" }
+        );
+        data = await res.json();
+      } else if (C.demoGuests[KEY]) {
+        return applyGuest(C.demoGuests[KEY]) ? { ok: true } : { ok: false, reason: "deleted" };
+      } else {
+        return { ok: false, reason: "deleted" };
+      }
+      if (!data || data.ok === false) return { ok: false, reason: (data && data.reason) || "deleted" };
+      if (!applyGuest(data)) return { ok: false, reason: "deleted" };
+      return { ok: true };
     }
-    if (data && data.ok === false) return { ok: false, reason: data.reason || "invalid" };
-    if (!applyGuest(data)) return { ok: false, reason: "invalid" };
+
+    /* Tautan umum (?kd= atau ?to=): wajib terdaftar di database Spreadsheet. */
+    if (!API) return { ok: false, reason: "deleted" };
+    const res = await fetch(
+      `${API}?action=kuota&kd=${encodeURIComponent(KD)}&nama=${encodeURIComponent(TO)}`,
+      { cache: "no-store" }
+    );
+    const json = await res.json();
+    const data = json && json.ok && json.data && typeof json.data === "object" ? json.data : null;
+    if (!data) return { ok: false, reason: "deleted" };
+    if (data.exists === false) return { ok: false, reason: "deleted" };
+    if (data.exists === undefined) {
+      /* Kompatibilitas MFA.gs lama: hanya lookup ?kd= yang mengisi data.nama bila tamu terdaftar. */
+      if (!KD || !String(data.nama || "").trim()) return { ok: false, reason: "deleted" };
+    }
+    setAuthoritativeMaxPax(data.kuota);
+    guest.fromServer = true;
+    const nama = String(data.nama || "").trim().slice(0, 80);
+    if (KD && nama) guest.name = nama;
+    if (data.terkunci && data.hadir) {
+      guest.rsvp = { nama: guest.name, hadir: data.hadir, jumlah: data.jumlah };
+      lockRsvpSnapshot(guest.rsvp);
+    }
     return { ok: true };
   } catch (e) {
     return { ok: false, reason: "network" };
@@ -389,15 +442,22 @@ async function resolveGuest() {
 async function loadQuota() {
   if (!API || (!TO && !KD)) return;
   try {
-    const res = await fetch(`${API}?action=kuota&kd=${encodeURIComponent(KD)}&nama=${encodeURIComponent(TO.trim())}`, { cache: "no-store" });
+    const res = await fetch(`${API}?action=kuota&kd=${encodeURIComponent(KD)}&nama=${encodeURIComponent(TO)}`, { cache: "no-store" });
     const json = await res.json();
     const data = json && json.ok && json.data ? json.data : null;
     if (!data) return;
-    const kuota = parseGuestPax(data.kuota);
-    if (kuota != null) guest.max = guest.maxPax = kuota;
+    if (data.exists === false || (data.exists === undefined && KD && !String(data.nama || "").trim())) {
+      showGuard("deleted");
+      return;
+    }
+    setAuthoritativeMaxPax(data.kuota);
     /* Nama dari sheet (lewat kode ?kd=) menggantikan ?to= agar tidak bisa diubah lewat alamat. */
     const nama = String(data.nama || "").trim().slice(0, 80);
     if (KD && nama) guest.name = nama;
+    if (data.terkunci && data.hadir) {
+      guest.rsvp = { nama: guest.name, hadir: data.hadir, jumlah: data.jumlah };
+      lockRsvpSnapshot(guest.rsvp);
+    }
     if ($("#j")) {
       renderRsvpCount();
       const n = $("#n");
@@ -405,6 +465,7 @@ async function loadQuota() {
         n.value = guest.name === "Tamu Undangan" ? "" : guest.name;
         n.readOnly = guest.name !== "Tamu Undangan";
       }
+      restoreRsvp();
     }
   } catch (_) {}
 }
@@ -435,8 +496,9 @@ function showGuard(reason) {
   const redirect = safeHttpUrl(CONFIG.REDIRECT_URL);
 
   const messages = {
-    missing: "Tautan undangan tidak lengkap. Buka tautan yang dikirim kepada Anda.",
+    missing: "Tautan undangan tidak lengkap. Buka tautan resmi yang dikirim kepada Anda.",
     invalid: "Kode undangan tidak valid atau sudah tidak berlaku.",
+    deleted: "Tautan undangan ini tidak terdaftar atau sudah dihapus oleh penyelenggara.",
     device: "Undangan ini sudah dibuka di perangkat lain. Hubungi pengirim undangan bila perlu.",
     network: "Koneksi bermasalah sehingga undangan belum dapat diverifikasi."
   };
@@ -1724,7 +1786,7 @@ async function loadWishes() {
   drawWishes();
 }
 
-const RK = "rsvp:" + (KEY || KD || "umum");
+const RK = "rsvp:" + (KEY || KD || (TO ? "to:" + TO.toLowerCase() : "umum"));
 const DID = (() => {
   try {
     let d = localStorage.getItem("did");
@@ -1739,18 +1801,21 @@ const DID = (() => {
 })();
 
 const savedRsvp = () => {
+  if (_lockedRsvpSnapshot) return _lockedRsvpSnapshot;
   try {
-    return JSON.parse(localStorage.getItem(RK));
+    const raw = JSON.parse(localStorage.getItem(RK));
+    if (raw && raw.hadir) lockRsvpSnapshot(raw);
+    return _lockedRsvpSnapshot || raw;
   } catch (e) {
-    return null;
+    return guest.rsvp || null;
   }
 };
 
 /**
- * Mengisi pilihan jumlah tamu sesuai kuota
+ * Mengisi pilihan jumlah tamu strictly sesuai kuota terverifikasi server (mengabaikan ?pax= & edit DOM).
  */
 function renderRsvpCount() {
-  const max = Math.max(1, +guest.maxPax || 1);
+  const max = Math.max(1, getAuthoritativeMaxPax());
   const j = $("#j");
   const jl = $("#jl");
   const rsvpHint = $("#rsvpHint");
@@ -1761,6 +1826,8 @@ function renderRsvpCount() {
       j.innerHTML = Array.from({ length: max }, (_, i) =>
         `<option value="${i + 1}">${i + 1} orang</option>`
       ).join("");
+      j.value = "1";
+      j.dataset.maxPax = String(max);
     }
     if (jl) jl.textContent = "Jumlah tamu";
     if (rsvpHint) rsvpHint.textContent = "Mohon konfirmasi kehadiran sebelum hari acara.";
@@ -2093,7 +2160,32 @@ const kSelect = $("#k");
 if (kSelect) {
   kSelect.onchange = e => {
     const j = $("#j");
+    const locked = savedRsvp();
+    if (locked && locked.hadir) {
+      e.target.value = locked.hadir;
+      e.target.disabled = true;
+      if (j) j.disabled = true;
+      return;
+    }
     if (j) j.disabled = e.target.value !== "Hadir";
+  };
+}
+
+const jSelect = $("#j");
+if (jSelect) {
+  jSelect.onchange = e => {
+    const locked = savedRsvp();
+    if (locked && locked.hadir) {
+      if (locked.jumlah) e.target.value = String(locked.jumlah);
+      e.target.disabled = true;
+      return;
+    }
+    const maxAllowed = getAuthoritativeMaxPax();
+    const raw = Math.floor(Number(e.target.value));
+    if (!Number.isFinite(raw) || raw < 1 || raw > maxAllowed) {
+      renderRsvpCount();
+      toast(`Jumlah tamu dibatasi maksimal ${maxAllowed} orang.`);
+    }
   };
 }
 
@@ -2113,12 +2205,27 @@ if (rsvpForm) {
       if (n) n.focus();
       return;
     }
-    /* Isian kedua dan seterusnya: kehadiran + jumlah tetap memakai yang pertama. */
+    /* Isian kedua dan seterusnya: kehadiran + jumlah selalu terkunci pada data server/isian pertama. */
+    const maxAllowed = getAuthoritativeMaxPax();
     const first = savedRsvp();
     const hadir = first && first.hadir ? first.hadir : (k ? k.value : "Hadir");
-    const jumlah = first && first.hadir
-      ? (first.hadir === "Hadir" ? +first.jumlah || 1 : 0)
-      : (hadir === "Hadir" && j ? +j.value : 0);
+    let jumlah = 0;
+    if (first && first.hadir) {
+      jumlah = first.hadir === "Hadir"
+        ? Math.max(1, Math.min(maxAllowed, Math.floor(Number(first.jumlah) || 1)))
+        : 0;
+    } else if (hadir === "Hadir") {
+      const requested = j ? Math.floor(Number(j.value)) : 1;
+      if (!Number.isFinite(requested) || requested < 1 || requested > maxAllowed) {
+        renderRsvpCount();
+        if (msg) {
+          msg.textContent = `Jumlah tamu tidak valid. Maksimal ${maxAllowed} orang.`;
+          msg.className = "error";
+        }
+        return;
+      }
+      jumlah = requested;
+    }
     const data = {
       action: "rsvp",
       nama: first && first.nama ? first.nama : nama,
@@ -2126,7 +2233,7 @@ if (rsvpForm) {
       jumlah,
       ucapan: u ? u.value.trim() : "",
       k: KEY || "",
-      to: TO.trim(),
+      to: TO,
       kd: KD,
       d: DID
     };
@@ -2156,8 +2263,9 @@ if (rsvpForm) {
           data.jumlah = json.kunci.jumlah;
         }
       }
+      lockRsvpSnapshot(data);
       try {
-        localStorage.setItem(RK, JSON.stringify(data));
+        localStorage.setItem(RK, JSON.stringify(_lockedRsvpSnapshot || data));
       } catch (_) {}
 
       wishes = wishes.filter(w => w !== myWish);
@@ -3895,8 +4003,10 @@ async function boot() {
       mvc.bindWishesSync(() => drawWishes());
     }
     if (!privateGate && !KEY) {
-      document.body.classList.remove("guard-pending");
       await Promise.race([loadQuota(), new Promise(r => setTimeout(r, 3000))]);
+      const guardEl = $("#guard");
+      if (guardEl && !guardEl.hidden) return;
+      document.body.classList.remove("guard-pending");
       renderContent();
       primeCoverArt();
       whenIdle(() => initAllStages());

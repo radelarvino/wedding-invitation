@@ -99,7 +99,7 @@ function renderComposerCardHTML({ allGuests, groups, settings, sideMap, fmtNum }
         tipe: activeCat && activeCat.tier === "general" ? "Umum" : "Prioritas",
         sisi: activeCat ? activeCat.side : "pria",
         max: 2,
-        link: "https://contoh-undangan.id/?to=Nama+Contoh+Tamu&pax=2"
+        link: "https://contoh-undangan.id/?vip=0&to=Nama+Contoh+Tamu"
       };
 
   const previewMsg = isEmail

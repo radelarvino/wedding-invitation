@@ -95,7 +95,7 @@ export const TEMPLATE_PRESETS = {};
 
 export const PRIMARY_PLACEHOLDERS = [
   { token: "{{guest_name}}", label: "Nama Tamu", desc: "Otomatis diganti nama lengkap tamu" },
-  { token: "{{invitation_url}}", label: "Link Undangan", desc: "Otomatis berisi link unik & jumlah pax" },
+  { token: "{{invitation_url}}", label: "Link Undangan", desc: "Otomatis berisi link unik tanpa parameter pax" },
   { token: "{max}", label: "Kuota Tamu", desc: "Jumlah maksimal orang sesuai database" },
   { token: "{kode}", label: "Kode Prioritas", desc: "Kode unik tamu prioritas" }
 ];
@@ -374,13 +374,16 @@ export function buildSyncedGuestLink(guest) {
     if (url.protocol !== "https:" && url.protocol !== "http:") return "";
     const params = url.searchParams;
     const nama = String(guest.nama || "").trim();
-    const kode = String(guest.kode || "").trim() || params.get("k") || "";
+    const kode = String(guest.kode || "").trim() || params.get("k") || params.get("kd") || "";
     const prio = isGuestPriority(guest);
-    ["k", "vip", "tier", "to", "pax"].forEach(key => params.delete(key));
-    if (prio && kode) params.set("k", kode);
-    else params.set("vip", prio ? "1" : "0");
+    ["k", "kd", "vip", "tier", "to", "pax"].forEach(key => params.delete(key));
+    if (prio && kode) {
+      params.set("k", kode);
+    } else {
+      params.set("vip", prio ? "1" : "0");
+      if (kode) params.set("kd", kode);
+    }
     if (nama) params.set("to", nama);
-    params.set("pax", String(getGuestEffectiveMax(guest)));
     return url.toString();
   } catch (_) {
     return "";

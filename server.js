@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -22,14 +23,34 @@ const ADMIN_BASIC_PASS = String(process.env.ADMIN_BASIC_PASS || "");
 const BASIC_AUTH_ENABLED = Boolean(ADMIN_BASIC_USER && ADMIN_BASIC_PASS);
 
 const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot/i;
-const GUEST_CODE_RE = /^[A-Za-z0-9_-]{6,64}$/;
+const GUEST_CODE_RE = /^[A-Za-z0-9_-]{3,64}$/;
 const SIG_HEX_RE = /^[a-f0-9]{16,64}$/i;
+const APPS_SCRIPT_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 const ADMIN_ASSET_RE = /^\/(admin\.js|admin\.css|src\/styles\/admin\.css|src\/controllers\/adminController\.js|src\/views\/adminPanelView\.js|src\/views\/broadcastView\.js|src\/views\/auditView\.js|src\/models\/broadcastModel\.js|src\/models\/auditModel\.js|src\/utils\/xlsxWriter\.js)$/i;
 
 const ROOT_POLICY = String(process.env.ROOT_POLICY || (IS_PROD ? "deny" : "allow")).trim().toLowerCase();
 const ROOT_REDIRECT_URL = String(process.env.ROOT_REDIRECT_URL || "").trim();
 const INVITE_SIGNING_SECRET = String(process.env.INVITE_SIGNING_SECRET || "").trim();
 const ALLOW_GENERAL_LINK = String(process.env.ALLOW_GENERAL_LINK || "").trim().toLowerCase() !== "false";
+
+function resolveScriptUrl() {
+  const fromEnv = String(process.env.SCRIPT_URL || "").trim();
+  if (APPS_SCRIPT_URL_RE.test(fromEnv)) return fromEnv;
+  try {
+    const cfgRaw = fs.readFileSync(path.join(__dirname, "config.js"), "utf8");
+    const m = cfgRaw.match(/SCRIPT_URL\s*:\s*["'](https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)["']/);
+    if (m && APPS_SCRIPT_URL_RE.test(m[1])) return m[1];
+  } catch {
+    // ignore missing/unreadable config.js
+  }
+  return "";
+}
+const SCRIPT_URL = resolveScriptUrl();
+
+function firstParam(val) {
+  if (Array.isArray(val)) return String(val[0] || "").trim();
+  return String(val || "").trim();
+}
 
 function safeEqual(a, b) {
   const bufA = crypto.createHash("sha256").update(String(a)).digest();
@@ -109,14 +130,14 @@ function adminBasicAuth(_req, res, next) {
 }
 
 function verifyInviteSignature(query = {}) {
-  const sig = String(query.sig || "").trim().toLowerCase();
+  const sig = firstParam(query.sig).toLowerCase();
   if (!SIG_HEX_RE.test(sig)) return false;
 
-  const k = String(query.k || "").trim();
-  const to = String(query.to || "").trim();
-  const vip = String(query.vip || "").trim().toLowerCase();
-  const tier = String(query.tier || "").trim().toLowerCase();
-  const pax = String(query.pax || "").trim();
+  const k = firstParam(query.k);
+  const to = firstParam(query.to);
+  const vip = firstParam(query.vip).toLowerCase();
+  const tier = firstParam(query.tier).toLowerCase();
+  const pax = firstParam(query.pax);
 
   const payload = [k, to, vip, tier, pax].join("|");
   const expectedFull = crypto
@@ -127,23 +148,75 @@ function verifyInviteSignature(query = {}) {
 }
 
 function hasValidGuestQuery(query = {}) {
-  const k = String(query.k || "").trim();
-  const vip = String(query.vip || "").trim().toLowerCase();
-  const tier = String(query.tier || "").trim().toLowerCase();
+  const k = firstParam(query.k);
+  const kd = firstParam(query.kd);
+  const to = firstParam(query.to);
+  const vip = firstParam(query.vip).toLowerCase();
+  const tier = firstParam(query.tier).toLowerCase();
   const isGeneralQuery = vip === "0" || vip === "false" || tier === "umum" || tier === "general";
 
   if (INVITE_SIGNING_SECRET) {
     if (!verifyInviteSignature(query)) return false;
     if (k && GUEST_CODE_RE.test(k)) return true;
-    if (ALLOW_GENERAL_LINK && isGeneralQuery) return true;
+    if (ALLOW_GENERAL_LINK && isGeneralQuery && ((kd && GUEST_CODE_RE.test(kd)) || to)) return true;
     return false;
   }
 
-  // Izinkan kode prioritas ?k= valid (>= 6 karakter) dan tautan umum (?vip=0 / ?tier=umum) kecuali ALLOW_GENERAL_LINK=false.
-  // Tolak /, ?to= saja, ?guard=1, ?vip=1, ?vip=2, ?tier=vip, dan ?tier=priority.
+  // Wajib kode prioritas ?k= yang valid, atau tautan umum yang membawa ?kd= atau ?to= untuk diverifikasi ke Spreadsheet.
   if (k && GUEST_CODE_RE.test(k)) return true;
-  if (ALLOW_GENERAL_LINK && isGeneralQuery) return true;
+  if (ALLOW_GENERAL_LINK && isGeneralQuery && ((kd && GUEST_CODE_RE.test(kd)) || to)) return true;
   return false;
+}
+
+async function verifyGuestInDatabase(query = {}) {
+  if (!SCRIPT_URL) {
+    // Jika database tidak terkonfigurasi, fail-closed di produksi.
+    return !IS_PROD;
+  }
+
+  const k = firstParam(query.k);
+  const kd = firstParam(query.kd);
+  const to = firstParam(query.to);
+
+  try {
+    if (k) {
+      if (!GUEST_CODE_RE.test(k)) return false;
+      const target = new URL(SCRIPT_URL);
+      target.searchParams.set("action", "guest");
+      target.searchParams.set("k", k);
+      const res = await fetch(target.toString(), {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!res.ok) return false;
+      const json = await res.json();
+      if (!json || json.ok === false) return false;
+      const raw = json.data && typeof json.data === "object" ? json.data : json;
+      return Boolean(raw && String(raw.name || raw.nama || "").trim());
+    }
+
+    if (!ALLOW_GENERAL_LINK || (!kd && !to)) return false;
+    if (kd && !GUEST_CODE_RE.test(kd)) return false;
+
+    const target = new URL(SCRIPT_URL);
+    target.searchParams.set("action", "kuota");
+    if (kd) target.searchParams.set("kd", kd);
+    if (to) target.searchParams.set("nama", to);
+    const res = await fetch(target.toString(), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) return false;
+    const json = await res.json();
+    if (!json || json.ok === false || !json.data || typeof json.data !== "object") return false;
+    const d = json.data;
+    if (d.exists === true) return true;
+    if (d.exists === false) return false;
+    // Kompatibilitas MFA.gs lama: hanya lookup ?kd= yang mengisi d.nama saat tamu terdaftar.
+    return Boolean(kd && String(d.nama || "").trim());
+  } catch {
+    return false;
+  }
 }
 
 function safeRootRedirect(raw, reqHost) {
@@ -244,26 +317,68 @@ app.get("/admin", (_req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const p = (req.normalizedPath || "/").toLowerCase();
   if (p !== "/" && p !== "/index.html") return next();
-  if (ROOT_POLICY !== "deny" && ROOT_POLICY !== "redirect") return next();
-  if (hasValidGuestQuery(req.query)) return next();
-  if (OG_BOT_RE.test(String(req.headers["user-agent"] || ""))) {
-    return sendOgPreviewOnly(req, res);
+
+  // Hapus parameter ?pax= dari URL agar tidak tampil atau dipakai memanipulasi kuota.
+  if (!INVITE_SIGNING_SECRET && Object.prototype.hasOwnProperty.call(req.query || {}, "pax")) {
+    const cleanParams = new URLSearchParams();
+    for (const [key, val] of Object.entries(req.query || {})) {
+      if (key.toLowerCase() === "pax") continue;
+      if (Array.isArray(val)) {
+        if (val.length > 0) cleanParams.set(key, String(val[0]));
+      } else if (val != null) {
+        cleanParams.set(key, String(val));
+      }
+    }
+    const qs = cleanParams.toString();
+    return res.redirect(302, qs ? `/?${qs}` : "/");
   }
-  if (ROOT_POLICY === "redirect") {
-    const target = safeRootRedirect(ROOT_REDIRECT_URL, req.headers.host);
-    if (target) return res.redirect(302, target);
+
+  const strictPolicy = ROOT_POLICY === "deny" || ROOT_POLICY === "redirect";
+  if (!strictPolicy) return next();
+
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.setHeader("Pragma", "no-cache");
+
+  if (!hasValidGuestQuery(req.query)) {
+    if (OG_BOT_RE.test(String(req.headers["user-agent"] || ""))) {
+      return sendOgPreviewOnly(req, res);
+    }
+    if (ROOT_POLICY === "redirect") {
+      const target = safeRootRedirect(ROOT_REDIRECT_URL, req.headers.host);
+      if (target) return res.redirect(302, target);
+    }
+    return sendBlockedRoot(res);
   }
-  return sendBlockedRoot(res);
+
+  // Verifikasi langsung ke database Spreadsheet (tanpa cache) agar link yang sudah dihapus langsung ditolak.
+  const existsInDb = await verifyGuestInDatabase(req.query);
+  if (!existsInDb) {
+    if (ROOT_POLICY === "redirect") {
+      const target = safeRootRedirect(ROOT_REDIRECT_URL, req.headers.host);
+      if (target) return res.redirect(302, target);
+    }
+    return sendBlockedRoot(res);
+  }
+
+  return next();
 });
 
 app.get("/umum", (req, res) => {
   if ((ROOT_POLICY === "deny" || ROOT_POLICY === "redirect") && !ALLOW_GENERAL_LINK) {
     return sendBlockedRoot(res);
   }
-  const params = new URLSearchParams(req.query);
+  const params = new URLSearchParams();
+  for (const [key, val] of Object.entries(req.query || {})) {
+    if (key.toLowerCase() === "pax") continue;
+    if (Array.isArray(val)) {
+      if (val.length > 0) params.set(key, String(val[0]));
+    } else if (val != null) {
+      params.set(key, String(val));
+    }
+  }
   params.set("vip", "0");
   return res.redirect(307, `/?${params.toString()}`);
 });

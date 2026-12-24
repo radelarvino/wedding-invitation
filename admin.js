@@ -41,13 +41,15 @@ const isAdmin = () => state.role === "admin";
 const isAuthError = err => /sesi berakhir|sesi admin tidak valid|token tidak valid|silakan masuk kembali/i.test((err && err.message) || "");
 
 /* ---------- demo ---------- */
-const demoLink = (k, n, max = 1, tipe = "Prioritas") => {
+const demoLink = (k, n, tipe = "Prioritas") => {
   const url = new URL("index.html", location.href);
   const prio = String(tipe).toLowerCase() !== "umum";
-  if (k) url.searchParams.set("k", String(k).trim());
-  if (!prio) url.searchParams.set("vip", "0");
+  if (prio && k) url.searchParams.set("k", String(k).trim());
+  else {
+    url.searchParams.set("vip", prio ? "1" : "0");
+    if (k) url.searchParams.set("kd", String(k).trim());
+  }
   if (n) url.searchParams.set("to", String(n).trim());
-  url.searchParams.set("pax", String(Math.max(1, +max || 1)));
   return url.toString();
 };
 const demoGuests = [
@@ -59,7 +61,7 @@ const demoGuests = [
   { row: 7, nama: "Keluarga Wijaya", max: 4, maxPax: 4, kode: "WJY332", tipe: "Prioritas", sisi: "pria", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
   { row: 8, nama: "Alya Putri", max: 2, maxPax: 2, kode: "", tipe: "Umum", sisi: "perempuan", wa: "", konfirmasi: "Belum", jumlahKonfirmasi: 0, catatan: "" },
   { row: 9, nama: "Fajar Nugroho", max: 1, maxPax: 1, kode: "", tipe: "Umum", sisi: "pria", wa: "", konfirmasi: "Hadir", jumlahKonfirmasi: 1, catatan: "" }
-].map(g => ({ ...g, link: demoLink(g.kode, g.nama, g.max, g.tipe) }));
+].map(g => ({ ...g, link: demoLink(g.kode, g.nama, g.tipe) }));
 const demoWishes = [
   { id: "fajar nugroho|2026-12-01T20:10:00+07:00", nama: "Fajar Nugroho", hadir: "Hadir", ucapan: "Barakallahu lakuma wa baraka alaikuma wa jama'a bainakuma fii khair.", waktu: "2026-12-01T20:10:00+07:00", status: "Tampil" },
   { id: "keluarga hartono|2026-11-30T13:22:00+07:00", nama: "Keluarga Hartono", hadir: "Hadir", ucapan: "Selamat menempuh hidup baru. Semoga sakinah, mawaddah, warahmah.", waktu: "2026-11-30T13:22:00+07:00", status: "Tampil" },
@@ -119,11 +121,19 @@ function guestLink(g) {
   try {
     const url = new URL(raw, location.href);
     if (url.protocol !== "https:" && url.protocol !== "http:") return "";
-    const max = Math.max(1, +(g && (g.maxPax > 1 ? g.maxPax : g.max)) || 1);
+    url.searchParams.delete("pax");
     const prio = String((g && g.tipe) || "Prioritas").toLowerCase() !== "umum";
-    if (!prio && !url.searchParams.has("vip")) url.searchParams.set("vip", "0");
+    const kode = String((g && g.kode) || "").trim();
+    if (prio && kode) {
+      url.searchParams.set("k", kode);
+      url.searchParams.delete("kd");
+      url.searchParams.delete("vip");
+      url.searchParams.delete("tier");
+    } else {
+      if (!url.searchParams.has("vip")) url.searchParams.set("vip", "0");
+      if (kode) url.searchParams.set("kd", kode);
+    }
     if (!url.searchParams.has("to") && g && g.nama) url.searchParams.set("to", String(g.nama).trim());
-    url.searchParams.set("pax", String(max));
     return url.toString();
   } catch (_) {
     return "";
@@ -1214,7 +1224,7 @@ function syncBroadcastPreviewOnly() {
         tipe: activeCat && activeCat.tier === "general" ? "Umum" : "Prioritas",
         sisi: activeCat ? activeCat.side : "pria",
         max: 2,
-        link: "https://contoh-undangan.id/?to=Nama+Contoh+Tamu&pax=2"
+        link: "https://contoh-undangan.id/?vip=0&to=Nama+Contoh+Tamu"
       };
   const sampleSideMap = activeCat
     ? { ...state.guestSideMap, [bc.getGuestKey(sampleGuest)]: activeCat.side }

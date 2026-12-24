@@ -22,7 +22,18 @@ function doGet(e) {
     var kode = p.k || p.kd;
     var t = mfaCariTamu_(kode, p.nama);
     /* Nama dari sheet hanya dikirim bila tamu dicari lewat kode (nama di tautan bisa diubah-ubah). */
-    return mfaJson_({ ok: true, data: { kuota: t ? t.cap : 1, nama: (t && kode) ? t.nama : '', v: 4 } });
+    return mfaJson_({
+      ok: true,
+      data: {
+        exists: Boolean(t),
+        kuota: t ? t.cap : 1,
+        nama: (t && kode) ? t.nama : '',
+        terkunci: Boolean(t && t.terkunci),
+        hadir: (t && t.terkunci) ? t.hadir : '',
+        jumlah: (t && t.terkunci) ? t.jumlah : null,
+        v: 5
+      }
+    });
   }
   return mfaGate_(doGetAsli(e));
 }
@@ -34,8 +45,9 @@ function doPost(e) {
   if (body.action === 'mfaverify') return mfaVerify_(body);
   if (body.action === 'mfaresend') return mfaResend_(body);
   if ((body.action || 'rsvp') === 'rsvp') {
-    e = mfaBatasiPax_(e, body);
-    return mfaTandai_(mfaGate_(doPostAsli(e)));
+    var checkedEvent = mfaBatasiPax_(e, body);
+    if (!checkedEvent) return mfaError_('Undangan tidak terdaftar atau sudah dihapus.');
+    return mfaTandai_(mfaGate_(doPostAsli(checkedEvent)));
   }
   return mfaGate_(doPostAsli(e));
 }
@@ -154,20 +166,21 @@ var MFA_KUNCI_ = null;
 function mfaBatasiPax_(e, body) {
   var requested = Math.floor(Number(body.jumlah));
   if (!isFinite(requested) || requested < 1) requested = 1;
-  /* Tautan umum: cocokkan nama pada tautan (body.to) dulu, baru nama yang diketik. */
-  var kode = body.k || body.kd;
-  var t = kode ? mfaCariTamu_(kode, '') : (mfaCariTamu_('', body.to) || mfaCariTamu_('', body.nama));
+  /* Tautan harus cocok dengan database Spreadsheet; jika tidak ditemukan / sudah dihapus, tolak. */
+  var kode = String(body.k || body.kd || '').trim();
+  var hasTo = Boolean(String(body.to || '').trim());
+  var t = kode ? mfaCariTamu_(kode, '') : (hasTo ? mfaCariTamu_('', body.to) : mfaCariTamu_('', body.nama));
   MFA_KUNCI_ = null;
-  if (t) {
-    body.nama = t.nama;
-    if (t.terkunci) {
-      body.hadir = t.hadir;
-      if (t.jumlah != null) body.jumlah = t.hadir.toLowerCase() === 'hadir' ? t.jumlah : 0;
-      MFA_KUNCI_ = { hadir: body.hadir, jumlah: body.jumlah };
-      return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
-    }
+  if (!t) return null;
+
+  body.nama = t.nama;
+  if (t.terkunci) {
+    body.hadir = t.hadir;
+    if (t.jumlah != null) body.jumlah = t.hadir.toLowerCase() === 'hadir' ? t.jumlah : 0;
+    MFA_KUNCI_ = { hadir: body.hadir, jumlah: body.jumlah };
+    return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
   }
-  body.jumlah = Math.min(t ? t.cap : 1, requested);
+  body.jumlah = Math.min(t.cap, requested);
   return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
 }
 

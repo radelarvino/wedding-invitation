@@ -17,7 +17,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
  * Populate the RSVP guest count select silently respecting maxPax (no restriction label text).
  */
 export function renderRsvpCountControl(selectEl, labelEl, hintEl, maxPax) {
-  const max = Math.max(1, Math.floor(Number(maxPax) || 1));
+  const max = Math.min(20, Math.max(1, Math.floor(Number(maxPax) || 1)));
   if (selectEl) {
     selectEl.innerHTML = Array.from({ length: max }, (_, i) =>
       `<option value="${i + 1}">${i + 1} orang</option>`

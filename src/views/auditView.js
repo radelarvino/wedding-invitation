@@ -113,7 +113,7 @@ export function renderAuditPanelHTML({ audit, formulaLocale = "id", fmtNum }) {
       <div class="audit-chip-row">
         <span class="pill ok">nama</span>
         <span class="pill ok">jenis_undangan</span>
-        <span class="pill ok">link_undangan (tersinkron ?pax=)</span>
+        <span class="pill ok">link_undangan (tanpa ?pax=)</span>
         <span class="pill ok">maks_tamu</span>
         <span class="pill ok">status_konfirmasi</span>
         <span class="pill ok">check_in_hadir</span>

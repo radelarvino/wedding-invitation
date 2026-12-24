@@ -10,8 +10,9 @@ export const config = {
 };
 
 const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot/i;
-const GUEST_CODE_RE = /^[A-Za-z0-9_-]{6,64}$/;
+const GUEST_CODE_RE = /^[A-Za-z0-9_-]{3,64}$/;
 const SIG_HEX_RE = /^[a-f0-9]{16,64}$/i;
+const APPS_SCRIPT_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 
 const ADMIN_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
@@ -219,33 +220,79 @@ function safeRedirectUrl(raw, currentUrl) {
 async function hasValidGuestAccess(searchParams) {
   const signingSecret = getEnv("INVITE_SIGNING_SECRET").trim();
   const k = (searchParams.get("k") || "").trim();
+  const kd = (searchParams.get("kd") || "").trim();
+  const to = (searchParams.get("to") || "").trim();
   const vip = (searchParams.get("vip") || "").trim().toLowerCase();
   const tier = (searchParams.get("tier") || "").trim().toLowerCase();
   const isGeneralQuery = vip === "0" || vip === "false" || tier === "umum" || tier === "general";
   const allowGeneral = getEnv("ALLOW_GENERAL_LINK").trim().toLowerCase() !== "false";
 
-  // Jika tanda tangan HMAC aktif, wajib lolos verifikasi kriptografis (mencegah manipulasi ?to=, ?vip=, ?pax=, dan ?k= acak).
   if (signingSecret) {
     const sigOk = await verifyInviteSignature(searchParams, signingSecret);
     if (!sigOk) return false;
     if (k && GUEST_CODE_RE.test(k)) return true;
-    if (allowGeneral && isGeneralQuery) return true;
+    if (allowGeneral && isGeneralQuery && ((kd && GUEST_CODE_RE.test(kd)) || to)) return true;
     return false;
   }
 
-  // Tanpa INVITE_SIGNING_SECRET:
-  // - Wajib kode undangan prioritas ?k= dengan format ketat (>= 6 karakter alfanumerik/-/_).
   if (k && GUEST_CODE_RE.test(k)) {
     return true;
   }
 
-  // - Izinkan tautan tamu umum (?vip=0 / ?tier=umum — Tasyakuran saja) kecuali ALLOW_GENERAL_LINK=false.
-  // - Tetap tolak /, ?to= saja (seperti /?to=asal123), ?vip=1, ?vip=2, ?tier=vip, ?tier=priority, dan ?guard=1.
-  if (allowGeneral && isGeneralQuery) {
+  if (allowGeneral && isGeneralQuery && ((kd && GUEST_CODE_RE.test(kd)) || to)) {
     return true;
   }
 
   return false;
+}
+
+async function verifyGuestInDatabase(searchParams) {
+  const scriptUrl = getEnv("SCRIPT_URL").trim();
+  if (!APPS_SCRIPT_URL_RE.test(scriptUrl)) return false;
+
+  const k = (searchParams.get("k") || "").trim();
+  const kd = (searchParams.get("kd") || "").trim();
+  const to = (searchParams.get("to") || "").trim();
+  const allowGeneral = getEnv("ALLOW_GENERAL_LINK").trim().toLowerCase() !== "false";
+
+  try {
+    if (k) {
+      if (!GUEST_CODE_RE.test(k)) return false;
+      const target = new URL(scriptUrl);
+      target.searchParams.set("action", "guest");
+      target.searchParams.set("k", k);
+      const res = await fetch(target.toString(), {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!res.ok) return false;
+      const json = await res.json();
+      if (!json || json.ok === false) return false;
+      const raw = json.data && typeof json.data === "object" ? json.data : json;
+      return Boolean(raw && String(raw.name || raw.nama || "").trim());
+    }
+
+    if (!allowGeneral || (!kd && !to)) return false;
+    if (kd && !GUEST_CODE_RE.test(kd)) return false;
+
+    const target = new URL(scriptUrl);
+    target.searchParams.set("action", "kuota");
+    if (kd) target.searchParams.set("kd", kd);
+    if (to) target.searchParams.set("nama", to);
+    const res = await fetch(target.toString(), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) return false;
+    const json = await res.json();
+    if (!json || json.ok === false || !json.data || typeof json.data !== "object") return false;
+    const d = json.data;
+    if (d.exists === true) return true;
+    if (d.exists === false) return false;
+    return Boolean(kd && String(d.nama || "").trim());
+  } catch {
+    return false;
+  }
 }
 
 function ogPreviewOnlyResponse(origin) {
@@ -391,14 +438,20 @@ export default async function middleware(request) {
     return passThrough();
   }
 
-  // 6. Tahan / sembunyikan root "/" dan tolak bypass ?to=asal123, ?vip=, ?tier=, ?k= pendek, atau User-Agent bot palsu.
+  // 6. Hapus ?pax= (bila HMAC nonaktif) & verifikasi langsung ke database Spreadsheet bila ROOT_POLICY=deny/redirect.
   if (pathname === "/" || pathname.toLowerCase() === "/index.html") {
+    const signingSecret = getEnv("INVITE_SIGNING_SECRET").trim();
+    if (!signingSecret && url.searchParams.has("pax")) {
+      const cleanUrl = new URL(url.toString());
+      cleanUrl.searchParams.delete("pax");
+      return Response.redirect(cleanUrl.toString(), 302);
+    }
+
     const rootPolicy = (getEnv("ROOT_POLICY").trim() || "deny").toLowerCase();
     if (rootPolicy === "deny" || rootPolicy === "redirect") {
       const hasGuestAccess = await hasValidGuestAccess(url.searchParams);
       if (!hasGuestAccess) {
         const ua = request.headers.get("user-agent") || "";
-        // Bot preview OG hanya mendapat kartu meta minimal — bukan isi index.html penuh.
         if (OG_BOT_RE.test(ua)) {
           return ogPreviewOnlyResponse(url.origin);
         }
@@ -410,6 +463,22 @@ export default async function middleware(request) {
         }
         return blockedRootResponse();
       }
+
+      const existsInDb = await verifyGuestInDatabase(url.searchParams);
+      if (!existsInDb) {
+        if (rootPolicy === "redirect") {
+          const target = safeRedirectUrl(getEnv("ROOT_REDIRECT_URL"), url);
+          if (target) {
+            return Response.redirect(target, 302);
+          }
+        }
+        return blockedRootResponse();
+      }
+
+      return passThrough({
+        "Cache-Control": "no-store, no-cache, must-revalidate, private",
+        "Pragma": "no-cache"
+      });
     }
   }
 
