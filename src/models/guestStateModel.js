@@ -67,13 +67,12 @@ export function getPrimaryEvent(events, isPriority) {
  * Supports:
  * - ?vip=1 / ?vip=true / ?tier=priority / ?tier=vip -> priority (Akad Nikah + Tasyakuran)
  * - ?vip=0 / ?vip=false / ?tier=general / ?tier=umum -> general (Tasyakuran only)
- * - ?pax=N -> locks maxPax silently (e.g. ?pax=1 keeps select locked to 1 option without restriction copy)
+ * ?pax= is ignored on purpose: the guest quota comes from the server only.
  */
 export function resolveGuestMode(search = location.search, guestConfig = window.GUEST_CONFIG, hasPriorityKey = false) {
   const params = new URLSearchParams(search);
   const vip = (params.get("vip") || "").trim().toLowerCase();
   const tier = (params.get("tier") || "").trim().toLowerCase();
-  const paxParam = params.get("pax");
 
   const forcedGeneral = vip === "0" || vip === "false" || tier === "general" || tier === "umum";
   const forcedPriority = vip === "1" || vip === "true" || tier === "priority" || tier === "vip";
@@ -82,17 +81,8 @@ export function resolveGuestMode(search = location.search, guestConfig = window.
   const isPriority = forcedGeneral ? false : Boolean(hasPriorityKey || forcedPriority || cfgPriority);
   const scopeMeta = getEventScope(isPriority);
 
-  let maxPaxOverride = null;
-  if (paxParam !== null && paxParam !== "") {
-    const parsed = Math.floor(Number(paxParam));
-    if (Number.isFinite(parsed) && parsed >= 1) {
-      maxPaxOverride = Math.min(20, parsed);
-    }
-  }
-
   return {
     ...scopeMeta,
-    maxPaxOverride,
     key: (params.get("k") || "").trim(),
     to: (params.get("to") || "").trim().slice(0, 60)
   };

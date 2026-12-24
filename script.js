@@ -124,22 +124,12 @@ const guest = {
 function detectPriorityGuest() {
   if (window.WeddingMVC && typeof window.WeddingMVC.resolveGuestMode === "function") {
     const resolved = window.WeddingMVC.resolveGuestMode(location.search, window.GUEST_CONFIG, guest.priority);
-    if (resolved.maxPaxOverride != null && !guest.fromServer) {
-      guest.maxPax = resolved.maxPaxOverride;
-    }
     return resolved.isPriority;
   }
   const vip = (P.get("vip") || "").trim().toLowerCase();
   const tier = (P.get("tier") || "").trim().toLowerCase();
   if (vip === "0" || vip === "false" || tier === "general" || tier === "umum") {
     return false;
-  }
-  const paxParam = P.get("pax");
-  if (!guest.fromServer && paxParam !== null && paxParam !== "") {
-    const parsedPax = Math.floor(Number(paxParam));
-    if (Number.isFinite(parsedPax) && parsedPax >= 1) {
-      guest.maxPax = Math.min(20, parsedPax);
-    }
   }
   const cfg = window.GUEST_CONFIG;
   return Boolean(
@@ -308,7 +298,7 @@ function parseGuestPax(value) {
 
 /**
  * Mengisi data tamu dari respons server.
- * Menjaga sinkronisasi jumlah maksimal antara database (max / maxPax) dan parameter URL (?pax=).
+ * Jumlah maksimal hanya berasal dari server; parameter ?pax= di URL diabaikan.
  * @returns {boolean} true bila respons berisi nama tamu yang sah
  */
 function applyGuest(data) {
@@ -319,32 +309,8 @@ function applyGuest(data) {
 
   const serverMax = parseGuestPax(raw.max ?? raw.maks ?? raw.kapasitas ?? raw.maksTamu ?? raw.maxGuest);
   const serverMaxPax = parseGuestPax(raw.maxPax ?? raw.max_pax ?? raw.maksPax ?? raw.pax);
-  const urlPax = parseGuestPax(P.get("pax"));
-
   const effectiveMax = serverMax ?? serverMaxPax ?? 1;
-  let effectivePax;
-
-  if (urlPax != null) {
-    if (serverMaxPax != null && serverMaxPax > 1) {
-      // Nilai Max pax eksplisit (> 1) dari database menjadi acuan utama
-      effectivePax = serverMaxPax;
-    } else if (serverMax != null && urlPax <= serverMax) {
-      // Hormati ?pax= di URL bila <= kapasitas Maks tamu di database (termasuk ?pax=1)
-      effectivePax = urlPax;
-    } else if (serverMax != null && serverMax > 1) {
-      // Kolom Max pax di Sheets kosong/default 1 dan ?pax= lama melebihi batas: ikuti Maks tamu DB
-      effectivePax = serverMax;
-    } else {
-      effectivePax = serverMaxPax ?? urlPax;
-    }
-  } else if (serverMaxPax != null && serverMaxPax > 1) {
-    effectivePax = serverMaxPax;
-  } else if (serverMax != null && serverMax > 1) {
-    // Jika kolom Max pax belum diisi (server mengirim kosong/default 1), sinkronkan ke Maks tamu
-    effectivePax = serverMax;
-  } else {
-    effectivePax = serverMaxPax ?? effectiveMax;
-  }
+  const effectivePax = serverMaxPax > 1 ? serverMaxPax : effectiveMax;
 
   guest.max = effectiveMax;
   guest.maxPax = Math.max(1, Math.min(20, effectivePax));
@@ -412,6 +378,22 @@ async function resolveGuest() {
   } catch (e) {
     return { ok: false, reason: "network" };
   }
+}
+
+/**
+ * Tautan tanpa ?k=: ambil kuota dari sheet berdasarkan nama pada tautan.
+ * Selama belum ada jawaban yang sah, dropdown tetap pada C.generalMax.
+ */
+async function loadQuota() {
+  if (!API || !TO) return;
+  try {
+    const res = await fetch(`${API}?action=kuota&nama=${encodeURIComponent(TO.trim())}`, { cache: "no-store" });
+    const json = await res.json();
+    const kuota = json && json.ok && json.data ? parseGuestPax(json.data.kuota) : null;
+    if (kuota == null) return;
+    guest.max = guest.maxPax = kuota;
+    renderRsvpCount();
+  } catch (_) {}
 }
 
 /**
@@ -1752,14 +1734,9 @@ const savedRsvp = () => {
 };
 
 /**
- * Menyiapkan form konfirmasi RSVP dan kapasitas tamu
+ * Mengisi pilihan jumlah tamu sesuai kuota
  */
-function setupRsvpForm() {
-  const n = $("#n");
-  if (n) {
-    n.value = guest.name === "Tamu Undangan" ? "" : guest.name;
-    n.readOnly = Boolean(KEY && guest.priority && guest.name !== "Tamu Undangan");
-  }
+function renderRsvpCount() {
   const max = Math.max(1, +guest.maxPax || 1);
   const j = $("#j");
   const jl = $("#jl");
@@ -1775,6 +1752,18 @@ function setupRsvpForm() {
     if (jl) jl.textContent = "Jumlah tamu";
     if (rsvpHint) rsvpHint.textContent = "Mohon konfirmasi kehadiran sebelum hari acara.";
   }
+}
+
+/**
+ * Menyiapkan form konfirmasi RSVP dan kapasitas tamu
+ */
+function setupRsvpForm() {
+  const n = $("#n");
+  if (n) {
+    n.value = guest.name === "Tamu Undangan" ? "" : guest.name;
+    n.readOnly = Boolean(KEY && guest.priority && guest.name !== "Tamu Undangan");
+  }
+  renderRsvpCount();
   restoreRsvp();
 }
 
@@ -2117,6 +2106,7 @@ if (rsvpForm) {
       jumlah: hadir === "Hadir" && j ? +j.value : 0,
       ucapan: u ? u.value.trim() : "",
       k: KEY || "",
+      to: TO.trim(),
       d: DID
     };
 
@@ -3881,6 +3871,7 @@ async function boot() {
     if (!privateGate && !KEY) {
       document.body.classList.remove("guard-pending");
       renderContent();
+      loadQuota();
       primeCoverArt();
       whenIdle(() => initAllStages());
       whenIdle(() => loadWishes());

@@ -16,7 +16,11 @@ var MFA_MAX_TRIES = 5;    // percobaan per kode
 var MFA_MAX_FAILS = 10;   // total salah sebelum akun dikunci 30 menit
 var MFA_COOLDOWN = 60;    // jeda kirim kode (detik)
 
-function doGet(e) { return mfaGate_(doGetAsli(e)); }
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.action === 'kuota') return mfaJson_({ ok: true, data: { kuota: mfaKuota_(p.k, p.nama) || 1 } });
+  return mfaGate_(doGetAsli(e));
+}
 
 function doPost(e) {
   var body = null;
@@ -134,31 +138,35 @@ function mfaResend_(body) {
 
 /** Jumlah RSVP selalu berupa integer aman [1..cap] dan tidak melebihi pax tamu di sheet. */
 function mfaBatasiPax_(e, body) {
+  var requested = Math.floor(Number(body.jumlah));
+  if (!isFinite(requested) || requested < 1) requested = 1;
+  /* Tautan umum: cocokkan nama pada tautan (body.to) dulu, baru nama yang diketik. */
+  var cap = body.k ? mfaKuota_(body.k, '') : (mfaKuota_('', body.to) || mfaKuota_('', body.nama));
+  body.jumlah = Math.min(cap || 1, requested);
+  return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
+}
+
+/** Kuota tamu dari sheet "Tamu" menurut kode, atau nama bila tanpa kode. 0 = tidak ditemukan. */
+function mfaKuota_(k, namaTamu) {
+  var kode = String(k || '').trim().toUpperCase();
+  var nama = String(namaTamu || '').trim().toLowerCase();
+  if (!kode && !nama) return 0;
   var book = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = book && book.getSheetByName('Tamu');
-  var requested = Math.floor(Number(body.jumlah));
-  var clampedDefault = isFinite(requested) && requested >= 1 ? requested : 1;
-  if (!sheet) {
-    body.jumlah = Math.min(clampedDefault, 1);
-    return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
-  }
+  if (!sheet) return 0;
   var rows = sheet.getDataRange().getValues();
   var head = rows.shift().map(function (h) { return String(h).trim().toLowerCase(); });
   var iNama = head.indexOf('nama'), iKode = head.indexOf('kode'),
       iMax = head.indexOf('maks tamu'), iPax = head.indexOf('max pax');
-  var kode = String(body.k || '').trim().toUpperCase();
-  var nama = String(body.nama || '').trim().toLowerCase();
   var cap = 0;
   rows.forEach(function (r) {
     var cocok = kode ? String(r[iKode]).trim().toUpperCase() === kode
-                     : (nama && String(r[iNama]).trim().toLowerCase() === nama);
+                     : String(r[iNama]).trim().toLowerCase() === nama;
     if (!cocok) return;
     var pax = iPax < 0 ? 0 : Number(r[iPax]) || 0;
-    cap = Math.max(cap, pax > 1 ? pax : Number(r[iMax]) || pax || 1);
+    cap = Math.max(cap, Math.floor(pax > 1 ? pax : Number(r[iMax]) || pax || 1));
   });
-  var safeCap = cap > 0 ? cap : 1;
-  body.jumlah = Math.max(1, Math.min(safeCap, clampedDefault));
-  return { parameter: e.parameter, postData: { type: e.postData.type, contents: JSON.stringify(body) } };
+  return Math.min(20, cap);
 }
 
 function mfaEmail_(user) {
