@@ -24,9 +24,42 @@ const BASIC_AUTH_ENABLED = Boolean(ADMIN_BASIC_USER && ADMIN_BASIC_PASS);
 
 const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot/i;
 const GUEST_CODE_RE = /^[A-Za-z0-9_-]{3,64}$/;
-const SIG_HEX_RE = /^[a-f0-9]{16,64}$/i;
+const SIG_HEX_RE = /^[a-f0-9]{32,64}$/i;
+const SAFE_HOST_RE = /^[a-z0-9.-]+(?::\d{1,5})?$/i;
 const APPS_SCRIPT_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
-const ADMIN_ASSET_RE = /^\/(admin\.js|admin\.css|src\/styles\/admin\.css|src\/controllers\/adminController\.js|src\/views\/adminPanelView\.js|src\/views\/broadcastView\.js|src\/views\/auditView\.js|src\/models\/broadcastModel\.js|src\/models\/auditModel\.js|src\/utils\/xlsxWriter\.js)$/i;
+const ADMIN_ASSET_RE = /^\/(admin\.js|admin\.css|src\/styles\/admin\.css|src\/controllers\/adminController\.js|src\/views\/adminPanelView\.js|src\/views\/broadcastView\.js|src\/views\/auditView\.js|src\/views\/csvImportView\.js|src\/models\/broadcastModel\.js|src\/models\/auditModel\.js|src\/models\/csvImportModel\.js|src\/utils\/xlsxWriter\.js)$/i;
+
+const authFailBuckets = new Map();
+const guestVerifyBuckets = new Map();
+
+function checkRateLimit(buckets, key, limit, windowMs, record = true) {
+  const now = Date.now();
+  if (buckets.size > 1000) {
+    for (const [k, v] of buckets) {
+      if (v.resetAt <= now) buckets.delete(k);
+    }
+  }
+  let entry = buckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    entry = { count: 0, resetAt: now + windowMs };
+    buckets.set(key, entry);
+  }
+  if (entry.count >= limit) {
+    return { limited: true, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  if (record) entry.count += 1;
+  return { limited: false, retryAfter: 0 };
+}
+
+function escapeHtmlAttr(str) {
+  return String(str || "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
 
 const ROOT_POLICY = String(process.env.ROOT_POLICY || (IS_PROD ? "deny" : "allow")).trim().toLowerCase();
 const ROOT_REDIRECT_URL = String(process.env.ROOT_REDIRECT_URL || "").trim();
@@ -91,7 +124,7 @@ function setAdminHeaders(res) {
   }
 }
 
-function adminBasicAuth(_req, res, next) {
+function adminBasicAuth(req, res, next) {
   if (!BASIC_AUTH_ENABLED) {
     if (IS_PROD) {
       setAdminHeaders(res);
@@ -101,7 +134,14 @@ function adminBasicAuth(_req, res, next) {
     }
     return next();
   }
-  const header = String(_req.headers.authorization || "");
+  const ip = String(req.ip || req.socket?.remoteAddress || "unknown");
+  const preCheck = checkRateLimit(authFailBuckets, ip, 20, 10 * 60 * 1000, false);
+  if (preCheck.limited) {
+    setAdminHeaders(res);
+    res.setHeader("Retry-After", String(preCheck.retryAfter));
+    return res.status(429).type("text/plain").send("Terlalu banyak percobaan login gagal. Coba lagi nanti.");
+  }
+  const header = String(req.headers.authorization || "");
   if (!header.startsWith("Basic ")) {
     setAdminHeaders(res);
     res.setHeader("WWW-Authenticate", 'Basic realm="Area Panitia", charset="UTF-8"');
@@ -111,12 +151,14 @@ function adminBasicAuth(_req, res, next) {
   try {
     decoded = Buffer.from(header.slice(6).trim(), "base64").toString("utf8");
   } catch {
+    checkRateLimit(authFailBuckets, ip, 20, 10 * 60 * 1000, true);
     setAdminHeaders(res);
     res.setHeader("WWW-Authenticate", 'Basic realm="Area Panitia", charset="UTF-8"');
     return res.status(401).type("text/plain").send("Autentikasi diperlukan.");
   }
   const sep = decoded.indexOf(":");
   if (sep < 0) {
+    checkRateLimit(authFailBuckets, ip, 20, 10 * 60 * 1000, true);
     setAdminHeaders(res);
     res.setHeader("WWW-Authenticate", 'Basic realm="Area Panitia", charset="UTF-8"');
     return res.status(401).type("text/plain").send("Autentikasi diperlukan.");
@@ -124,10 +166,12 @@ function adminBasicAuth(_req, res, next) {
   const user = decoded.slice(0, sep);
   const pass = decoded.slice(sep + 1);
   if (!safeEqual(user, ADMIN_BASIC_USER) || !safeEqual(pass, ADMIN_BASIC_PASS)) {
+    checkRateLimit(authFailBuckets, ip, 20, 10 * 60 * 1000, true);
     setAdminHeaders(res);
     res.setHeader("WWW-Authenticate", 'Basic realm="Area Panitia", charset="UTF-8"');
     return res.status(401).type("text/plain").send("Kredensial tidak valid.");
   }
+  authFailBuckets.delete(ip);
   return next();
 }
 
@@ -237,6 +281,10 @@ function sendBlockedRoot(res) {
   res.setHeader("Pragma", "no-cache");
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
   res.setHeader("Referrer-Policy", "no-referrer");
+  if (IS_PROD) {
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'none';");
+  }
   return res.status(403).type("text/html; charset=utf-8").send(
     '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#0E1527"><title>Akses Terbatas</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0E1527;color:#f3ebdd;font-family:system-ui,sans-serif;text-align:center;padding:24px"><main><h1>Halaman Tidak Tersedia</h1><p>Silakan buka melalui tautan undangan resmi yang dikirimkan kepada Anda.</p></main></body></html>'
   );
@@ -244,11 +292,16 @@ function sendBlockedRoot(res) {
 
 function sendOgPreviewOnly(req, res) {
   const proto = req.secure || req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
-  const host = String(req.headers.host || "").replace(/[^\w.:-]/g, "");
-  const ogImage = host ? `${proto}://${host}/assets/og-cover.jpg` : "/assets/og-cover.jpg";
+  const rawHost = String(req.headers.host || "").trim();
+  const safeHost = SAFE_HOST_RE.test(rawHost) ? rawHost : "";
+  const ogImage = escapeHtmlAttr(safeHost ? `${proto}://${safeHost}/assets/og-cover.jpg` : "/assets/og-cover.jpg");
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
   res.setHeader("Referrer-Policy", "no-referrer");
+  if (IS_PROD) {
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'none';");
+  }
   return res.status(200).type("text/html; charset=utf-8").send(
     `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta property="og:type" content="website"><meta property="og:site_name" content="Denayu & Ramiz"><meta property="og:locale" content="id_ID"><meta property="og:title" content="Undangan Pernikahan Denayu & Ramiz"><meta property="og:description" content="Silakan buka melalui tautan undangan resmi yang dikirimkan kepada Anda."><meta property="og:image" content="${ogImage}"><meta name="twitter:card" content="summary_large_image"><title>Undangan Pernikahan Denayu &amp; Ramiz</title></head><body><p>Akses privat.</p></body></html>`
   );
@@ -280,9 +333,9 @@ app.use((req, res, next) => {
   if (
     /^\/\.(?!well-known\/)/i.test(reqPath) ||
     /\/\.(?!well-known\/)/i.test(reqPath) ||
-    /^\/(src\/server|apps-script(-mfa)?|deploy)(\/|$)/i.test(reqPath) ||
-    /^\/(server\.js|middleware\.js|package(-lock)?\.json|vercel\.json|README\.md|LAPORAN_REVISI\.md)$/i.test(reqPath) ||
-    /\.(gs|md|lock|env|example|sh|yml|yaml|htaccess|htpasswd|bak|old|orig)$/i.test(reqPath) ||
+    /^\/(node_modules|src\/server|apps-script(-mfa)?|deploy)(\/|$)/i.test(reqPath) ||
+    /^\/(server\.js|middleware\.js|metadata\.json|package(-lock)?\.json|vercel\.json|README\.md|LAPORAN_REVISI\.md)$/i.test(reqPath) ||
+    /\.(gs|md|lock|env|example|sh|yml|yaml|htaccess|htpasswd|bak|old|orig|csv|xlsx)$/i.test(reqPath) ||
     /^\/public\/assets\/aistudio\/.*\.json$/i.test(reqPath)
   ) {
     return res.status(404).end();
@@ -353,6 +406,13 @@ app.use(async (req, res, next) => {
       if (target) return res.redirect(302, target);
     }
     return sendBlockedRoot(res);
+  }
+
+  const ip = String(req.ip || req.socket?.remoteAddress || "unknown");
+  const rl = checkRateLimit(guestVerifyBuckets, ip, 60, 60 * 1000, true);
+  if (rl.limited) {
+    res.setHeader("Retry-After", String(rl.retryAfter));
+    return res.status(429).type("text/plain").send("Terlalu banyak permintaan. Coba lagi sebentar lagi.");
   }
 
   // Verifikasi langsung ke database Spreadsheet (tanpa cache) agar link yang sudah dihapus langsung ditolak.

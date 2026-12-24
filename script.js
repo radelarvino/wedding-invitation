@@ -732,7 +732,7 @@ function eventLeftLeafHTML(e, eventType) {
       <h3>${esc(e.name)}</h3>
       <p class="ev-date">${esc(e.label)}</p>
       <div class="ev-actions">
-        <a class="btn ghost" href="${calendarURL(e)}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
+        <a class="btn ghost" href="${esc(calendarURL(e))}" target="_blank" rel="noopener">${ic("calendar")} Simpan Jadwal</a>
       </div>
     </div>
   </article>`;

@@ -11,7 +11,7 @@ export const config = {
 
 const OG_BOT_RE = /facebookexternalhit|Facebot|WhatsApp|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot/i;
 const GUEST_CODE_RE = /^[A-Za-z0-9_-]{3,64}$/;
-const SIG_HEX_RE = /^[a-f0-9]{16,64}$/i;
+const SIG_HEX_RE = /^[a-f0-9]{32,64}$/i;
 const APPS_SCRIPT_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 
 const ADMIN_HEADERS = {
@@ -24,7 +24,7 @@ const ADMIN_HEADERS = {
   "Content-Security-Policy": "frame-ancestors 'none';"
 };
 
-const ADMIN_ASSET_RE = /^\/(admin\.js|admin\.css|src\/styles\/admin\.css|src\/controllers\/adminController\.js|src\/views\/adminPanelView\.js|src\/views\/broadcastView\.js|src\/views\/auditView\.js|src\/models\/broadcastModel\.js|src\/models\/auditModel\.js|src\/utils\/xlsxWriter\.js)$/i;
+const ADMIN_ASSET_RE = /^\/(admin\.js|admin\.css|src\/styles\/admin\.css|src\/controllers\/adminController\.js|src\/views\/adminPanelView\.js|src\/views\/broadcastView\.js|src\/views\/auditView\.js|src\/views\/csvImportView\.js|src\/models\/broadcastModel\.js|src\/models\/auditModel\.js|src\/models\/csvImportModel\.js|src\/utils\/xlsxWriter\.js)$/i;
 
 function getEnv(name) {
   return typeof process !== "undefined" && process.env ? String(process.env[name] || "") : "";
@@ -78,9 +78,9 @@ function rewriteTo(targetUrl, extraHeaders) {
 function isBlockedInternalPath(pathname) {
   if (/^\/\.(?!well-known\/)/i.test(pathname)) return true;
   if (/\/\.(?!well-known\/)/i.test(pathname)) return true;
-  if (/^\/(apps-script(-mfa)?|deploy|src\/server)(\/|$)/i.test(pathname)) return true;
-  if (/^\/(server\.js|middleware\.js|package(-lock)?\.json|vercel\.json|README\.md|LAPORAN_REVISI\.md)$/i.test(pathname)) return true;
-  if (/\.(gs|md|lock|env|example|sh|yml|yaml|htaccess|htpasswd|bak|old|orig)$/i.test(pathname)) return true;
+  if (/^\/(node_modules|apps-script(-mfa)?|deploy|src\/server)(\/|$)/i.test(pathname)) return true;
+  if (/^\/(server\.js|middleware\.js|metadata\.json|package(-lock)?\.json|vercel\.json|README\.md|LAPORAN_REVISI\.md)$/i.test(pathname)) return true;
+  if (/\.(gs|md|lock|env|example|sh|yml|yaml|htaccess|htpasswd|bak|old|orig|csv|xlsx)$/i.test(pathname)) return true;
   if (/^\/public\/assets\/aistudio\/.*\.json$/i.test(pathname)) return true;
   return false;
 }

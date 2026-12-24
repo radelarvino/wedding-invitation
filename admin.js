@@ -1653,7 +1653,10 @@ document.addEventListener("click", e => {
 const modal = $("#modal");
 function closeModal() { modal.close(); }
 modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
-modal.addEventListener("close", () => { $("#modalCard").innerHTML = ""; });
+modal.addEventListener("close", () => {
+  modal.classList.remove("modal--wide");
+  $("#modalCard").innerHTML = "";
+});
 
 /* ---------- kelola akun moderator ---------- */
 function findAccount(username) {
@@ -1862,8 +1865,297 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-close]")) closeModal();
 });
 
+/* ---------- impor CSV & pemisahan 4 spreadsheet ---------- */
+const csvImportState = {
+  fileName: "",
+  entries: [],
+  skipped: [],
+  filter: "all",
+  error: "",
+  importing: false,
+  progressDone: 0,
+  progressTotal: 0
+};
+
+function getCsvImport() {
+  return window.AdminMVC && window.AdminMVC.CsvImport ? window.AdminMVC.CsvImport : null;
+}
+
+function renderCsvImportModal() {
+  const mod = getCsvImport();
+  if (!mod) return toast("Fitur impor CSV belum siap. Muat ulang halaman.");
+  modal.classList.add("modal--wide");
+  $("#modalCard").innerHTML = mod.renderCsvImportModalHTML({
+    ...csvImportState,
+    fmtNum
+  });
+  bindCsvImportEvents();
+}
+
+function syncCsvSelectAll() {
+  const selAll = $("#csvSelectAll");
+  if (!selAll) return;
+  const visible = csvImportState.entries.filter(e => {
+    if (csvImportState.filter === "all") return true;
+    if (csvImportState.filter === "incomplete") return e.isIncomplete;
+    if (csvImportState.filter === "duplicate") return e.isDuplicate;
+    return e.categoryId === csvImportState.filter;
+  }).filter(e => !e.isIncomplete);
+  const checked = visible.filter(e => e.selected).length;
+  selAll.checked = visible.length > 0 && checked === visible.length;
+  selAll.indeterminate = checked > 0 && checked < visible.length;
+  selAll.disabled = csvImportState.importing || visible.length === 0;
+}
+
+function syncCsvSubmitButton() {
+  const mod = getCsvImport();
+  const btn = $("#csvImportSubmitBtn");
+  if (!mod || !btn || csvImportState.importing) return;
+  const summary = mod.computeImportSummary(csvImportState.entries);
+  btn.disabled = summary.selectedTotal === 0;
+  btn.innerHTML = `${ic("plus")} Masukkan ${fmtNum(summary.selectedTotal)} tamu (${fmtNum(summary.selectedPax)} pax)`;
+}
+
+function bindCsvImportEvents() {
+  const mod = getCsvImport();
+  if (!mod) return;
+
+  const fileInput = $("#csvFileInput");
+  if (fileInput) {
+    fileInput.onchange = async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const res = mod.analyzeInvitationCsv(text, state.guests);
+        csvImportState.fileName = file.name;
+        csvImportState.error = res.ok ? "" : (res.error || "Gagal membaca CSV.");
+        csvImportState.entries = res.ok ? res.entries : [];
+        csvImportState.skipped = res.ok ? res.skipped : [];
+        csvImportState.filter = "all";
+        renderCsvImportModal();
+      } catch (err) {
+        csvImportState.error = err.message || "Gagal membaca file CSV.";
+        renderCsvImportModal();
+      }
+    };
+  }
+
+  $$("#modalCard [data-csv-filter]").forEach(btn => {
+    btn.onclick = () => {
+      csvImportState.filter = btn.dataset.csvFilter || "all";
+      renderCsvImportModal();
+    };
+  });
+
+  const selAll = $("#csvSelectAll");
+  if (selAll) {
+    selAll.onchange = () => {
+      const f = csvImportState.filter;
+      csvImportState.entries.forEach(e => {
+        if (e.isIncomplete) return;
+        const match = f === "all" || (f === "duplicate" ? e.isDuplicate : e.categoryId === f);
+        if (match) e.selected = selAll.checked;
+      });
+      renderCsvImportModal();
+    };
+  }
+
+  $$("#modalCard [data-csv-toggle]").forEach(cb => {
+    cb.onchange = () => {
+      const entry = csvImportState.entries.find(x => x.id === cb.dataset.csvToggle);
+      if (entry && !entry.isIncomplete) entry.selected = cb.checked;
+      syncCsvSelectAll();
+      syncCsvSubmitButton();
+    };
+  });
+
+  $$("#modalCard [data-csv-edit]").forEach(el => {
+    const handler = () => {
+      const idx = csvImportState.entries.findIndex(x => x.id === el.dataset.csvEdit);
+      if (idx === -1) return;
+      const field = el.dataset.csvField;
+      const prevIncomplete = csvImportState.entries[idx].isIncomplete;
+      const updated = mod.recalcImportEntry(
+        { ...csvImportState.entries[idx], [field]: el.value },
+        state.guests
+      );
+      // Auto-select once a previously incomplete row becomes valid
+      if (prevIncomplete && !updated.isIncomplete && !updated.isDuplicate) {
+        updated.selected = true;
+      }
+      if (updated.isIncomplete) updated.selected = false;
+      csvImportState.entries[idx] = updated;
+      if (field === "tipe") {
+        renderCsvImportModal();
+      } else {
+        const row = el.closest("tr");
+        if (row) {
+          row.classList.toggle("is-incomplete", updated.isIncomplete);
+          row.classList.toggle("is-duplicate", updated.isDuplicate);
+          const cb = row.querySelector("[data-csv-toggle]");
+          if (cb) {
+            cb.disabled = updated.isIncomplete;
+            cb.checked = updated.selected && !updated.isIncomplete;
+          }
+        }
+        syncCsvSelectAll();
+        syncCsvSubmitButton();
+      }
+    };
+    if (el.tagName === "SELECT") el.onchange = handler;
+    else el.oninput = handler;
+  });
+
+  const exportBtn = $("#csvExportXlsxBtn");
+  if (exportBtn) {
+    exportBtn.onclick = () => {
+      if (!csvImportState.entries.length) return;
+      const bytes = mod.buildCleanImportWorkbookBytes(csvImportState.entries);
+      const blob = new Blob([bytes], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      });
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(blob, `daftar-undangan-4-kategori-${stamp}.xlsx`);
+      toast("File Excel 4 kategori berhasil diunduh.");
+    };
+  }
+
+  const submitBtn = $("#csvImportSubmitBtn");
+  if (submitBtn) {
+    submitBtn.onclick = async () => {
+      if (!isAdmin()) return toast("Hanya administrator yang dapat mengimpor tamu.");
+      const targets = csvImportState.entries.filter(e => e.selected && !e.isIncomplete);
+      if (!targets.length) return toast("Pilih minimal 1 tamu yang lengkap untuk dimasukkan.");
+
+      const bc = ensureBroadcastState();
+      csvImportState.importing = true;
+      csvImportState.progressDone = 0;
+      csvImportState.progressTotal = targets.length;
+      renderCsvImportModal();
+
+      let successCount = 0;
+      let failCount = 0;
+      let lastError = "";
+      const importedSidePairs = [];
+
+      for (let i = 0; i < targets.length; i++) {
+        const entry = targets[i];
+        const max = Math.max(1, Math.min(20, Number(entry.jumlah) || 1));
+        const tipeApi = entry.tipe === "Umum" ? "umum" : "prioritas";
+        const tipeLabel = entry.tipe === "Umum" ? "Umum" : "Prioritas";
+        const catatan = entry.catatan || "";
+        try {
+          if (state.demo) {
+            const row = Math.max(0, ...state.guests.map(g => +g.row || 0)) + 1;
+            const kode = tipeApi === "prioritas" ? Math.random().toString(36).slice(2, 8).toUpperCase() : "";
+            const newGuest = {
+              row,
+              nama: entry.nama,
+              max,
+              maxPax: max,
+              kode,
+              tipe: tipeLabel,
+              sisi: entry.side,
+              wa: "",
+              konfirmasi: "Belum",
+              jumlahKonfirmasi: 0,
+              catatan,
+              link: demoLink(kode, entry.nama, tipeLabel)
+            };
+            state.guests.push(newGuest);
+            importedSidePairs.push({ guest: newGuest, side: entry.side });
+          } else {
+            const result = await apiPost({
+              action: "addguest",
+              nama: entry.nama,
+              max,
+              maxPax: max,
+              tipe: tipeApi,
+              wa: "",
+              catatan
+            });
+            const guestRef = (result && result.guest) || { nama: entry.nama, kode: "" };
+            importedSidePairs.push({ guest: guestRef, side: entry.side });
+          }
+          successCount += 1;
+        } catch (err) {
+          failCount += 1;
+          lastError = (err && err.message) || "Gagal menambahkan tamu.";
+          if (isAuthError(err)) {
+            csvImportState.importing = false;
+            closeModal();
+            logout(true);
+            return;
+          }
+        }
+        csvImportState.progressDone = i + 1;
+        const bar = $("#modalCard .csv-progress .progress-track i");
+        const top = $("#modalCard .csv-progress .progress-top");
+        if (bar && top) {
+          const pct = Math.round(((i + 1) / targets.length) * 100);
+          bar.style.width = `${pct}%`;
+          top.innerHTML = `<span>Memasukkan ke database… (${fmtNum(i + 1)} / ${fmtNum(targets.length)})</span><b>${pct}%</b>`;
+        }
+      }
+
+      if (bc && typeof bc.setGuestSide === "function") {
+        let nextMap = { ...(state.guestSideMap || {}) };
+        for (const pair of importedSidePairs) {
+          nextMap = bc.setGuestSide(nextMap, pair.guest, pair.side);
+        }
+        state.guestSideMap = nextMap;
+      }
+
+      csvImportState.importing = false;
+      closeModal();
+
+      if (state.demo) {
+        state.stats = deriveStats();
+        renderAll();
+      } else {
+        await loadAll();
+        // Match newly loaded guests by name to guarantee side mapping uses exact kode key
+        if (bc && typeof bc.setGuestSide === "function") {
+          let nextMap = { ...(state.guestSideMap || {}) };
+          for (const pair of importedSidePairs) {
+            const targetName = String((pair.guest && pair.guest.nama) || "").trim().toLowerCase();
+            const found = state.guests.find(g => String(g.nama || "").trim().toLowerCase() === targetName);
+            if (found) nextMap = bc.setGuestSide(nextMap, found, pair.side);
+          }
+          state.guestSideMap = nextMap;
+          renderBroadcast();
+        }
+      }
+
+      if (failCount === 0) {
+        toast(`${fmtNum(successCount)} tamu berhasil diimpor dan dipisahkan ke 4 kategori spreadsheet.`);
+      } else {
+        toast(`${fmtNum(successCount)} berhasil, ${fmtNum(failCount)} gagal (${lastError}).`);
+      }
+    };
+  }
+
+  syncCsvSelectAll();
+}
+
+function openCsvImport() {
+  if (!isAdmin()) { toast("Hanya administrator yang dapat mengimpor tamu."); return; }
+  csvImportState.fileName = "";
+  csvImportState.entries = [];
+  csvImportState.skipped = [];
+  csvImportState.filter = "all";
+  csvImportState.error = "";
+  csvImportState.importing = false;
+  csvImportState.progressDone = 0;
+  csvImportState.progressTotal = 0;
+  renderCsvImportModal();
+  modal.showModal();
+}
+
 /* ---------- tombol global ---------- */
 $("#addGuestBtn").onclick = openAddGuest;
+if ($("#importCsvBtn")) $("#importCsvBtn").onclick = openCsvImport;
 if ($("#exportCsvBtn")) $("#exportCsvBtn").onclick = exportGuestsCsv;
 $("#refreshBtn").onclick = async () => {
   if (state.demo) { state.stats = deriveStats(); renderAll(); toast("Data demo dimuat ulang."); return; }

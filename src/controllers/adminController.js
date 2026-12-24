@@ -26,6 +26,8 @@ import {
 } from "../views/broadcastView.js?v=6";
 import * as AuditModel from "../models/auditModel.js?v=1";
 import { renderAuditPanelHTML } from "../views/auditView.js?v=1";
+import * as CsvImportModel from "../models/csvImportModel.js?v=1";
+import { renderCsvImportModalHTML } from "../views/csvImportView.js?v=1";
 
 const inFlightDeletes = new Set();
 const inFlightWishEdits = new Set();
@@ -49,6 +51,10 @@ export const AdminMVC = {
   Audit: {
     ...AuditModel,
     renderAuditPanelHTML
+  },
+  CsvImport: {
+    ...CsvImportModel,
+    renderCsvImportModalHTML
   },
 
   /**
