@@ -17,21 +17,59 @@ import {
 import {
   renderAdminGuestCardHTML,
   renderAdminWishCardHTML,
+  renderEditGuestModalHTML,
   renderEditWishModalHTML
-} from "../views/adminPanelView.js?v=5";
-import * as BroadcastModel from "../models/broadcastModel.js?v=6";
+} from "../views/adminPanelView.js?v=7";
+import * as BroadcastModel from "../models/broadcastModel.js?v=8";
 import {
   renderBroadcastPanelHTML,
   renderAutomationGuideModalHTML
-} from "../views/broadcastView.js?v=6";
+} from "../views/broadcastView.js?v=7";
 import * as AuditModel from "../models/auditModel.js?v=1";
 import { renderAuditPanelHTML } from "../views/auditView.js?v=1";
-import * as CsvImportModel from "../models/csvImportModel.js?v=1";
-import { renderCsvImportModalHTML } from "../views/csvImportView.js?v=1";
+import * as CsvImportModel from "../models/csvImportModel.js?v=3";
+import { renderCsvImportModalHTML } from "../views/csvImportView.js?v=3";
 
 const inFlightDeletes = new Set();
 const inFlightWishEdits = new Set();
+const inFlightGuestEdits = new Set();
 let bulkDeleteInFlight = false;
+
+export function validateGuestEdit(formData = {}) {
+  const nama = String(formData.nama || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (!nama) return { ok: false, error: "Nama undangan wajib diisi." };
+
+  const rawMax = Math.floor(Number(formData.max));
+  if (!Number.isFinite(rawMax) || rawMax < 1 || rawMax > 20) {
+    return { ok: false, error: "Jumlah undangan (pax) harus antara 1 sampai 20." };
+  }
+
+  const tipeRaw = String(formData.tipe || "prioritas").trim().toLowerCase();
+  const tipe = tipeRaw === "umum" || tipeRaw === "general" ? "Umum" : "Prioritas";
+  const tipeApi = tipe === "Umum" ? "umum" : "prioritas";
+
+  const sideRaw = String(formData.sisi || "").trim().toLowerCase();
+  const sisi = sideRaw === "perempuan" ? "perempuan" : sideRaw === "pria" ? "pria" : "";
+
+  const kode = String(formData.kode || "").trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  const wa = String(formData.wa || "").trim().slice(0, 20);
+  const catatan = String(formData.catatan || "").trim().slice(0, 120);
+
+  return {
+    ok: true,
+    value: {
+      nama,
+      max: rawMax,
+      maxPax: rawMax,
+      tipe,
+      tipeApi,
+      sisi,
+      kode,
+      wa,
+      catatan
+    }
+  };
+}
 
 export const AdminMVC = {
   WISHES_MAX_LENGTH,
@@ -39,9 +77,11 @@ export const AdminMVC = {
   getWishId,
   normalizeWish,
   validateWishEdit,
+  validateGuestEdit,
   saveWishOverride,
   renderAdminGuestCardHTML,
   renderAdminWishCardHTML,
+  renderEditGuestModalHTML,
   renderEditWishModalHTML,
   Broadcast: {
     ...BroadcastModel,
@@ -108,6 +148,116 @@ export const AdminMVC = {
       return { ok: false, error: message };
     } finally {
       inFlightWishEdits.delete(id);
+    }
+  },
+
+  /**
+   * Execute guest/invitation edit with admin guard, validation, optimistic update,
+   * side mapping sync, rollback on failure, and double-submit protection.
+   */
+  async submitGuestEdit({
+    state,
+    guest,
+    formData,
+    apiPost,
+    rebuildLink,
+    deriveStats,
+    onRender,
+    onPersistDemo,
+    onToast,
+    onAuthError
+  }) {
+    if (!canPerformAdminAction(state)) {
+      onToast("Hanya administrator yang dapat mengubah data undangan.");
+      return { ok: false };
+    }
+    const key = String(guest.row ?? guest.kode ?? guest.nama);
+    if (inFlightGuestEdits.has(key)) return { ok: false, pending: true };
+
+    const check = validateGuestEdit(formData);
+    if (!check.ok) return { ok: false, error: check.error };
+
+    inFlightGuestEdits.add(key);
+    const idx = state.guests.findIndex(g => String(g.row) === String(guest.row));
+    const prevSnapshot = idx !== -1 ? { ...state.guests[idx] } : { ...guest };
+    const prevSideMap = state.guestSideMap ? { ...state.guestSideMap } : null;
+    const prevStats = { ...state.stats };
+    const v = check.value;
+
+    const nextGuest = {
+      ...prevSnapshot,
+      nama: v.nama,
+      max: v.max,
+      maxPax: v.maxPax,
+      tipe: v.tipe,
+      sisi: v.sisi || prevSnapshot.sisi || "",
+      kode: v.kode,
+      wa: v.wa,
+      catatan: v.catatan
+    };
+    if (typeof rebuildLink === "function") {
+      nextGuest.link = rebuildLink(nextGuest);
+    }
+
+    if (idx !== -1) state.guests[idx] = nextGuest;
+    if (v.sisi && typeof BroadcastModel.setGuestSide === "function") {
+      state.guestSideMap = BroadcastModel.setGuestSide(state.guestSideMap || {}, nextGuest, v.sisi);
+    }
+    state.stats = deriveStats();
+    onRender();
+
+    try {
+      if (!state.demo) {
+        const res = await apiPost({
+          action: "guestupdate",
+          row: guest.row,
+          prevKode: prevSnapshot.kode || "",
+          prevNama: prevSnapshot.nama || "",
+          nama: v.nama,
+          max: v.max,
+          maxPax: v.maxPax,
+          tipe: v.tipeApi,
+          sisi: v.sisi,
+          kode: v.kode,
+          wa: v.wa,
+          catatan: v.catatan
+        });
+        if (res && res.guest && typeof res.guest === "object" && idx !== -1) {
+          state.guests[idx] = {
+            ...nextGuest,
+            ...res.guest,
+            sisi: v.sisi || nextGuest.sisi || ""
+          };
+          if (v.sisi && typeof BroadcastModel.setGuestSide === "function") {
+            state.guestSideMap = BroadcastModel.setGuestSide(state.guestSideMap || {}, state.guests[idx], v.sisi);
+          }
+          state.stats = deriveStats();
+          onRender();
+        }
+      } else if (typeof onPersistDemo === "function") {
+        onPersistDemo();
+      }
+      onToast(`Undangan ${v.nama} berhasil diperbarui.`);
+      return { ok: true, guest: idx !== -1 ? state.guests[idx] : nextGuest };
+    } catch (err) {
+      if (idx !== -1) state.guests[idx] = prevSnapshot;
+      if (prevSideMap) {
+        state.guestSideMap = prevSideMap;
+        if (typeof BroadcastModel.saveGuestSides === "function") {
+          BroadcastModel.saveGuestSides(prevSideMap);
+        }
+      }
+      state.stats = prevStats;
+      onRender();
+      const rawMsg = (err && err.message) || "Gagal memperbarui data undangan.";
+      const message = /aksi tidak dikenal|unknown action|tidak didukung/i.test(rawMsg)
+        ? "Endpoint edit tamu belum aktif di Apps Script. Perbarui file apps-script-mfa/MFA.gs lalu deploy versi baru."
+        : rawMsg;
+      onToast(message);
+      if (onAuthError) onAuthError(err);
+      return { ok: false, error: message };
+    } finally {
+      inFlightGuestEdits.delete(key);
     }
   },
 

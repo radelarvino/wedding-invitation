@@ -203,14 +203,20 @@ export function analyzeInvitationCsv(text, existingGuests = []) {
         return;
       }
 
+      // Skip label-only rows where Nama Undangan, Jumlah Undangan, and Jenis are all blank
+      if (!namaRaw && !jumlahRaw && !jenisRaw) {
+        skipped.push({ row: rowNum, side: sideKey, reason: `Bukan baris undangan (${label})` });
+        return;
+      }
+
       const nama = namaRaw || label;
       const jumlah = parsePax(jumlahRaw);
       const tipe = normalizeTier(jenisRaw);
       const usedLabelFallback = !namaRaw && Boolean(label);
+      const isJambi = sideKey === "perempuan" && inJambiSection;
       const isIncomplete = !nama || jumlah == null || !tipe;
       const isDuplicate = Boolean(nama && existingNames.has(nama.toLowerCase()));
-      const isJambi = sideKey === "perempuan" && inJambiSection && !isIncomplete;
-      const catatan = isJambi ? "Hanya undangan (Jambi)" : "";
+      const catatan = isJambi && !isIncomplete ? "Hanya undangan (Jambi)" : "";
       const notes = buildReviewNotes(nama, jumlah, {
         usedLabelFallback,
         isIncomplete,
@@ -231,7 +237,7 @@ export function analyzeInvitationCsv(text, existingGuests = []) {
         usedLabelFallback,
         isIncomplete,
         isDuplicate,
-        isJambi,
+        isJambi: isJambi && !isIncomplete,
         notes,
         selected: !isIncomplete && !isDuplicate
       });

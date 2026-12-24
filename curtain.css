@@ -134,15 +134,15 @@
   right: 0;
   bottom: 0;
   z-index: 9;
-  height: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+  height: calc(4rem + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.32rem;
+  gap: 0.25rem;
   pointer-events: auto;
-  cursor: grab;
+  cursor: pointer;
   touch-action: none;
   background: linear-gradient(180deg,
     transparent 0%,
@@ -150,41 +150,42 @@
   transition: opacity 0.35s ease;
 }
 
-.curtain__grab-zone:active { cursor: grabbing; }
+.curtain__grab-zone:active { opacity: 0.85; }
 #curtain.is-moving .curtain__grab-zone { opacity: 0; pointer-events: none; }
 
-.grab-pill {
-  position: relative;
-  width: 56px;
-  height: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--c-cream) 42%, transparent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--c-pink) 38%, transparent);
-  overflow: hidden;
-  transition: transform 0.28s ease, background-color 0.28s ease;
+.grab-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: color-mix(in srgb, var(--c-cream) 82%, var(--c-pink));
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c-pink) 52%, transparent))
+          drop-shadow(0 1px 4px rgba(4, 10, 28, 0.85));
+  animation: grabArrowFloat 1.6s cubic-bezier(0.42, 0, 0.28, 1) infinite;
+  transition: color 0.25s ease;
+  will-change: transform, opacity;
 }
 
-.curtain__grab-zone:hover .grab-pill {
-  transform: scaleX(1.22);
-  background: color-mix(in srgb, var(--c-cream) 72%, transparent);
+.grab-arrow svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-.grab-chevrons {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    color-mix(in srgb, #fff 90%, var(--c-cream)) 50%,
-    transparent 100%);
-  transform: translateX(-100%);
-  animation: grabShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+.curtain__grab-zone:hover .grab-arrow {
+  color: var(--c-cream);
 }
 
-@keyframes grabShimmer {
-  0%   { transform: translateX(-100%); opacity: 0; }
-  30%  { opacity: 1; }
-  70%  { transform: translateX(100%); opacity: 1; }
-  100% { transform: translateX(100%); opacity: 0; }
+@keyframes grabArrowFloat {
+  0%, 100% {
+    transform: translateY(3px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
 }
 
 .grab-hint {
@@ -1015,7 +1016,7 @@ body.curtain-anim:not(.curtain-done) #cover .floral.run .fl-in img,
 body.curtain-anim:not(.curtain-done) .curtain__glow,
 body.curtain-anim:not(.curtain-done) .curtain__depth i,
 body.curtain-anim:not(.curtain-done) .curtain__sheen,
-body.curtain-anim:not(.curtain-done) .grab-chevrons,
+body.curtain-anim:not(.curtain-done) .grab-arrow,
 body.curtain-anim:not(.curtain-done) .mono-ring,
 body.curtain-anim:not(.curtain-done) .curtain__mono {
   animation-play-state: paused;
@@ -1288,7 +1289,7 @@ body.curtain-done .ct-pleat {
   .curtain__sheen,
   .curtain__mono,
   .mono-ring,
-  .grab-chevrons,
+  .grab-arrow,
   .stage-light::after,
   .light-burst,
   .curtain__love *,

@@ -159,33 +159,127 @@ function csvCell(value) {
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return `"${s.replace(/"/g, '""')}"`;
 }
+function openSpreadsheetResultModal({ title, subtitle, url = "", tabs = [], tsv = "", error = "", rowCount = 0 }) {
+  modal.classList.remove("modal--wide");
+  const tabHtml = tabs.length
+    ? `<p class="modal-sub">Tab yang dirapikan: <b>${tabs.map(esc).join("</b>, <b>")}</b>.</p>`
+    : "";
+  const errHtml = error
+    ? `<div class="bc-warn" role="alert">${esc(error)}</div>`
+    : "";
+  const openBtn = url
+    ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${ic("link")} Buka Google Spreadsheet</a>`
+    : "";
+  $("#modalCard").innerHTML = `
+    <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
+    <p class="eyebrow">Google Spreadsheet</p>
+    <h2>${esc(title)}</h2>
+    <p class="modal-sub">${subtitle}</p>
+    ${tabHtml}
+    ${errHtml}
+    <div class="modal-info">
+      <span>Format kolom rapi: <b>No · Nama Tamu · Pihak Mempelai · Tipe Undangan · Kode · Maks Tamu · Kata Pengantar + Link Undangan</b> (${fmtNum(rowCount)} baris).</span>
+    </div>
+    <div class="modal-actions">
+      ${openBtn}
+      <button class="btn ${url ? "btn-ghost" : ""}" type="button" id="copySheetsTsvBtn">${ic("copy")} Salin Tabel untuk Google Sheets</button>
+      <button class="btn btn-ghost" type="button" data-close>Tutup</button>
+    </div>`;
+  modal.showModal();
+  const copyBtn = $("#copySheetsTsvBtn");
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      const ok = await copyText(tsv);
+      toast(ok ? "Tabel tersalin! Buka Google Sheets lalu tekan Ctrl+V (Cmd+V)." : "Gagal menyalin tabel.");
+    };
+  }
+}
+
+async function exportToGoogleSpreadsheet(singleCategoryKey = "") {
+  const bc = ensureBroadcastState();
+  if (!bc) return toast("Modul ekspor belum siap. Muat ulang halaman.");
+  const groups = bc.buildCategoryGroups(state.guests, state.guestSideMap);
+  const targets = singleCategoryKey
+    ? (groups[singleCategoryKey] || [])
+    : (getFilteredGuests().length ? getFilteredGuests() : state.guests);
+  if (!targets.length) return toast("Tidak ada data tamu untuk diekspor.");
+
+  const payload = bc.buildSpreadsheetExportPayload(
+    singleCategoryKey ? state.guests : targets,
+    state.broadcastSettings,
+    state.guestSideMap,
+    { singleCategoryKey }
+  );
+  const tsv = bc.buildSheetsTsv(targets, state.broadcastSettings, state.guestSideMap);
+
+  if (state.demo) {
+    openSpreadsheetResultModal({
+      title: "Siap ditempel ke Google Spreadsheet",
+      subtitle: "Mode demo tidak terhubung ke Spreadsheet langsung. Klik <b>Salin Tabel</b> lalu tempel (<code>Ctrl+V</code>) di sel <code>A1</code> Google Sheets—semua 7 kolom dan teks pesan langsung tertata rapi.",
+      tsv,
+      rowCount: targets.length
+    });
+    return;
+  }
+
+  if (!isAdmin()) {
+    openSpreadsheetResultModal({
+      title: "Salin ke Google Spreadsheet",
+      subtitle: "Hanya administrator yang dapat menulis tab langsung ke Spreadsheet. Anda tetap dapat menyalin tabel rapi 7 kolom ini ke Google Sheets.",
+      tsv,
+      rowCount: targets.length
+    });
+    return;
+  }
+
+  const topBtn = $("#exportCsvBtn");
+  const prevHtml = topBtn ? topBtn.innerHTML : "";
+  if (topBtn) {
+    topBtn.disabled = true;
+    topBtn.innerHTML = `${ic("refresh")} Mengirim…`;
+  }
+  toast("Menyiapkan tab rapi di Google Spreadsheet…");
+
+  try {
+    const res = await apiPost({
+      action: "exportspreadsheet",
+      headers: payload.headers,
+      sheets: payload.sheets
+    });
+    const url = (res && res.url) || "";
+    const tabs = (res && Array.isArray(res.tabs)) ? res.tabs : payload.sheets.map(s => s.name);
+    openSpreadsheetResultModal({
+      title: "Berhasil diekspor ke Google Spreadsheet",
+      subtitle: "Semua kolom sudah dirapikan (header dibekukan, filter aktif, lebar kolom &amp; teks terbungkus rapi) agar mudah menyalin <b>Kata Pengantar + Link Undangan</b>.",
+      url,
+      tabs,
+      tsv,
+      rowCount: targets.length
+    });
+    toast("Data berhasil dikirim rapi ke Google Spreadsheet.");
+  } catch (err) {
+    const rawMsg = (err && err.message) || "Gagal mengirim ke Google Spreadsheet.";
+    const friendlyMsg = /aksi tidak dikenal|unknown action|tidak didukung/i.test(rawMsg)
+      ? "Endpoint exportspreadsheet belum aktif di Apps Script. Perbarui file apps-script-mfa/MFA.gs lalu deploy versi baru. Sementara itu, gunakan tombol Salin Tabel di bawah lalu tempel (Ctrl+V) ke sel A1 Google Sheets."
+      : rawMsg;
+    openSpreadsheetResultModal({
+      title: "Salin langsung ke Google Spreadsheet",
+      subtitle: "Anda dapat menempelkan seluruh tabel 7 kolom ini langsung ke sel <code>A1</code> Google Sheets tanpa file CSV atau XLSX.",
+      tsv,
+      error: friendlyMsg,
+      rowCount: targets.length
+    });
+    if (isAuthError(err)) logout(true);
+  } finally {
+    if (topBtn) {
+      topBtn.disabled = false;
+      topBtn.innerHTML = prevHtml;
+    }
+  }
+}
+
 function exportGuestsCsv() {
-  const list = getFilteredGuests();
-  if (!list.length) return toast("Tidak ada data tamu untuk diekspor.");
-  const headers = ["Nama", "Tipe", "Kode", "Kapasitas", "Status Konfirmasi", "Jumlah Hadir", "WhatsApp", "Catatan", "Link Undangan"];
-  const rows = list.map(g => [
-    g.nama,
-    g.tipe || "Prioritas",
-    g.kode || "",
-    +g.max || 1,
-    g.konfirmasi || "Belum",
-    +g.jumlahKonfirmasi || 0,
-    g.wa || "",
-    g.catatan || "",
-    guestLink(g)
-  ].map(csvCell).join(","));
-  const csv = "\uFEFF" + [headers.map(csvCell).join(","), ...rows].join("\r\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const stamp = new Date().toISOString().slice(0, 10);
-  a.href = url;
-  a.download = `daftar-tamu-denayu-ramiz-${stamp}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast(`${fmtNum(list.length)} data tamu diekspor ke CSV.`);
+  return exportToGoogleSpreadsheet("");
 }
 function deriveStats() {
   const g = state.guests;
@@ -621,36 +715,53 @@ function renderGuests() {
     return;
   }
   const admin = isAdmin();
+  const bc = ensureBroadcastState();
   $("#guestList").innerHTML = list.map(g => {
     const isSelected = admin && state.selectedGuestRows.has(String(g.row));
+    const side = bc && typeof bc.detectGuestSide === "function"
+      ? bc.detectGuestSide(g, state.guestSideMap)
+      : (g.sisi || "");
     if (window.AdminMVC && typeof window.AdminMVC.renderAdminGuestCardHTML === "function") {
-      return window.AdminMVC.renderAdminGuestCardHTML(g, { admin, selected: isSelected, waHref, fmtNum });
+      return window.AdminMVC.renderAdminGuestCardHTML(g, { admin, selected: isSelected, side, waHref, fmtNum });
     }
     const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
     const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
-    const countValue = g.jumlahKonfirmasi ? fmtNum(g.jumlahKonfirmasi) + " orang" : "—";
-    return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${esc(g.row)}">
-      <div class="guest-top">
-        ${admin ? `<label class="guest-select-wrap" title="Pilih peserta (Shift+Klik untuk rentang)">
-          <input class="guest-select-cb" type="checkbox" data-guest-select="${esc(g.row)}" aria-label="Pilih peserta ${esc(g.nama)}"${isSelected ? " checked" : ""}>
-        </label>` : ""}
-        <span class="guest-avatar">${esc((g.nama || "?").charAt(0).toUpperCase())}</span>
-        <div class="guest-id">
-          <b>${esc(g.nama)}</b>
-          <small>${esc(g.tipe || "Prioritas")}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}</small>
+      const rawMax = Math.max(1, +g.max || 1);
+      const rawMaxPax = g.maxPax != null && String(g.maxPax).trim() !== "" ? Math.max(1, +g.maxPax || 1) : null;
+      const maxPax = Math.min(20, Math.max(1, rawMaxPax != null && rawMaxPax > 1 ? rawMaxPax : rawMax));
+      const confirmedCount = Math.max(0, +g.jumlahKonfirmasi || 0);
+      const countValue = confirmedCount ? `${fmtNum(confirmedCount)} / ${fmtNum(maxPax)} orang` : `Maks. ${fmtNum(maxPax)} orang`;
+      const paxHtml = admin
+        ? `<div class="guest-pax-control" role="group" aria-label="Atur jumlah tamu ${esc(g.nama)}">
+            <button class="guest-pax-btn" type="button" data-guest-pax-step="-1" data-row="${esc(g.row)}" aria-label="Kurangi jumlah tamu ${esc(g.nama)}"${maxPax <= 1 ? " disabled" : ""}>−</button>
+            <span class="guest-pax-val">${confirmedCount ? `${fmtNum(confirmedCount)} / ${fmtNum(maxPax)}` : fmtNum(maxPax)} org</span>
+            <button class="guest-pax-btn" type="button" data-guest-pax-step="1" data-row="${esc(g.row)}" aria-label="Tambah jumlah tamu ${esc(g.nama)}"${maxPax >= 20 ? " disabled" : ""}>+</button>
+          </div>`
+        : `<span>${countValue}</span>`;
+      const sideText = side === "pria" ? "Ramiz" : side === "perempuan" ? "Inay" : "";
+      return `<article class="guest-card${isSelected ? " is-selected" : ""}" data-row="${esc(g.row)}">
+        <div class="guest-top">
+          ${admin ? `<label class="guest-select-wrap" title="Pilih peserta (Shift+Klik untuk rentang)">
+            <input class="guest-select-cb" type="checkbox" data-guest-select="${esc(g.row)}" aria-label="Pilih peserta ${esc(g.nama)}"${isSelected ? " checked" : ""}>
+          </label>` : ""}
+          <span class="guest-avatar">${esc((g.nama || "?").charAt(0).toUpperCase())}</span>
+          <div class="guest-id">
+            <b>${esc(g.nama)}</b>
+            <small>${esc(g.tipe || "Prioritas")}${sideText ? ` · ${esc(sideText)}` : ""}${g.kode ? ` · <span class="code">${esc(g.kode)}</span>` : ""}</small>
+          </div>
+          <span class="pill ${confirmClass}">${confirmLabel}</span>
         </div>
-        <span class="pill ${confirmClass}">${confirmLabel}</span>
-      </div>
-      <div class="guest-meta">
-        <div><small>Tipe</small><span>${esc(g.tipe || "Prioritas")}</span></div>
-        <div><small>Konfirmasi tamu</small><span>${countValue}</span></div>
-      </div>
-      <div class="guest-actions">
-        <button class="btn btn-sm" type="button" data-copy="${esc(g.row)}">${ic("copy")} Salin link</button>
-        <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
-        ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
-      </div>
-    </article>`;
+        <div class="guest-meta">
+          <div><small>Tipe</small><span>${esc(g.tipe || "Prioritas")}</span></div>
+          <div><small>${confirmedCount ? "Hadir / Maks." : "Jumlah tamu (maks.)"}</small>${paxHtml}</div>
+        </div>
+        <div class="guest-actions">
+          <button class="btn btn-sm" type="button" data-copy="${esc(g.row)}">${ic("copy")} Salin link</button>
+          <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
+          ${admin ? `<button class="icon-btn guest-edit-btn" type="button" data-guest-edit="${esc(g.row)}" aria-label="Edit undangan ${esc(g.nama)}" title="Edit undangan">${ic("edit")}</button>` : ""}
+          ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
+        </div>
+      </article>`;
   }).join("");
 }
 function renderWishes() {
@@ -810,6 +921,54 @@ $("#guestList").addEventListener("click", async e => {
     if (!g.link) return toast("Link belum dibuat. Jalankan menu Undangan → Buat / perbarui link tamu.");
     const ok = await copyText(waMessage(g));
     toast(ok ? "Pesan undangan WhatsApp tersalin" : "Gagal menyalin pesan");
+    return;
+  }
+
+  const paxStepBtn = e.target.closest("[data-guest-pax-step]");
+  if (paxStepBtn) {
+    if (!isAdmin()) return toast("Hanya administrator yang dapat mengubah jumlah tamu.");
+    if (!window.AdminMVC || typeof window.AdminMVC.submitGuestEdit !== "function") return;
+    const g = findGuestByRow(paxStepBtn.dataset.row);
+    if (!g) return;
+    const step = parseInt(paxStepBtn.dataset.guestPaxStep, 10) || 0;
+    const rawMax = Math.max(1, +g.max || 1);
+    const rawMaxPax = g.maxPax != null && String(g.maxPax).trim() !== "" ? Math.max(1, +g.maxPax || 1) : null;
+    const curMax = Math.min(20, Math.max(1, rawMaxPax != null && rawMaxPax > 1 ? rawMaxPax : rawMax));
+    const nextMax = Math.min(20, Math.max(1, curMax + step));
+    if (nextMax === curMax) return;
+    const bc = ensureBroadcastState();
+    const curSide = bc && typeof bc.detectGuestSide === "function"
+      ? bc.detectGuestSide(g, state.guestSideMap)
+      : (g.sisi || "");
+    const curTipe = String(g.tipe || "Prioritas").toLowerCase() === "umum" ? "umum" : "prioritas";
+    paxStepBtn.disabled = true;
+    await window.AdminMVC.submitGuestEdit({
+      state,
+      guest: g,
+      formData: {
+        nama: g.nama || "",
+        max: nextMax,
+        tipe: curTipe,
+        sisi: curSide,
+        kode: g.kode || "",
+        wa: g.wa || "",
+        catatan: g.catatan || ""
+      },
+      apiPost,
+      rebuildLink: item => state.demo ? demoLink(item.kode, item.nama, item.tipe) : rebuildGuestLink(item),
+      deriveStats,
+      onRender: renderAll,
+      onToast: toast,
+      onAuthError: err => { if (isAuthError(err)) logout(true); }
+    });
+    return;
+  }
+
+  const editBtn = e.target.closest("[data-guest-edit]");
+  if (editBtn) {
+    if (!isAdmin()) return toast("Hanya administrator yang dapat mengubah data undangan.");
+    const g = findGuestByRow(editBtn.dataset.guestEdit);
+    if (g) openEditGuestModal(g);
     return;
   }
 
@@ -1607,19 +1766,14 @@ if ($("#panel-broadcast")) {
       return;
     }
 
-    if (e.target.closest("[data-bc-export-xlsx]")) {
-      exportBroadcastXlsx();
+    if (e.target.closest("[data-bc-export-sheet]") || e.target.closest("[data-bc-export-xlsx]") || e.target.closest("[data-bc-export-csv]")) {
+      exportToGoogleSpreadsheet("");
       return;
     }
 
-    const exportCatBtn = e.target.closest("[data-bc-export-cat]");
+    const exportCatBtn = e.target.closest("[data-bc-export-cat-sheet]") || e.target.closest("[data-bc-export-cat]");
     if (exportCatBtn) {
-      exportBroadcastCsv(exportCatBtn.dataset.bcExportCat);
-      return;
-    }
-
-    if (e.target.closest("[data-bc-export-csv]")) {
-      exportBroadcastCsv();
+      exportToGoogleSpreadsheet(exportCatBtn.dataset.bcExportCatSheet || exportCatBtn.dataset.bcExportCat || "");
       return;
     }
 
@@ -1798,8 +1952,72 @@ $("#accountList").addEventListener("click", e => {
 });
 $("#addAccountBtn").onclick = () => openAccountForm(null);
 
+function rebuildGuestLink(g) {
+  if (!g) return "";
+  const bc = getBroadcast();
+  if (bc && typeof bc.buildSyncedGuestLink === "function") {
+    return bc.buildSyncedGuestLink(g);
+  }
+  return demoLink(g.kode, g.nama, g.tipe);
+}
+
+function openEditGuestModal(guest) {
+  if (!isAdmin() || !window.AdminMVC || typeof window.AdminMVC.renderEditGuestModalHTML !== "function") {
+    toast("Hanya administrator yang dapat mengubah data undangan.");
+    return;
+  }
+  const bc = ensureBroadcastState();
+  const side = bc && typeof bc.detectGuestSide === "function"
+    ? bc.detectGuestSide(guest, state.guestSideMap)
+    : (guest.sisi || "pria");
+  modal.classList.remove("modal--wide");
+  $("#modalCard").innerHTML = window.AdminMVC.renderEditGuestModalHTML(guest, { side });
+  modal.showModal();
+  const nameInput = $("#egName");
+  if (nameInput) nameInput.focus();
+
+  $("#editGuestForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const submitBtn = $("#egSubmit");
+    const msgEl = $("#egMsg");
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = "Menyimpan…";
+    msgEl.textContent = "";
+
+    const result = await window.AdminMVC.submitGuestEdit({
+      state,
+      guest,
+      formData: {
+        nama: form.nama.value,
+        max: form.max.value,
+        tipe: form.tipe.value,
+        sisi: form.sisi.value,
+        kode: form.kode.value,
+        wa: form.wa.value,
+        catatan: form.catatan.value
+      },
+      apiPost,
+      rebuildLink: g => state.demo ? demoLink(g.kode, g.nama, g.tipe) : rebuildGuestLink(g),
+      deriveStats,
+      onRender: renderAll,
+      onToast: toast,
+      onAuthError: err => { if (isAuthError(err)) logout(true); }
+    });
+
+    if (result.ok) {
+      closeModal();
+    } else {
+      msgEl.textContent = result.error || "Gagal menyimpan perubahan.";
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `${ic("check")} Simpan perubahan`;
+    }
+  });
+}
+
 function openAddGuest() {
   if (!isAdmin()) { toast("Hanya administrator yang dapat menambah tamu."); return; }
+  modal.classList.remove("modal--wide");
   $("#modalCard").innerHTML = `
     <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
     <p class="eyebrow">Tamu baru</p>
@@ -1811,8 +2029,9 @@ function openAddGuest() {
         <div class="field"><label for="agMax">Kapasitas</label><input id="agMax" name="max" type="number" min="1" max="20" value="2" required></div>
         <div class="field"><label for="agType">Tipe</label><select id="agType" name="tipe"><option value="prioritas">Prioritas</option><option value="umum">Umum</option></select></div>
       </div>
+      <div class="field"><label for="agSide">Pihak Mempelai</label><select id="agSide" name="sisi"><option value="pria">Ramiz (Pria)</option><option value="perempuan">Inay (Perempuan)</option></select></div>
       <div class="field"><label for="agWa">Nomor WhatsApp <small>(opsional)</small></label><input id="agWa" name="wa" inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx"></div>
-      <div class="field"><label for="agNote">Catatan <small>(opsional)</small></label><input id="agNote" name="catatan" maxlength="80" placeholder="cth. teman kantor"></div>
+      <div class="field"><label for="agNote">Catatan <small>(opsional)</small></label><input id="agNote" name="catatan" maxlength="120" placeholder="cth. teman kantor"></div>
       <button class="btn" type="submit" id="agSubmit">${ic("plus")} Simpan tamu</button>
       <p class="form-msg" id="agMsg" role="status"></p>
     </form>`;
@@ -1826,6 +2045,7 @@ function openAddGuest() {
       nama: form.nama.value.trim(),
       max: Math.max(1, Math.min(20, +form.max.value || 1)),
       tipe: form.tipe.value,
+      sisi: form.sisi.value,
       wa: form.wa.value.trim(),
       catatan: form.catatan.value.trim()
     };
@@ -1834,21 +2054,30 @@ function openAddGuest() {
     btn.disabled = true;
     btn.innerHTML = "Menyimpan…";
     try {
+      const bc = ensureBroadcastState();
       if (state.demo) {
         const row = Math.max(0, ...state.guests.map(g => +g.row || 0)) + 1;
         const kode = data.tipe === "prioritas" ? Math.random().toString(36).slice(2, 8).toUpperCase() : "";
         const tipeLabel = data.tipe === "prioritas" ? "Prioritas" : "Umum";
-        state.guests.push({
+        const newGuest = {
           row, nama: data.nama, max: data.max, maxPax: data.max, kode, tipe: tipeLabel,
-          wa: data.wa, konfirmasi: "Belum", jumlahKonfirmasi: 0,
-          catatan: data.catatan, link: demoLink(kode, data.nama, data.max, tipeLabel)
-        });
+          sisi: data.sisi, wa: data.wa, konfirmasi: "Belum", jumlahKonfirmasi: 0,
+          catatan: data.catatan, link: demoLink(kode, data.nama, tipeLabel)
+        };
+        state.guests.push(newGuest);
+        if (bc && typeof bc.setGuestSide === "function") {
+          state.guestSideMap = bc.setGuestSide(state.guestSideMap || {}, newGuest, data.sisi);
+        }
         state.stats = deriveStats();
         renderAll();
         closeModal();
         toast("Tamu ditambahkan (mode demo).");
       } else {
         const result = await apiPost({ action: "addguest", ...data });
+        if (bc && typeof bc.setGuestSide === "function") {
+          const guestRef = (result && result.guest) || { nama: data.nama, kode: "" };
+          state.guestSideMap = bc.setGuestSide(state.guestSideMap || {}, guestRef, data.sisi);
+        }
         closeModal();
         toast(`${result.guest ? result.guest.nama : data.nama} ditambahkan.`);
         await loadAll();

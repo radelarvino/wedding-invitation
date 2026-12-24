@@ -32,7 +32,7 @@
 <link rel="preload" as="image" href="assets/prewed-640.webp" media="(max-width: 599.98px)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/prewed-860.webp" media="(min-width: 600px)" fetchpriority="high">
 <link rel="stylesheet" href="style.css?v=112">
-<link rel="stylesheet" href="curtain.css?v=82">
+<link rel="stylesheet" href="curtain.css?v=83">
 <link rel="stylesheet" href="src/styles/tokens.css?v=5">
 <link rel="stylesheet" href="src/styles/layout.css?v=17">
 <link rel="stylesheet" href="src/styles/motion.css?v=3">
@@ -116,8 +116,13 @@
     <span class="curtain__spotlight" aria-hidden="true"></span>
     <canvas class="curtain__fx" aria-hidden="true"></canvas>
     <span class="curtain__grab-zone" aria-hidden="true">
-      <span class="grab-pill"><span class="grab-chevrons"></span></span>
-      <span class="grab-hint">Geser pita bawah atau ketuk monogram</span>
+      <span class="grab-arrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V5"/>
+          <path d="M5 12l7-7 7 7"/>
+        </svg>
+      </span>
+      <span class="grab-hint">Tekan/Klik disini</span>
     </span>
     <div class="curtain__panel curtain__panel--l" aria-hidden="true">
       <div class="curtain__pleats">

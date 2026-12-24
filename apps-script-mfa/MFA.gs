@@ -44,6 +44,8 @@ function doPost(e) {
   if (!body) return mfaGate_(doPostAsli(e));
   if (body.action === 'mfaverify') return mfaVerify_(body);
   if (body.action === 'mfaresend') return mfaResend_(body);
+  if (body.action === 'guestupdate') return mfaUpdateGuest_(e, body);
+  if (body.action === 'exportspreadsheet') return mfaExportSpreadsheet_(e, body);
   if ((body.action || 'rsvp') === 'rsvp') {
     var checkedEvent = mfaBatasiPax_(e, body);
     if (!checkedEvent) return mfaError_('Undangan tidak terdaftar atau sudah dihapus.');
@@ -260,6 +262,267 @@ function mfaJson_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 function mfaError_(msg) { return mfaJson_({ ok: false, error: msg }); }
+
+/**
+ * Edit data undangan (hanya administrator).
+ * Memverifikasi token lewat endpoint admin `accounts` yang hanya diizinkan untuk role admin.
+ */
+function mfaUpdateGuest_(e, body) {
+  var token = String((body && body.token) || '').trim();
+  if (!token) return mfaError_('Sesi admin tidak valid.');
+  var authCheck = doGetAsli({ parameter: { action: 'admin', token: token, type: 'accounts' } });
+  var authJson = null;
+  try { authJson = JSON.parse(authCheck.getContent()); } catch (err) {}
+  if (!authJson || authJson.ok === false) {
+    return mfaError_('Hanya administrator yang dapat mengubah data undangan.');
+  }
+
+  var nama = String(body.nama || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!nama) return mfaError_('Nama undangan wajib diisi.');
+  var maxPax = Math.floor(Number(body.maxPax != null ? body.maxPax : body.max));
+  if (!isFinite(maxPax) || maxPax < 1 || maxPax > 20) {
+    return mfaError_('Jumlah undangan (pax) harus antara 1 sampai 20.');
+  }
+  var tipeRaw = String(body.tipe || 'prioritas').trim().toLowerCase();
+  var tipe = (tipeRaw === 'umum' || tipeRaw === 'general') ? 'Umum' : 'Prioritas';
+  var kodeBaru = String(body.kode || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  var wa = String(body.wa || '').trim().slice(0, 20);
+  var catatan = String(body.catatan || '').trim().slice(0, 120);
+  var sisiRaw = String(body.sisi || '').trim().toLowerCase();
+  var sisiLabel = sisiRaw === 'perempuan' ? 'Perempuan' : (sisiRaw === 'pria' ? 'Pria' : '');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = book && book.getSheetByName('Tamu');
+    if (!sheet) return mfaError_('Sheet "Tamu" tidak ditemukan.');
+    var lastRow = sheet.getLastRow();
+    var lastCol = sheet.getLastColumn();
+    if (lastRow < 2 || lastCol < 1) return mfaError_('Data tamu kosong.');
+
+    var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+    var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    var iNama = mfaKolom_(head, 'nama');
+    var iKode = mfaKolom_(head, 'kode');
+    var iMax = mfaKolomIf_(head, function (h) {
+      return h === 'maks tamu' || h === 'maks' || h === 'max' ||
+        h === 'jumlah tamu' || h === 'jumlah undangan' || h === 'kuota' || h === 'kapasitas' ||
+        (h.indexOf('maks') >= 0 && h.indexOf('pax') < 0) ||
+        (h.indexOf('kapasitas') >= 0) ||
+        (h.indexOf('kuota') >= 0);
+    });
+    var iPax = mfaKolomIf_(head, function (h) {
+      return h === 'max pax' || h === 'maks pax' || h === 'pax' || h.indexOf('pax') >= 0;
+    });
+    var iTipe = mfaKolomIf_(head, function (h) { return h === 'tipe' || h === 'jenis' || h.indexOf('tipe') >= 0 || h.indexOf('jenis') >= 0; });
+    var iWa = mfaKolomIf_(head, function (h) { return h.indexOf('wa') >= 0 || h.indexOf('whatsapp') >= 0 || h.indexOf('telepon') >= 0; });
+    var iCatatan = mfaKolomIf_(head, function (h) { return h.indexOf('catatan') >= 0 || h.indexOf('note') >= 0; });
+    var iSisi = mfaKolomIf_(head, function (h) { return h === 'sisi' || h === 'pihak' || h.indexOf('mempelai') >= 0; });
+    var iLink = mfaKolomIf_(head, function (h) { return h.indexOf('link') >= 0 || h.indexOf('tautan') >= 0; });
+
+    var reqRow = Math.floor(Number(body.row));
+    var prevKode = String(body.prevKode || '').trim().toUpperCase();
+    var prevNama = String(body.prevNama || '').trim().toLowerCase();
+    var targetRow = -1;
+
+    if (isFinite(reqRow) && reqRow >= 2 && reqRow <= lastRow) {
+      var rData = values[reqRow - 1];
+      var rKode = iKode >= 0 ? String(rData[iKode]).trim().toUpperCase() : '';
+      var rNama = iNama >= 0 ? String(rData[iNama]).trim().toLowerCase() : '';
+      if ((!prevKode && !prevNama) || (prevKode && rKode === prevKode) || (prevNama && rNama === prevNama)) {
+        targetRow = reqRow;
+      }
+    }
+    if (targetRow < 0) {
+      for (var r = 1; r < values.length; r++) {
+        var rowKode = iKode >= 0 ? String(values[r][iKode]).trim().toUpperCase() : '';
+        var rowNama = iNama >= 0 ? String(values[r][iNama]).trim().toLowerCase() : '';
+        if ((prevKode && rowKode === prevKode) || (!prevKode && prevNama && rowNama === prevNama)) {
+          targetRow = r + 1;
+          break;
+        }
+      }
+    }
+    if (targetRow < 0) return mfaError_('Baris tamu tidak ditemukan di Spreadsheet.');
+
+    var rowVals = values[targetRow - 1].slice();
+    if (iNama >= 0) rowVals[iNama] = nama;
+    if (iMax >= 0) rowVals[iMax] = maxPax;
+    if (iPax >= 0) rowVals[iPax] = maxPax;
+    if (iTipe >= 0) rowVals[iTipe] = tipe;
+    if (iKode >= 0) rowVals[iKode] = kodeBaru;
+    if (iWa >= 0) rowVals[iWa] = wa;
+    if (iCatatan >= 0) rowVals[iCatatan] = catatan;
+    if (iSisi >= 0 && sisiLabel) rowVals[iSisi] = sisiLabel;
+
+    var updatedLink = iLink >= 0 ? String(rowVals[iLink] || '').trim() : '';
+    if (iLink >= 0 && updatedLink) {
+      try {
+        var qIdx = updatedLink.indexOf('?');
+        var base = qIdx >= 0 ? updatedLink.slice(0, qIdx) : updatedLink;
+        var parts = [];
+        if (tipe === 'Prioritas' && kodeBaru) {
+          parts.push('k=' + encodeURIComponent(kodeBaru));
+        } else {
+          parts.push('vip=' + (tipe === 'Prioritas' ? '1' : '0'));
+          if (kodeBaru) parts.push('kd=' + encodeURIComponent(kodeBaru));
+        }
+        parts.push('to=' + encodeURIComponent(nama));
+        updatedLink = base + '?' + parts.join('&');
+        rowVals[iLink] = updatedLink;
+      } catch (err) {}
+    }
+
+    sheet.getRange(targetRow, 1, 1, lastCol).setValues([rowVals]);
+    return mfaJson_({
+      ok: true,
+      guest: {
+        row: targetRow,
+        nama: nama,
+        max: maxPax,
+        maxPax: maxPax,
+        tipe: tipe,
+        kode: kodeBaru,
+        wa: wa,
+        catatan: catatan,
+        sisi: sisiRaw,
+        link: updatedLink
+      }
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Ekspor daftar undangan rapi langsung ke tab Google Spreadsheet aktif (hanya admin).
+ * Mengatur lebar kolom, pembungkusan teks, warna header, zebra stripe, dan freeze row
+ * agar kolom "Kata Pengantar + Link Undangan" mudah dibaca dan disalin.
+ */
+function mfaExportSpreadsheet_(e, body) {
+  var token = String((body && body.token) || '').trim();
+  if (!token) return mfaError_('Sesi admin tidak valid.');
+  var authCheck = doGetAsli({ parameter: { action: 'admin', token: token, type: 'accounts' } });
+  var authJson = null;
+  try { authJson = JSON.parse(authCheck.getContent()); } catch (err) {}
+  if (!authJson || authJson.ok === false) {
+    return mfaError_('Hanya administrator yang dapat mengekspor ke Google Spreadsheet.');
+  }
+
+  var headers = Array.isArray(body.headers) && body.headers.length === 7
+    ? body.headers.map(function (h) { return String(h || ''); })
+    : ['No', 'Nama Tamu', 'Pihak Mempelai', 'Tipe Undangan', 'Kode', 'Maks Tamu', 'Kata Pengantar + Link Undangan'];
+  var sheetDefs = Array.isArray(body.sheets) ? body.sheets : [];
+  if (!sheetDefs.length) return mfaError_('Tidak ada data tamu untuk diekspor.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    if (!book) return mfaError_('Google Spreadsheet tidak ditemukan.');
+    var createdTabs = [];
+    var firstGid = null;
+
+    var colWidths = [56, 250, 165, 130, 120, 95, 620];
+    var safeCell = function (val) {
+      var s = String(val == null ? '' : val);
+      return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+    };
+
+    for (var sIdx = 0; sIdx < sheetDefs.length; sIdx++) {
+      var def = sheetDefs[sIdx] || {};
+      var tabName = String(def.name || ('Sheet ' + (sIdx + 1))).trim().slice(0, 90);
+      if (/^(tamu|ucapan|rsvp|akun|users|log|audit)$/i.test(tabName)) {
+        tabName = 'Rekap ' + tabName;
+      }
+      var rawRows = Array.isArray(def.rows) ? def.rows : [];
+      var sheet = book.getSheetByName(tabName);
+      if (!sheet) {
+        sheet = book.insertSheet(tabName);
+      } else {
+        var existingFilter = sheet.getFilter();
+        if (existingFilter) existingFilter.remove();
+        sheet.clear();
+      }
+
+      var data = [headers];
+      for (var r = 0; r < rawRows.length; r++) {
+        var row = Array.isArray(rawRows[r]) ? rawRows[r] : [];
+        data.push([
+          Number(row[0]) || (r + 1),
+          safeCell(row[1]),
+          safeCell(row[2]),
+          safeCell(row[3]),
+          safeCell(row[4]),
+          Number(row[5]) || 1,
+          safeCell(row[6])
+        ]);
+      }
+
+      var numRows = data.length;
+      var numCols = headers.length;
+      var fullRange = sheet.getRange(1, 1, numRows, numCols);
+      fullRange.setValues(data);
+      fullRange.setFontFamily('Arial').setFontSize(10);
+      fullRange.setBorder(true, true, true, true, true, true, '#DFD7C8', SpreadsheetApp.BorderStyle.SOLID);
+
+      // Header styling
+      var headRange = sheet.getRange(1, 1, 1, numCols);
+      headRange.setBackground('#17234A')
+        .setFontColor('#FFFFFF')
+        .setFontWeight('bold')
+        .setHorizontalAlignment('center')
+        .setVerticalAlignment('middle')
+        .setWrap(true);
+      sheet.setRowHeight(1, 40);
+      sheet.setFrozenRows(1);
+
+      // Column widths
+      for (var c = 0; c < colWidths.length; c++) {
+        sheet.setColumnWidth(c + 1, colWidths[c]);
+      }
+
+      if (numRows > 1) {
+        var bodyRange = sheet.getRange(2, 1, numRows - 1, numCols);
+        bodyRange.setVerticalAlignment('top').setWrap(true);
+
+        // Zebra striping + tipe pill color
+        var bgs = [];
+        for (var i = 1; i < numRows; i++) {
+          var baseBg = (i % 2 === 1) ? '#FFFFFF' : '#FAF7F2';
+          var tipeStr = String(data[i][3] || '').toLowerCase();
+          var tipeBg = tipeStr === 'prioritas' ? '#FCE7F0' : (tipeStr === 'umum' ? '#EAF1FA' : baseBg);
+          bgs.push([baseBg, baseBg, baseBg, tipeBg, baseBg, baseBg, baseBg]);
+        }
+        bodyRange.setBackgrounds(bgs);
+
+        // Alignment per column
+        sheet.getRange(2, 1, numRows - 1, 1).setHorizontalAlignment('center').setVerticalAlignment('middle');
+        sheet.getRange(2, 2, numRows - 1, 1).setHorizontalAlignment('left').setVerticalAlignment('middle').setFontWeight('bold');
+        sheet.getRange(2, 3, numRows - 1, 4).setHorizontalAlignment('center').setVerticalAlignment('middle');
+        sheet.getRange(2, 7, numRows - 1, 1).setHorizontalAlignment('left').setVerticalAlignment('top').setWrap(true);
+
+        // Comfortable row heights so wrapped message is easy to read & copy
+        sheet.setRowHeights(2, numRows - 1, 270);
+        sheet.getRange(1, 1, numRows, numCols).createFilter();
+      }
+
+      if (firstGid === null) firstGid = sheet.getSheetId();
+      createdTabs.push(tabName);
+    }
+
+    var baseUrl = book.getUrl();
+    var targetUrl = firstGid !== null ? (baseUrl + '#gid=' + firstGid) : baseUrl;
+    return mfaJson_({
+      ok: true,
+      url: targetUrl,
+      tabs: createdTabs
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 function ujiMfa() {
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Uji MFA', 'Izin kirim email sudah aktif.');

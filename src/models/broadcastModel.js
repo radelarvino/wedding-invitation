@@ -455,6 +455,39 @@ export function applyTemplatePlaceholders(tpl, vars) {
     .trim();
 }
 
+export function buildDefaultInvitationMessage(guest, sideMap) {
+  if (!guest) return "";
+  const prio = isGuestPriority(guest);
+  const nama = String(guest.nama || "Tamu Undangan").trim();
+  const link = buildSyncedGuestLink(guest);
+  const timeText = prio ? "10.30 – 14.30 WIB" : "12.00 – 14.30 WIB";
+  const linkLine = link ? `*${link}*` : "";
+
+  return [
+    "Assalamualaikum Warahmatullahi Wabarakatuh",
+    "",
+    `Kepada *${nama},* Tanpa mengurangi rasa hormat, perkenankan kami mengundang *Bapak/Ibu/Saudara/i* untuk menghadiri acara pernikahan kami yang akan diselenggarakan pada:`,
+    "",
+    "* Senin, 11 Januari 2027",
+    `* Pukul ${timeText}`,
+    "* Roemah Keraton Tebet",
+    "",
+    "Berikut Undangan digital kami:",
+    linkLine,
+    "",
+    "Mohon maaf perihal undangan hanya di bagikan melalui pesan ini.",
+    "",
+    "Kami *memahami* apabila waktu atau tempat menjadi kendala, sehingga mohon kesediaannya untuk menyampaikan konfirmasi kehadiran/ketidakhadiran.",
+    "",
+    "Kehadiran atapun doa adalah kado terindah bagi kami. Tidak ada yang dapat kami ungkapkan selain rasa terima kasih dari hati yang tulus.",
+    "",
+    "Wassalamualaikum Warahmatullahi Wabarakatuh",
+    "",
+    "Hormat Kami,",
+    "Denayu dan Ramiz"
+  ].join("\n");
+}
+
 export function formatInvitationMessage(guest, settingsOrTemplate, sideMap) {
   if (!guest) return "";
   const settings = typeof settingsOrTemplate === "object" && settingsOrTemplate
@@ -505,20 +538,12 @@ function csvCell(value) {
 }
 
 function buildGuestSheetRow(g, index, settings, sentLog, sideMap, { asXlsx = false } = {}) {
-  const wa = normalizeWaNumber(g.wa);
   const max = getGuestEffectiveMax(g);
   const prio = isGuestPriority(g);
   const side = detectGuestSide(g, sideMap);
   const sideLabel = GUEST_SIDE_LABELS[side] || "Belum ditentukan";
-  const catKey = getGuestCategoryKey(g, sideMap);
-  const catLabel = CATEGORY_MAP[catKey] ? CATEGORY_MAP[catKey].sheetName : "Belum Ditentukan";
-  const vars = resolveTemplateVars(g, settings, sideMap);
-  const syncedLink = vars.link;
-  const waMsg = formatInvitationMessage(g, { ...settings, channel: "whatsapp" }, sideMap);
-  const waLink = waMsg ? buildWaHref(g, waMsg, sideMap) : "";
-  const emailSubject = formatInvitationSubject(g, settings, sideMap);
-  const sentAt = sentLog && sentLog[getGuestKey(g)];
-  const sentStatus = sentAt ? `Terkirim (${sentAt.slice(0, 10)})` : "Belum";
+  const customMsg = formatInvitationMessage(g, { ...settings, channel: "whatsapp" }, sideMap);
+  const fullMessage = customMsg || buildDefaultInvitationMessage(g, sideMap);
 
   const safeFormulaCell = v => {
     const s = String(v == null ? "" : v);
@@ -529,58 +554,36 @@ function buildGuestSheetRow(g, index, settings, sentLog, sideMap, { asXlsx = fal
     return [
       { v: index + 1, t: "n", s: 4 },
       safeFormulaCell(g.nama || ""),
-      safeFormulaCell(vars.guest_title || "-"),
       safeFormulaCell(sideLabel),
       prio ? "Prioritas" : "Umum",
       safeFormulaCell(g.kode || "-"),
       { v: max, t: "n", s: 4 },
-      { v: wa ? `+${wa}` : "", t: "s", s: 0, formulaSafe: true },
-      safeFormulaCell(sentStatus),
-      safeFormulaCell(waMsg),
-      { v: safeFormulaCell(syncedLink), t: "s", s: 3 },
-      { v: safeFormulaCell(waLink), t: "s", s: 3 },
-      safeFormulaCell(emailSubject),
-      safeFormulaCell(g.catatan || "")
+      safeFormulaCell(fullMessage)
     ];
   }
 
   return [
     String(index + 1),
     g.nama || "",
-    vars.guest_title || "",
     sideLabel,
-    catLabel,
     prio ? "Prioritas" : "Umum",
     g.kode || "",
     String(max),
-    wa,
-    sentStatus,
-    waMsg,
-    syncedLink,
-    waLink,
-    emailSubject,
-    g.catatan || ""
+    fullMessage
   ];
 }
 
 const XLSX_GUEST_HEADERS = [
   "No",
   "Nama Tamu",
-  "Sapaan",
   "Pihak Mempelai",
-  "Tipe",
+  "Tipe Undangan",
   "Kode",
-  "Maks. Tamu",
-  "No. WhatsApp",
-  "Status Kirim",
-  "Kata Pengantar (Siap Kirim)",
-  "Link Undangan",
-  "Link Kirim WA Direct",
-  "Subjek Email",
-  "Catatan"
+  "Maks Tamu",
+  "Kata Pengantar + Link Undangan"
 ];
 
-const XLSX_GUEST_COL_WIDTHS = [6, 26, 14, 20, 12, 12, 12, 18, 16, 56, 48, 44, 34, 22];
+const XLSX_GUEST_COL_WIDTHS = [6, 30, 20, 15, 14, 12, 68];
 
 export function buildFourSheetWorkbookBytes(guests, settings, sentLog, sideMap) {
   const s = settings || defaultBroadcastSettings();
@@ -673,20 +676,12 @@ export function buildFourSheetWorkbookBytes(guests, settings, sentLog, sideMap) 
 
 const CSV_HEADERS = [
   "No",
-  "Nama",
-  "Sapaan",
+  "Nama Tamu",
   "Pihak Mempelai",
-  "Kategori Sheet",
-  "Tipe",
+  "Tipe Undangan",
   "Kode",
-  "Kapasitas",
-  "WhatsApp",
-  "Status Kirim",
-  "Kata Pengantar (Siap Kirim)",
-  "Link Undangan",
-  "Link WA Direct",
-  "Email Subjek",
-  "Catatan"
+  "Maks Tamu",
+  "Kata Pengantar + Link Undangan"
 ];
 
 export function buildBroadcastCsv(guests, settings, sentLog, sideMap) {
@@ -695,6 +690,63 @@ export function buildBroadcastCsv(guests, settings, sentLog, sideMap) {
     buildGuestSheetRow(g, i, s, sentLog, sideMap, { asXlsx: false }).map(csvCell).join(",")
   );
   return "\uFEFF" + [CSV_HEADERS.map(csvCell).join(","), ...rows].join("\r\n");
+}
+
+function tsvCell(value) {
+  const s = String(value == null ? "" : value).replace(/\r\n/g, "\n");
+  if (/[\t\n"]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export function buildSpreadsheetExportPayload(guests, settings, sideMap, { singleCategoryKey = "" } = {}) {
+  const s = settings || defaultBroadcastSettings();
+  const groups = buildCategoryGroups(guests, sideMap);
+  const toPlainRows = list => (list || []).map((g, i) => {
+    const max = getGuestEffectiveMax(g);
+    const prio = isGuestPriority(g);
+    const side = detectGuestSide(g, sideMap);
+    const sideLabel = GUEST_SIDE_LABELS[side] || "Belum ditentukan";
+    const customMsg = formatInvitationMessage(g, { ...s, channel: "whatsapp" }, sideMap);
+    const fullMessage = customMsg || buildDefaultInvitationMessage(g, sideMap);
+    return [
+      i + 1,
+      String(g.nama || "").trim(),
+      sideLabel,
+      prio ? "Prioritas" : "Umum",
+      String(g.kode || "").trim(),
+      max,
+      fullMessage
+    ];
+  });
+
+  if (singleCategoryKey && CATEGORY_MAP[singleCategoryKey]) {
+    const cat = CATEGORY_MAP[singleCategoryKey];
+    return {
+      headers: [...CSV_HEADERS],
+      sheets: [{ name: cat.sheetName, rows: toPlainRows(groups[cat.id] || []) }]
+    };
+  }
+
+  const sheets = [
+    { name: "Rekap Kirim Undangan", rows: toPlainRows(guests || []) },
+    ...FOUR_CATEGORIES
+      .filter(cat => (groups[cat.id] || []).length > 0)
+      .map(cat => ({ name: cat.sheetName, rows: toPlainRows(groups[cat.id]) }))
+  ];
+  if ((groups.unassigned || []).length > 0) {
+    sheets.push({ name: "Belum Ditentukan", rows: toPlainRows(groups.unassigned) });
+  }
+  return { headers: [...CSV_HEADERS], sheets };
+}
+
+export function buildSheetsTsv(guests, settings, sideMap) {
+  const s = settings || defaultBroadcastSettings();
+  const rows = (guests || []).map((g, i) =>
+    buildGuestSheetRow(g, i, s, {}, sideMap, { asXlsx: false }).map(tsvCell).join("\t")
+  );
+  return [CSV_HEADERS.map(tsvCell).join("\t"), ...rows].join("\n");
 }
 
 export function buildCategoryCsv(guests, categoryKey, settings, sentLog, sideMap) {

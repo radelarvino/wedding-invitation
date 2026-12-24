@@ -63,7 +63,7 @@ function renderCategoryCardsHTML(groups, sideFilter, settings, sentLog, fmtNum) 
             </button>
             <div class="bc-cat-foot">
               <span class="bc-cat-msg-state${hasText ? " is-ready" : ""}">${hasText ? "Pesan siap" : "Belum ditulis"}</span>
-              <button class="btn btn-sm btn-ghost" type="button" data-bc-export-cat="${cat.id}"${!list.length ? " disabled" : ""}>${ic("download")} CSV</button>
+              <button class="btn btn-sm btn-ghost" type="button" data-bc-export-cat-sheet="${cat.id}"${!list.length ? " disabled" : ""}>${ic("book")} Spreadsheet</button>
             </div>
           </article>`;
       }).join("")}
@@ -259,7 +259,7 @@ function renderActiveQueueCard(guest, { idx, total, settings, sentLog, sideMap }
         <p>Ubah filter ke <b>Semua</b> atau pilih salah satu kartu kategori di atas untuk melihat daftar tamu.</p>
         <div class="bc-focus-actions">
           <button class="btn btn-sm btn-ghost" type="button" data-bc-filter="all" data-bc-side-filter="all">Lihat semua tamu</button>
-          <button class="btn btn-sm" type="button" data-bc-export-xlsx>${ic("download")} Unduh Spreadsheet 4 Sheet (.xlsx)</button>
+          <button class="btn btn-sm" type="button" data-bc-export-sheet>${ic("book")} Ekspor ke Google Spreadsheet</button>
         </div>
       </div>`;
   }
@@ -368,11 +368,10 @@ export function renderBroadcastPanelHTML({
         <div>
           <p class="eyebrow">Spreadsheet 4 Kategori &amp; Kirim Massal</p>
           <h2>Kata Pengantar &amp; Link per Pihak Mempelai</h2>
-          <p class="panel-copy bc-sub">Bagi tamu ke <b>4 sheet</b> (Prioritas Pria, Prioritas Perempuan, Umum Pria, Umum Perempuan), tulis kata pengantar Anda sendiri, lalu unduh Excel siap impor ke Google Sheets.</p>
+          <p class="panel-copy bc-sub">Bagi tamu ke <b>4 sheet</b> (Prioritas Pria, Prioritas Perempuan, Umum Pria, Umum Perempuan), atur kata pengantar Anda, lalu ekspor rapi langsung ke <b>Google Spreadsheet</b> agar mudah menyalin pesan dan link undangannya.</p>
         </div>
         <div class="bc-head-actions">
-          <button class="btn btn-sm" type="button" data-bc-export-xlsx${!totalAll ? " disabled" : ""}>${ic("download")} Unduh Spreadsheet 4 Sheet (.xlsx)</button>
-          <button class="btn btn-sm btn-ghost" type="button" data-bc-export-csv${!totalAll ? " disabled" : ""}>${ic("download")} Ekspor CSV</button>
+          <button class="btn btn-sm" type="button" data-bc-export-sheet${!totalAll ? " disabled" : ""}>${ic("book")} Ekspor ke Google Spreadsheet</button>
           <button class="btn btn-sm btn-ghost" type="button" data-bc-open-guide>${ic("book")} Panduan</button>
         </div>
       </div>

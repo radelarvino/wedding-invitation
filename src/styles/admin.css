@@ -34,6 +34,17 @@
   font-size: 0.7rem;
 }
 
+.guest-edit-btn {
+  color: var(--ink);
+  border-color: rgba(23, 35, 74, 0.22);
+}
+
+.guest-edit-btn:hover {
+  background: rgba(23, 35, 74, 0.08);
+  border-color: rgba(23, 35, 74, 0.45);
+  color: var(--ink);
+}
+
 .guest-delete-btn {
   color: var(--pink-deep);
   border-color: rgba(215, 92, 134, 0.28);
@@ -45,10 +56,53 @@
   color: #a9325b;
 }
 
+.guest-edit-btn:disabled,
 .guest-delete-btn:disabled,
-.wish-edit-btn:disabled {
-  opacity: 0.5;
+.wish-edit-btn:disabled,
+.guest-pax-btn:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
+}
+
+.guest-pax-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.12rem;
+}
+
+.guest-pax-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid rgba(23, 35, 74, 0.24);
+  background: #ffffff;
+  color: var(--ink);
+  font: 500 0.95rem/1 var(--font-ui);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.guest-pax-btn:hover:not(:disabled) {
+  background: rgba(23, 35, 74, 0.08);
+  border-color: rgba(23, 35, 74, 0.5);
+}
+
+.guest-pax-btn:focus-visible {
+  outline: 2px solid var(--pink-deep);
+  outline-offset: 2px;
+}
+
+.guest-pax-val {
+  min-width: 3.1rem;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-form textarea {
