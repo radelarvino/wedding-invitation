@@ -6,7 +6,7 @@
  * - Syncs edited/moderated wishes into the main invitation Wishes deck
  */
 
-import { canPerformAdminAction } from "../models/guestStateModel.js";
+import { canPerformAdminAction, canEditGuest } from "../models/guestStateModel.js?v=2";
 import {
   WISHES_MAX_LENGTH,
   getWishId,
@@ -19,12 +19,12 @@ import {
   renderAdminWishCardHTML,
   renderEditGuestModalHTML,
   renderEditWishModalHTML
-} from "../views/adminPanelView.js?v=8";
-import * as BroadcastModel from "../models/broadcastModel.js?v=8";
+} from "../views/adminPanelView.js?v=9";
+import * as BroadcastModel from "../models/broadcastModel.js?v=10";
 import {
   renderBroadcastPanelHTML,
   renderAutomationGuideModalHTML
-} from "../views/broadcastView.js?v=7";
+} from "../views/broadcastView.js?v=9";
 import * as AuditModel from "../models/auditModel.js?v=1";
 import { renderAuditPanelHTML } from "../views/auditView.js?v=1";
 import * as CsvImportModel from "../models/csvImportModel.js?v=3";
@@ -74,6 +74,7 @@ export function validateGuestEdit(formData = {}) {
 export const AdminMVC = {
   WISHES_MAX_LENGTH,
   canPerformAdminAction,
+  canEditGuest,
   getWishId,
   normalizeWish,
   validateWishEdit,
@@ -167,8 +168,8 @@ export const AdminMVC = {
     onToast,
     onAuthError
   }) {
-    if (!canPerformAdminAction(state)) {
-      onToast("Hanya administrator yang dapat mengubah data undangan.");
+    if (!canEditGuest(state)) {
+      onToast("Hanya administrator atau moderator yang dapat mengubah data undangan.");
       return { ok: false };
     }
     const key = String(guest.row ?? guest.kode ?? guest.nama);

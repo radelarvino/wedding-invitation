@@ -207,7 +207,7 @@ function mfaCariTamu_(k, namaTamu) {
   var rows = sheet.getDataRange().getValues();
   var head = rows.shift().map(function (h) { return String(h).trim().toLowerCase(); });
   var iNama = mfaKolom_(head, 'nama'), iKode = mfaKolom_(head, 'kode'),
-      iMax = mfaKolom_(head, 'maks tamu'), iPax = mfaKolom_(head, 'max pax');
+      cols = mfaMaxCols_(head), iMax = cols.iMax, iPax = cols.iPax;
   var iJumlah = mfaKolomIf_(head, function (h) { return h.indexOf('jumlah') >= 0; });
   var iHadir = mfaKolomIf_(head, function (h) { return h.indexOf('konfirmasi') >= 0 && h.indexOf('jumlah') < 0; });
   if (iKode < 0 && iNama < 0) return null;
@@ -244,6 +244,23 @@ function mfaKolomIf_(head, uji) {
   return -1;
 }
 
+/** Pencarian kolom kuota/pax yang seragam untuk baca (kuota/RSVP) maupun tulis (edit admin). */
+function mfaMaxCols_(head) {
+  var iMax = mfaKolomIf_(head, function (h) {
+    if (h.indexOf('konfirmasi') >= 0) return false;
+    return h === 'maks tamu' || h === 'maks' || h === 'max' ||
+      h === 'jumlah tamu' || h === 'jumlah undangan' || h === 'kuota' || h === 'kapasitas' ||
+      (h.indexOf('maks') >= 0 && h.indexOf('pax') < 0) ||
+      h.indexOf('kapasitas') >= 0 ||
+      h.indexOf('kuota') >= 0;
+  });
+  var iPax = mfaKolomIf_(head, function (h) {
+    if (h.indexOf('konfirmasi') >= 0) return false;
+    return h === 'max pax' || h === 'maks pax' || h === 'pax' || h.indexOf('pax') >= 0;
+  });
+  return { iMax: iMax, iPax: iPax };
+}
+
 function mfaEmail_(user) {
   var map = {};
   try { map = JSON.parse(PropertiesService.getScriptProperties().getProperty('MFA_EMAILS') || '{}'); } catch (err) {}
@@ -264,17 +281,17 @@ function mfaJson_(obj) {
 function mfaError_(msg) { return mfaJson_({ ok: false, error: msg }); }
 
 /**
- * Edit data undangan (hanya administrator).
- * Memverifikasi token lewat endpoint admin `accounts` yang hanya diizinkan untuk role admin.
+ * Edit data undangan (administrator & moderator yang memiliki sesi aktif).
+ * Memverifikasi token lewat endpoint `stats` yang hanya diizinkan untuk sesi valid.
  */
 function mfaUpdateGuest_(e, body) {
   var token = String((body && body.token) || '').trim();
-  if (!token) return mfaError_('Sesi admin tidak valid.');
-  var authCheck = doGetAsli({ parameter: { action: 'admin', token: token, type: 'accounts' } });
+  if (!token) return mfaError_('Sesi login tidak valid.');
+  var authCheck = doGetAsli({ parameter: { action: 'admin', token: token, type: 'stats' } });
   var authJson = null;
   try { authJson = JSON.parse(authCheck.getContent()); } catch (err) {}
   if (!authJson || authJson.ok === false) {
-    return mfaError_('Hanya administrator yang dapat mengubah data undangan.');
+    return mfaError_('Sesi Anda tidak memiliki izin untuk mengubah data undangan.');
   }
 
   var nama = String(body.nama || '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -305,16 +322,9 @@ function mfaUpdateGuest_(e, body) {
     var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
     var iNama = mfaKolom_(head, 'nama');
     var iKode = mfaKolom_(head, 'kode');
-    var iMax = mfaKolomIf_(head, function (h) {
-      return h === 'maks tamu' || h === 'maks' || h === 'max' ||
-        h === 'jumlah tamu' || h === 'jumlah undangan' || h === 'kuota' || h === 'kapasitas' ||
-        (h.indexOf('maks') >= 0 && h.indexOf('pax') < 0) ||
-        (h.indexOf('kapasitas') >= 0) ||
-        (h.indexOf('kuota') >= 0);
-    });
-    var iPax = mfaKolomIf_(head, function (h) {
-      return h === 'max pax' || h === 'maks pax' || h === 'pax' || h.indexOf('pax') >= 0;
-    });
+    var cols = mfaMaxCols_(head);
+    var iMax = cols.iMax;
+    var iPax = cols.iPax;
     var iTipe = mfaKolomIf_(head, function (h) { return h === 'tipe' || h === 'jenis' || h.indexOf('tipe') >= 0 || h.indexOf('jenis') >= 0; });
     var iWa = mfaKolomIf_(head, function (h) { return h.indexOf('wa') >= 0 || h.indexOf('whatsapp') >= 0 || h.indexOf('telepon') >= 0; });
     var iCatatan = mfaKolomIf_(head, function (h) { return h.indexOf('catatan') >= 0 || h.indexOf('note') >= 0; });
@@ -396,9 +406,9 @@ function mfaUpdateGuest_(e, body) {
 }
 
 /**
- * Ekspor daftar undangan rapi langsung ke tab Google Spreadsheet aktif (hanya admin).
- * Mengatur lebar kolom, pembungkusan teks, warna header, zebra stripe, dan freeze row
- * agar kolom "Kata Pengantar + Link Undangan" mudah dibaca dan disalin.
+ * Ekspor daftar undangan rapi ke 1 tab Google Spreadsheet ("Rekap Kirim Undangan") berisi 7 kolom lengkap
+ * termasuk Kata Pengantar + Link Undangan (hanya admin), sekaligus menghapus 4 tab kategori lama
+ * karena pengelolaan kategori dilakukan langsung dari dashboard Admin & Moderator.
  */
 function mfaExportSpreadsheet_(e, body) {
   var token = String((body && body.token) || '').trim();
@@ -416,12 +426,17 @@ function mfaExportSpreadsheet_(e, body) {
   var sheetDefs = Array.isArray(body.sheets) ? body.sheets : [];
   if (!sheetDefs.length) return mfaError_('Tidak ada data tamu untuk diekspor.');
 
+  var removeTabs = Array.isArray(body.removeTabs)
+    ? body.removeTabs.map(function (t) { return String(t || '').trim(); }).filter(Boolean)
+    : ['Prioritas Pria', 'Prioritas Perempuan', 'Umum Pria', 'Umum Perempuan', 'Belum Ditentukan'];
+
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     var book = SpreadsheetApp.getActiveSpreadsheet();
     if (!book) return mfaError_('Google Spreadsheet tidak ditemukan.');
     var createdTabs = [];
+    var removedTabs = [];
     var firstGid = null;
 
     var colWidths = [56, 250, 165, 130, 120, 95, 620];
@@ -432,7 +447,7 @@ function mfaExportSpreadsheet_(e, body) {
 
     for (var sIdx = 0; sIdx < sheetDefs.length; sIdx++) {
       var def = sheetDefs[sIdx] || {};
-      var tabName = String(def.name || ('Sheet ' + (sIdx + 1))).trim().slice(0, 90);
+      var tabName = String(def.name || 'Rekap Kirim Undangan').trim().slice(0, 90);
       if (/^(tamu|ucapan|rsvp|akun|users|log|audit)$/i.test(tabName)) {
         tabName = 'Rekap ' + tabName;
       }
@@ -487,7 +502,7 @@ function mfaExportSpreadsheet_(e, body) {
         var bodyRange = sheet.getRange(2, 1, numRows - 1, numCols);
         bodyRange.setVerticalAlignment('top').setWrap(true);
 
-        // Zebra striping + tipe pill color
+        // Zebra striping + tipe color
         var bgs = [];
         for (var i = 1; i < numRows; i++) {
           var baseBg = (i % 2 === 1) ? '#FFFFFF' : '#FAF7F2';
@@ -512,12 +527,25 @@ function mfaExportSpreadsheet_(e, body) {
       createdTabs.push(tabName);
     }
 
+    // Hapus 4 tab kategori lama (dan Belum Ditentukan) bila masih ada di Spreadsheet.
+    for (var dIdx = 0; dIdx < removeTabs.length; dIdx++) {
+      var delName = removeTabs[dIdx];
+      if (!delName || /^(tamu|ucapan|rsvp|akun|users|log|audit)$/i.test(delName)) continue;
+      if (createdTabs.indexOf(delName) >= 0) continue;
+      var oldSheet = book.getSheetByName(delName);
+      if (oldSheet && book.getSheets().length > 1) {
+        book.deleteSheet(oldSheet);
+        removedTabs.push(delName);
+      }
+    }
+
     var baseUrl = book.getUrl();
     var targetUrl = firstGid !== null ? (baseUrl + '#gid=' + firstGid) : baseUrl;
     return mfaJson_({
       ok: true,
       url: targetUrl,
-      tabs: createdTabs
+      tabs: createdTabs,
+      removedTabs: removedTabs
     });
   } finally {
     lock.releaseLock();

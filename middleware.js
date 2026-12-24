@@ -31,9 +31,13 @@ function getEnv(name) {
 }
 
 function getAdminRoute() {
-  const raw = getEnv("ADMIN_ROUTE").trim() || "/admin";
-  if (/^\/[a-z0-9][a-z0-9/_-]{1,63}$/i.test(raw)) {
-    return raw.replace(/\/+$/, "");
+  const raw = getEnv("ADMIN_ROUTE").trim();
+  if (!raw) return "/admin";
+  const withSlash = raw.startsWith("/") ? raw : `/${raw}`;
+  const trimmed = withSlash.replace(/\/+$/, "") || "/admin";
+  if (trimmed.includes("//") || /(^|\/)\.\.?(\/|$)/.test(trimmed)) return "/admin";
+  if (/^\/[a-z0-9][a-z0-9/_-]{1,63}$/i.test(trimmed)) {
+    return trimmed;
   }
   return "/admin";
 }

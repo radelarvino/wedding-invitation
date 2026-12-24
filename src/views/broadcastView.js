@@ -47,7 +47,7 @@ function fmtWaDisplay(raw) {
 function renderCategoryCardsHTML(groups, sideFilter, settings, sentLog, fmtNum) {
   const catTemplates = (settings && settings.categoryTemplates) || {};
   return `
-    <div class="bc-cat-grid" role="region" aria-label="Pembagian 4 spreadsheet tamu">
+    <div class="bc-cat-grid" role="region" aria-label="Filter 4 kategori tamu di dashboard">
       ${FOUR_CATEGORIES.map(cat => {
         const list = groups[cat.id] || [];
         const pax = list.reduce((sum, g) => sum + getGuestEffectiveMax(g), 0);
@@ -62,15 +62,15 @@ function renderCategoryCardsHTML(groups, sideFilter, settings, sentLog, fmtNum) 
               <small>${fmtNum(list.length)} tamu · ${fmtNum(pax)} pax · ${fmtNum(sent)} terkirim</small>
             </button>
             <div class="bc-cat-foot">
-              <span class="bc-cat-msg-state${hasText ? " is-ready" : ""}">${hasText ? "Pesan siap" : "Belum ditulis"}</span>
-              <button class="btn btn-sm btn-ghost" type="button" data-bc-export-cat-sheet="${cat.id}"${!list.length ? " disabled" : ""}>${ic("book")} Spreadsheet</button>
+              <span class="bc-cat-msg-state is-ready">${hasText ? "Pesan kustom" : "Default siap"}</span>
+              <button class="btn btn-sm btn-ghost" type="button" data-bc-side-filter="${cat.id}">${active ? "Sedang dibuka" : "Kelola"}</button>
             </div>
           </article>`;
       }).join("")}
     </div>
     ${groups.unassigned.length > 0 ? `
       <div class="bc-unassigned-bar">
-        <span><b>${fmtNum(groups.unassigned.length)} tamu</b> belum ditentukan pihak mempelainya (tetap masuk ke sheet <i>Belum Ditentukan</i> saat ekspor).</span>
+        <span><b>${fmtNum(groups.unassigned.length)} tamu</b> belum ditentukan pihak mempelainya.</span>
         <button class="btn btn-sm btn-ghost" type="button" data-bc-side-filter="unassigned">Filter &amp; tandai pihak</button>
       </div>` : ""}
   `;
@@ -118,10 +118,10 @@ function renderComposerCardHTML({ allGuests, groups, settings, sideMap, fmtNum }
       <div class="panel-head bc-composer-head">
         <div>
           <p class="eyebrow">Langkah 1 · Kata Pengantar Anda</p>
-          <h2>Tulis Pesan per Kategori</h2>
-          <p class="panel-copy bc-sub">Tidak ada template bawaan — tulis kata pengantar versi Anda sendiri. Pesan otomatis tersimpan di perangkat ini dan langsung dipakai saat ekspor spreadsheet maupun kirim cepat.</p>
+          <h2>Tulis &amp; Kelola Pesan per Kategori</h2>
+          <p class="panel-copy bc-sub">Ke-4 kategori tamu kini dikelola langsung dari dashboard <b>Admin &amp; Moderator</b> (tidak lagi dibuat sebagai 4 tab terpisah di Spreadsheet). Jika kolom ini kosong, sistem otomatis memakai kata pengantar default yang siap salin.</p>
         </div>
-        <span class="bc-filled-badge${filledCount === 4 ? " is-complete" : ""}">${fmtNum(filledCount)} / 4 kategori terisi</span>
+        <span class="bc-filled-badge${filledCount === 4 ? " is-complete" : ""}">${fmtNum(filledCount)} / 4 kustom</span>
       </div>
 
       <div class="bc-cat-tabs" role="tablist" aria-label="Pilih kategori kata pengantar">
@@ -235,7 +235,7 @@ function renderComposerCardHTML({ allGuests, groups, settings, sideMap, fmtNum }
             <div class="bc-preview-bubble${previewMsg ? "" : " is-empty"}">
               ${previewMsg
                 ? `<pre class="bc-preview-text">${esc(previewMsg)}</pre>`
-                : `<p class="bc-preview-empty">Belum ada kata pengantar untuk kategori <b>${esc(activeCat ? activeCat.shortLabel : "Email")}</b>.<br>Mulai ketik di kotak sebelah kiri — pratinjau otomatis muncul di sini.</p>`}
+                : `<p class="bc-preview-empty">Belum ada kata pengantar untuk kategori <b>${esc(activeCat ? activeCat.shortLabel : "Email")}</b>.</p>`}
             </div>
 
             ${sampleLink ? `
@@ -301,7 +301,13 @@ function renderActiveQueueCard(guest, { idx, total, settings, sentLog, sideMap }
       ${side ? `<button class="bc-side-btn bc-side-clear" type="button" data-bc-set-side="${esc(guest.row)}" data-bc-side="" title="Kosongkan pihak">Reset</button>` : ""}
     </div>
 
-    ${missingMsg ? `<div class="bc-warn">Kata pengantar untuk kategori tamu ini belum ditulis. Tulis dulu di bagian <b>Langkah 1 · Kata Pengantar Anda</b> di atas (atau tombol Kirim akan menyertakan link undangannya saja).</div>` : ""}
+    <div class="bc-focus-preview" aria-label="Pratinjau kata pengantar dan link undangan">
+      <div class="bc-focus-preview-head">
+        <small>Pratinjau kata pengantar &amp; link untuk <b>${esc(guest.nama)}</b></small>
+      </div>
+      <pre class="bc-focus-preview-text">${esc(msg)}</pre>
+    </div>
+
     ${!isEmail && !waNum ? `<div class="bc-warn">Nomor WhatsApp belum diisi. Anda tetap bisa klik <b>Pilih kontak WA &amp; lanjut</b> untuk memilih kontak manual di WhatsApp.</div>` : ""}
 
     <div class="bc-focus-actions">
@@ -366,9 +372,9 @@ export function renderBroadcastPanelHTML({
     <div class="bc-summary-card panel-card">
       <div class="panel-head bc-head">
         <div>
-          <p class="eyebrow">Spreadsheet 4 Kategori &amp; Kirim Massal</p>
-          <h2>Kata Pengantar &amp; Link per Pihak Mempelai</h2>
-          <p class="panel-copy bc-sub">Bagi tamu ke <b>4 sheet</b> (Prioritas Pria, Prioritas Perempuan, Umum Pria, Umum Perempuan), atur kata pengantar Anda, lalu ekspor rapi langsung ke <b>Google Spreadsheet</b> agar mudah menyalin pesan dan link undangannya.</p>
+          <p class="eyebrow">Panel Admin &amp; Moderator</p>
+          <h2>Pengelolaan 4 Kategori di Dashboard</h2>
+          <p class="panel-copy bc-sub">Kelola seluruh kategori tamu (Prioritas Pria, Prioritas Perempuan, Umum Pria, Umum Perempuan), lihat pratinjau langsung, dan salin pesan + link langsung dari panel ini. Ekspor ke <b>Google Spreadsheet</b> dibuat rapi 1 sheet (7 kolom lengkap) dan otomatis menghapus 4 tab kategori lama.</p>
         </div>
         <div class="bc-head-actions">
           <button class="btn btn-sm" type="button" data-bc-export-sheet${!totalAll ? " disabled" : ""}>${ic("book")} Ekspor ke Google Spreadsheet</button>
@@ -502,13 +508,13 @@ export function renderAutomationGuideModalHTML() {
 
     <div class="bc-guide">
       <div class="bc-guide-step">
-        <b>1. Tulis Kata Pengantar Anda Sendiri</b>
-        <p>Pilih tab <b>Prioritas Pria</b>, <b>Prioritas Perempuan</b>, <b>Umum Pria</b>, atau <b>Umum Perempuan</b>, lalu ketik pesan Anda. Gunakan tombol <b>+ Nama Tamu</b> dan <b>+ Link Undangan</b> agar otomatis berganti per tamu. Klik <b>Terapkan ke 4 kategori</b> jika teksnya mirip dan hanya perlu diedit sedikit.</p>
+        <b>1. Kelola 4 Kategori Langsung di Dashboard</b>
+        <p>Admin dan moderator langsung mengelola kategori tamu (<b>Prioritas Pria</b>, <b>Prioritas Perempuan</b>, <b>Umum Pria</b>, <b>Umum Perempuan</b>), melihat pratinjau <b>kata pengantar + link undangan</b>, dan menyalinnya per tamu dari panel ini.</p>
       </div>
 
       <div class="bc-guide-step">
-        <b>2. Unduh Spreadsheet 4 Sheet (.xlsx) → Impor ke Google Sheets</b>
-        <p>Klik <b>Unduh Spreadsheet 4 Sheet (.xlsx)</b>. Untuk membukanya di Google Sheets: buka <i>sheets.google.com</i> → <b>File → Impor → Upload</b> file <code>.xlsx</code> tersebut.</p>
+        <b>2. Ekspor 1 Sheet Rapi (7 Kolom) ke Google Spreadsheet</b>
+        <p>Klik <b>Ekspor ke Google Spreadsheet</b> untuk membuat/memperbarui 1 tab <b>Rekap Kirim Undangan</b> berisi 7 kolom lengkap (<b>No, Nama Tamu, Pihak Mempelai, Tipe Undangan, Kode, Maks Tamu, Kata Pengantar + Link Undangan</b>) sekaligus menghapus 4 tab kategori lama di Spreadsheet.</p>
       </div>
 
       <div class="bc-guide-step">

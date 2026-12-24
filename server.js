@@ -9,11 +9,16 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === "production";
 
-// Optional admin path override (e.g. "/panel-panitia-x9k"). Defaults to "/admin".
-const rawAdminRoute = String(process.env.ADMIN_ROUTE || "/admin").trim();
-const ADMIN_ROUTE = /^\/[a-z0-9][a-z0-9/_-]{1,63}$/i.test(rawAdminRoute)
-  ? rawAdminRoute.replace(/\/+$/, "")
-  : "/admin";
+// Optional admin path override (e.g. "/panel-panitia-x9k" or "rahasia/panel-x9k"). Defaults to "/admin".
+function parseAdminRoute(raw) {
+  const cleaned = String(raw || "/admin").trim();
+  if (!cleaned) return "/admin";
+  const withSlash = cleaned.startsWith("/") ? cleaned : `/${cleaned}`;
+  const trimmed = withSlash.replace(/\/+$/, "") || "/admin";
+  if (trimmed.includes("//") || /(^|\/)\.\.?(\/|$)/.test(trimmed)) return "/admin";
+  return /^\/[a-z0-9][a-z0-9/_-]{1,63}$/i.test(trimmed) ? trimmed : "/admin";
+}
+const ADMIN_ROUTE = parseAdminRoute(process.env.ADMIN_ROUTE);
 const CUSTOM_ADMIN_ROUTE = ADMIN_ROUTE.toLowerCase() !== "/admin";
 
 // Server-level HTTP Basic Auth for the admin dashboard and its static assets.

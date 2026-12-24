@@ -106,6 +106,41 @@
   outline-offset: 2px;
 }
 
+.bc-focus-preview {
+  margin: 0.7rem 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  overflow: hidden;
+}
+
+.bc-focus-preview-head {
+  padding: 0.45rem 0.78rem;
+  border-bottom: 1px solid rgba(23, 35, 74, 0.08);
+  background: rgba(250, 247, 242, 0.85);
+}
+
+.bc-focus-preview-head small {
+  font-size: 0.72rem;
+  color: var(--soft);
+}
+
+.bc-focus-preview-head b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.bc-focus-preview-text {
+  margin: 0;
+  padding: 0.72rem 0.85rem;
+  max-height: 210px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 300 0.82rem/1.55 var(--font-ui);
+  color: var(--ink);
+}
+
 .modal-form textarea {
   width: 100%;
   min-height: 98px;

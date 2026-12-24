@@ -16,7 +16,7 @@ const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`
 /**
  * Render guest cards list with admin-only delete action and no single-pax restriction copy.
  */
-export function renderAdminGuestCardHTML(g, { admin, selected = false, side = "", waHref, fmtNum }) {
+export function renderAdminGuestCardHTML(g, { admin, canEdit = admin, selected = false, side = "", waHref, fmtNum }) {
   const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
   const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
   const rawMax = Math.max(1, +g.max || 1);
@@ -53,7 +53,7 @@ export function renderAdminGuestCardHTML(g, { admin, selected = false, side = ""
       <button class="btn btn-sm" type="button" data-copy="${esc(g.row)}">${ic("copy")} Salin link</button>
       <button class="btn btn-sm btn-ghost" type="button" data-copy-msg="${esc(g.row)}" title="Salin teks undangan WhatsApp">${ic("message")} Pesan WA</button>
       <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} Kirim WA</a>
-      ${admin ? `<button class="icon-btn guest-edit-btn" type="button" data-guest-edit="${esc(g.row)}" aria-label="Edit undangan ${esc(g.nama)}" title="Edit undangan">${ic("edit")}</button>` : ""}
+      ${canEdit ? `<button class="icon-btn guest-edit-btn" type="button" data-guest-edit="${esc(g.row)}" aria-label="Edit undangan ${esc(g.nama)}" title="Edit undangan">${ic("edit")}</button>` : ""}
       ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
     </div>
   </article>`;

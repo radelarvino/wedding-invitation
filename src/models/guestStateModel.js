@@ -134,3 +134,11 @@ export function normalizeGuestPayload(raw = {}, fallbackMax = DEFAULT_MAX_PAX) {
 export function canPerformAdminAction(session) {
   return Boolean(session && session.role === "admin");
 }
+
+/**
+ * Guard helper: both administrators and moderators may edit guest data (pax, name, type, WA, note).
+ * Deletion, bulk actions, wish moderation, and account management remain admin-only.
+ */
+export function canEditGuest(session) {
+  return Boolean(session && (session.role === "admin" || session.role === "moderator"));
+}

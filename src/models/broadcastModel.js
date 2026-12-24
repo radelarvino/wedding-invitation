@@ -496,7 +496,7 @@ export function formatInvitationMessage(guest, settingsOrTemplate, sideMap) {
   const tpl = typeof settingsOrTemplate === "string"
     ? settingsOrTemplate
     : getTemplateForGuest(guest, settings, sideMap);
-  if (!String(tpl || "").trim()) return "";
+  if (!String(tpl || "").trim()) return buildDefaultInvitationMessage(guest, sideMap);
   return applyTemplatePlaceholders(tpl, resolveTemplateVars(guest, settings, sideMap));
 }
 
@@ -542,8 +542,7 @@ function buildGuestSheetRow(g, index, settings, sentLog, sideMap, { asXlsx = fal
   const prio = isGuestPriority(g);
   const side = detectGuestSide(g, sideMap);
   const sideLabel = GUEST_SIDE_LABELS[side] || "Belum ditentukan";
-  const customMsg = formatInvitationMessage(g, { ...settings, channel: "whatsapp" }, sideMap);
-  const fullMessage = customMsg || buildDefaultInvitationMessage(g, sideMap);
+  const fullMessage = formatInvitationMessage(g, { ...settings, channel: "whatsapp" }, sideMap);
 
   const safeFormulaCell = v => {
     const s = String(v == null ? "" : v);
@@ -703,13 +702,15 @@ function tsvCell(value) {
 export function buildSpreadsheetExportPayload(guests, settings, sideMap, { singleCategoryKey = "" } = {}) {
   const s = settings || defaultBroadcastSettings();
   const groups = buildCategoryGroups(guests, sideMap);
+  const targetList = singleCategoryKey && CATEGORY_MAP[singleCategoryKey]
+    ? (groups[singleCategoryKey] || [])
+    : (guests || []);
   const toPlainRows = list => (list || []).map((g, i) => {
     const max = getGuestEffectiveMax(g);
     const prio = isGuestPriority(g);
     const side = detectGuestSide(g, sideMap);
     const sideLabel = GUEST_SIDE_LABELS[side] || "Belum ditentukan";
-    const customMsg = formatInvitationMessage(g, { ...s, channel: "whatsapp" }, sideMap);
-    const fullMessage = customMsg || buildDefaultInvitationMessage(g, sideMap);
+    const fullMessage = formatInvitationMessage(g, { ...s, channel: "whatsapp" }, sideMap);
     return [
       i + 1,
       String(g.nama || "").trim(),
@@ -721,24 +722,18 @@ export function buildSpreadsheetExportPayload(guests, settings, sideMap, { singl
     ];
   });
 
-  if (singleCategoryKey && CATEGORY_MAP[singleCategoryKey]) {
-    const cat = CATEGORY_MAP[singleCategoryKey];
-    return {
-      headers: [...CSV_HEADERS],
-      sheets: [{ name: cat.sheetName, rows: toPlainRows(groups[cat.id] || []) }]
-    };
-  }
-
-  const sheets = [
-    { name: "Rekap Kirim Undangan", rows: toPlainRows(guests || []) },
-    ...FOUR_CATEGORIES
-      .filter(cat => (groups[cat.id] || []).length > 0)
-      .map(cat => ({ name: cat.sheetName, rows: toPlainRows(groups[cat.id]) }))
-  ];
-  if ((groups.unassigned || []).length > 0) {
-    sheets.push({ name: "Belum Ditentukan", rows: toPlainRows(groups.unassigned) });
-  }
-  return { headers: [...CSV_HEADERS], sheets };
+  // Always export a single clean sheet ("Rekap Kirim Undangan"); the 4 category sheets are managed in the dashboard.
+  return {
+    headers: [...CSV_HEADERS],
+    sheets: [{ name: "Rekap Kirim Undangan", rows: toPlainRows(targetList) }],
+    removeTabs: [
+      "Prioritas Pria",
+      "Prioritas Perempuan",
+      "Umum Pria",
+      "Umum Perempuan",
+      "Belum Ditentukan"
+    ]
+  };
 }
 
 export function buildSheetsTsv(guests, settings, sideMap) {

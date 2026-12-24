@@ -38,6 +38,7 @@ const state = {
 };
 let mfaChallenge = "";
 const isAdmin = () => state.role === "admin";
+const canEditGuest = () => state.role === "admin" || state.role === "moderator";
 const isAuthError = err => /sesi berakhir|sesi admin tidak valid|token tidak valid|silakan masuk kembali/i.test((err && err.message) || "");
 
 /* ---------- demo ---------- */
@@ -178,7 +179,7 @@ function openSpreadsheetResultModal({ title, subtitle, url = "", tabs = [], tsv 
     ${tabHtml}
     ${errHtml}
     <div class="modal-info">
-      <span>Format kolom rapi: <b>No · Nama Tamu · Pihak Mempelai · Tipe Undangan · Kode · Maks Tamu · Kata Pengantar + Link Undangan</b> (${fmtNum(rowCount)} baris).</span>
+      <span>Format 1 sheet rapi (<b>Rekap Kirim Undangan</b>): <b>No · Nama Tamu · Pihak Mempelai · Tipe Undangan · Kode · Maks Tamu · Kata Pengantar + Link Undangan</b> (${fmtNum(rowCount)} baris).</span>
     </div>
     <div class="modal-actions">
       ${openBtn}
@@ -215,7 +216,7 @@ async function exportToGoogleSpreadsheet(singleCategoryKey = "") {
   if (state.demo) {
     openSpreadsheetResultModal({
       title: "Siap ditempel ke Google Spreadsheet",
-      subtitle: "Mode demo tidak terhubung ke Spreadsheet langsung. Klik <b>Salin Tabel</b> lalu tempel (<code>Ctrl+V</code>) di sel <code>A1</code> Google Sheets—semua 7 kolom dan teks pesan langsung tertata rapi.",
+      subtitle: "Mode demo tidak terhubung ke Spreadsheet langsung. Klik <b>Salin Tabel</b> lalu tempel (<code>Ctrl+V</code>) di sel <code>A1</code> Google Sheets—semua 7 kolom tertata rapi dalam 1 sheet.",
       tsv,
       rowCount: targets.length
     });
@@ -225,7 +226,7 @@ async function exportToGoogleSpreadsheet(singleCategoryKey = "") {
   if (!isAdmin()) {
     openSpreadsheetResultModal({
       title: "Salin ke Google Spreadsheet",
-      subtitle: "Hanya administrator yang dapat menulis tab langsung ke Spreadsheet. Anda tetap dapat menyalin tabel rapi 7 kolom ini ke Google Sheets.",
+      subtitle: "Hanya administrator yang dapat menulis langsung ke Spreadsheet. Anda tetap dapat menyalin tabel 7 kolom ini ke Google Sheets.",
       tsv,
       rowCount: targets.length
     });
@@ -238,19 +239,24 @@ async function exportToGoogleSpreadsheet(singleCategoryKey = "") {
     topBtn.disabled = true;
     topBtn.innerHTML = `${ic("refresh")} Mengirim…`;
   }
-  toast("Menyiapkan tab rapi di Google Spreadsheet…");
+  toast("Menyiapkan 1 sheet rapi di Google Spreadsheet…");
 
   try {
     const res = await apiPost({
       action: "exportspreadsheet",
       headers: payload.headers,
-      sheets: payload.sheets
+      sheets: payload.sheets,
+      removeTabs: payload.removeTabs || []
     });
     const url = (res && res.url) || "";
     const tabs = (res && Array.isArray(res.tabs)) ? res.tabs : payload.sheets.map(s => s.name);
+    const removed = (res && Array.isArray(res.removedTabs)) ? res.removedTabs : [];
+    const removedNote = removed.length
+      ? ` Tab lama yang dihapus: <b>${removed.map(esc).join("</b>, <b>")}</b>.`
+      : " Ke-4 kategori dikelola langsung dari dashboard Admin &amp; Moderator.";
     openSpreadsheetResultModal({
       title: "Berhasil diekspor ke Google Spreadsheet",
-      subtitle: "Semua kolom sudah dirapikan (header dibekukan, filter aktif, lebar kolom &amp; teks terbungkus rapi) agar mudah menyalin <b>Kata Pengantar + Link Undangan</b>.",
+      subtitle: `Semua 7 kolom tamu (termasuk <b>Kata Pengantar + Link Undangan</b>) sudah dirapikan dalam 1 tab <b>Rekap Kirim Undangan</b>.${removedNote}`,
       url,
       tabs,
       tsv,
@@ -715,6 +721,7 @@ function renderGuests() {
     return;
   }
   const admin = isAdmin();
+  const canEdit = canEditGuest();
   const bc = ensureBroadcastState();
   $("#guestList").innerHTML = list.map(g => {
     const isSelected = admin && state.selectedGuestRows.has(String(g.row));
@@ -722,7 +729,7 @@ function renderGuests() {
       ? bc.detectGuestSide(g, state.guestSideMap)
       : (g.sisi || "");
     if (window.AdminMVC && typeof window.AdminMVC.renderAdminGuestCardHTML === "function") {
-      return window.AdminMVC.renderAdminGuestCardHTML(g, { admin, selected: isSelected, side, waHref, fmtNum });
+      return window.AdminMVC.renderAdminGuestCardHTML(g, { admin, canEdit, selected: isSelected, side, waHref, fmtNum });
     }
     const confirmClass = g.konfirmasi === "Hadir" ? "ok" : g.konfirmasi === "Tidak dapat hadir" ? "no" : "wait";
     const confirmLabel = g.konfirmasi === "Hadir" ? "Hadir" : g.konfirmasi === "Tidak dapat hadir" ? "Berhalangan" : "Belum konfirmasi";
@@ -751,7 +758,7 @@ function renderGuests() {
       <div class="guest-actions">
         <button class="btn btn-sm" type="button" data-copy="${esc(g.row)}">${ic("copy")} Salin link</button>
         <a class="btn btn-sm btn-ghost" href="${esc(waHref(g))}" target="_blank" rel="noopener">${ic("wa")} WhatsApp</a>
-        ${admin ? `<button class="icon-btn guest-edit-btn" type="button" data-guest-edit="${esc(g.row)}" aria-label="Edit undangan ${esc(g.nama)}" title="Edit undangan">${ic("edit")}</button>` : ""}
+        ${canEdit ? `<button class="icon-btn guest-edit-btn" type="button" data-guest-edit="${esc(g.row)}" aria-label="Edit undangan ${esc(g.nama)}" title="Edit undangan">${ic("edit")}</button>` : ""}
         ${admin ? `<button class="icon-btn guest-delete-btn" type="button" data-guest-delete="${esc(g.row)}" aria-label="Hapus peserta ${esc(g.nama)}" title="Hapus peserta">${ic("trash")}</button>` : ""}
       </div>
     </article>`;
@@ -919,7 +926,7 @@ $("#guestList").addEventListener("click", async e => {
 
   const editBtn = e.target.closest("[data-guest-edit]");
   if (editBtn) {
-    if (!isAdmin()) return toast("Hanya administrator yang dapat mengubah data undangan.");
+    if (!canEditGuest()) return toast("Hanya administrator atau moderator yang dapat mengubah data undangan.");
     const g = findGuestByRow(editBtn.dataset.guestEdit);
     if (g) openEditGuestModal(g);
     return;
@@ -1310,7 +1317,7 @@ function syncBroadcastPreviewOnly() {
   const filledCats = (bc.FOUR_CATEGORIES || []).filter(c => Boolean(String(catTemplates[c.id] || "").trim())).length;
   const filledBadge = $("#panel-broadcast .bc-filled-badge");
   if (filledBadge) {
-    filledBadge.textContent = `${fmtNum(filledCats)} / 4 kategori terisi`;
+    filledBadge.textContent = `${fmtNum(filledCats)} / 4 kustom`;
     filledBadge.classList.toggle("is-complete", filledCats === 4);
   }
   $$("#panel-broadcast .bc-cat-card").forEach(card => {
@@ -1318,8 +1325,8 @@ function syncBroadcastPreviewOnly() {
     const st = card.querySelector(".bc-cat-msg-state");
     if (btn && st) {
       const filled = Boolean(String(catTemplates[btn.dataset.bcSideFilter] || "").trim());
-      st.textContent = filled ? "Pesan siap" : "Belum ditulis";
-      st.classList.toggle("is-ready", filled);
+      st.textContent = filled ? "Pesan kustom" : "Default siap";
+      st.classList.add("is-ready");
     }
   });
 
@@ -1367,8 +1374,11 @@ function syncBroadcastPreviewOnly() {
         ? bc.buildMailtoHref(guest, s, state.guestSideMap)
         : bc.buildWaHref(guest, s, state.guestSideMap);
     }
+    const focusMsg = bc.formatInvitationMessage(guest, s, state.guestSideMap);
+    const focusPreview = $("#panel-broadcast .bc-focus-preview-text");
+    if (focusPreview) focusPreview.textContent = focusMsg;
     const copyMsgBtn = $("#panel-broadcast .bc-focus-compact [data-bc-copy-msg]");
-    if (copyMsgBtn) copyMsgBtn.disabled = !bc.formatInvitationMessage(guest, s, state.guestSideMap).trim();
+    if (copyMsgBtn) copyMsgBtn.disabled = !focusMsg.trim();
   }
   $$("#panel-broadcast [data-bc-mark-click]").forEach(el => {
     const g = findGuestByRow(el.dataset.bcMarkClick);
@@ -1799,7 +1809,7 @@ function openAccountForm(account) {
     <button class="modal-close" type="button" data-close aria-label="Tutup">${ic("x")}</button>
     <p class="eyebrow">Hak akses</p>
     <h2>${reset ? "Reset password" : "Buat akun moderator"}</h2>
-    <p class="modal-sub">${reset ? "Buat password baru untuk akun moderator ini." : "Akun moderator dapat melihat data tamu dan memantau ucapan, tetapi tidak dapat menambah tamu atau mengelola akun."}</p>
+    <p class="modal-sub">${reset ? "Buat password baru untuk akun moderator ini." : "Akun moderator dapat melihat & mengubah data tamu (termasuk jumlah pax), mengelola pratinjau kata pengantar, serta menyalin tautan/pesan undangan. Tidak dapat menambah/menghapus tamu atau mengelola akun."}</p>
     <form id="accountForm" class="modal-form">
       ${reset ? `<div class="modal-info"><span>Akun: <b>@${esc(account.username)}</b></span><span>Nama: <b>${esc(account.nama)}</b></span></div>` : `
         <div class="field"><label for="acName">Nama moderator</label><input id="acName" name="nama" maxlength="60" placeholder="cth. Sari Kusuma" required></div>
@@ -1915,8 +1925,8 @@ function rebuildGuestLink(g) {
 }
 
 function openEditGuestModal(guest) {
-  if (!isAdmin() || !window.AdminMVC || typeof window.AdminMVC.renderEditGuestModalHTML !== "function") {
-    toast("Hanya administrator yang dapat mengubah data undangan.");
+  if (!canEditGuest() || !window.AdminMVC || typeof window.AdminMVC.renderEditGuestModalHTML !== "function") {
+    toast("Hanya administrator atau moderator yang dapat mengubah data undangan.");
     return;
   }
   const bc = ensureBroadcastState();
