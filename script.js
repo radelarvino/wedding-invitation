@@ -925,19 +925,36 @@ function renderContent() {
 }
 
 /**
- * Merender tiga kartu rekening dari CONFIG.accounts.
+ * Merender 2 kartu pada bagian E-Gift: 1 kartu BCA dan 1 kartu Alamat pengiriman hadiah.
  */
 function renderGifts() {
   const giftBox = $("#giftBox");
   if (!giftBox) return;
-  const accounts = (Array.isArray(CONFIG.accounts) ? CONFIG.accounts : []).slice(0, 3);
-  giftBox.innerHTML = accounts.map((g, i) => `<article class="card gift tilt reveal" style="--d:${i * 90}ms">
+  const accounts = (Array.isArray(CONFIG.accounts) ? CONFIG.accounts : [])
+    .map((g, i) => ({ ...g, _idx: i }))
+    .filter(g => !/dana/i.test(`${g.label || ""} ${g.bank || ""}`));
+  const acc = accounts[0] || { label: "BCA", bank: "BCA", number: "5425198375", holder: "Denayu Tiara Annisa Faisal", _idx: 0 };
+  const addr = CONFIG.giftAddress && typeof CONFIG.giftAddress === "object"
+    ? CONFIG.giftAddress
+    : { label: "Alamat", recipient: "Denayu Tiara Annisa Faisal", address: "" };
+
+  const bcaCard = `<article class="card gift gift--bank tilt reveal" style="--d:0ms">
     <span class="gift-icon">${ic("gift")}</span>
-    <b>${esc(g.label || g.bank || "Rekening")}</b>
-    <p>${esc(g.bank || "")}${g.holder ? " a.n. " + esc(g.holder) : ""}</p>
-    <div class="no">${esc(g.number || "TODO")}</div>
-    <button class="btn ghost" type="button" data-c="${i}">${ic("copy")} Salin</button>
-  </article>`).join("");
+    <b>${esc(acc.label || acc.bank || "BCA")}</b>
+    ${acc.holder ? `<p class="gift-holder">a/n ${esc(acc.holder)}</p>` : ""}
+    <div class="no">${esc(acc.number || "")}</div>
+    <button class="btn ghost" type="button" data-c="${acc._idx}">${ic("copy")} Salin</button>
+  </article>`;
+
+  const addrCard = `<article class="card gift gift--address tilt reveal" style="--d:90ms">
+    <span class="gift-icon">${ic("pin")}</span>
+    <b>${esc(addr.label || "Alamat")}</b>
+    ${addr.recipient ? `<p class="gift-addr-recipient">${esc(addr.recipient)}</p>` : ""}
+    <div class="no gift-addr-text">${esc(addr.address || "")}</div>
+    <button class="btn ghost" type="button" data-gift-address>${ic("copy")} Salin alamat</button>
+  </article>`;
+
+  giftBox.innerHTML = bcaCard + addrCard;
   initEventPointer(giftBox);
 }
 
@@ -2189,6 +2206,63 @@ if (jSelect) {
   };
 }
 
+function openRsvpConfirmModal({ nama, hadir, jumlah }) {
+  const modal = $("#rsvpConfirmModal");
+  const okBtn = $("#rsvpConfirmOk");
+  const cancelBtn = $("#rsvpConfirmCancel");
+  if (!modal || !okBtn) return Promise.resolve(true);
+
+  const namaEl = $("#rsvpConfirmNama");
+  const hadirEl = $("#rsvpConfirmHadir");
+  const jumlahEl = $("#rsvpConfirmJumlah");
+  if (namaEl) namaEl.textContent = nama || "—";
+  if (hadirEl) hadirEl.textContent = hadir || "—";
+  if (jumlahEl) jumlahEl.textContent = hadir === "Hadir" ? `${jumlah} orang` : "-";
+
+  const prevFocus = document.activeElement;
+  modal.hidden = false;
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("rsvp-modal-open");
+
+  return new Promise(resolve => {
+    let settled = false;
+    const close = result => {
+      if (settled) return;
+      settled = true;
+      modal.hidden = true;
+      modal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("rsvp-modal-open");
+      modal.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKeydown);
+      if (!result && prevFocus && typeof prevFocus.focus === "function") {
+        try {
+          prevFocus.focus({ preventScroll: true });
+        } catch (_) {}
+      }
+      resolve(result);
+    };
+    const onClick = ev => {
+      if (ev.target.closest("#rsvpConfirmOk")) close(true);
+      else if (ev.target.closest("[data-rsvp-cancel]")) close(false);
+    };
+    const onKeydown = ev => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        close(false);
+      }
+    };
+    modal.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKeydown);
+    setTimeout(() => {
+      if (cancelBtn && typeof cancelBtn.focus === "function") {
+        try {
+          cancelBtn.focus({ preventScroll: true });
+        } catch (_) {}
+      }
+    }, 0);
+  });
+}
+
 const rsvpForm = $("#rsvpForm");
 if (rsvpForm) {
   rsvpForm.addEventListener("submit", async e => {
@@ -2225,6 +2299,11 @@ if (rsvpForm) {
         return;
       }
       jumlah = requested;
+    }
+    const isFirstSubmission = !(first && first.hadir);
+    if (isFirstSubmission) {
+      const confirmed = await openRsvpConfirmModal({ nama, hadir, jumlah });
+      if (!confirmed) return;
     }
     const data = {
       action: "rsvp",
@@ -2308,6 +2387,17 @@ document.addEventListener("click", e => {
     if (acc) {
       setTimeout(() => {
         copyText(acc.number || "").then(ok => toast(ok ? "Nomor tersalin" : "Gagal menyalin, salin manual"));
+      }, 0);
+    }
+    return;
+  }
+
+  const giftAddrBtn = e.target.closest("[data-gift-address]");
+  if (giftAddrBtn) {
+    const addr = CONFIG.giftAddress && CONFIG.giftAddress.address ? String(CONFIG.giftAddress.address) : "";
+    if (addr) {
+      setTimeout(() => {
+        copyText(addr).then(ok => toast(ok ? "Alamat tersalin" : "Gagal menyalin, salin manual"));
       }, 0);
     }
     return;

@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="style.css?v=112">
 <link rel="stylesheet" href="curtain.css?v=82">
 <link rel="stylesheet" href="src/styles/tokens.css?v=5">
-<link rel="stylesheet" href="src/styles/layout.css?v=10">
+<link rel="stylesheet" href="src/styles/layout.css?v=17">
 <link rel="stylesheet" href="src/styles/motion.css?v=3">
 </head>
 <body class="locked">
@@ -317,7 +317,6 @@
           <div class="field"><label for="k">Kehadiran</label><select id="k"><option value="Hadir" selected>Hadir</option><option value="Tidak dapat hadir">Tidak dapat hadir</option></select></div>
           <div class="field"><label id="jl" for="j">Jumlah tamu</label><select id="j"></select></div>
         </div>
-        <p class="rsvp-note" id="rsvpNote">Kehadiran dan jumlah tamu hanya dapat dikirim satu kali. Ucapan &amp; doa masih bisa diubah setelahnya.</p>
         <div class="field"><label for="u">Ucapan &amp; doa</label><textarea id="u" rows="3" maxlength="300" placeholder="Tulis ucapan &amp; doa restu Anda..."></textarea></div>
         <button class="btn" type="submit" id="sbtn"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> Kirim konfirmasi</button>
         <div id="msg" role="status" aria-live="polite"></div>
@@ -388,11 +387,30 @@
 </section>
 </main>
 
+<div id="rsvpConfirmModal" class="rsvp-confirm" hidden aria-hidden="true">
+  <div class="rsvp-confirm__backdrop" data-rsvp-cancel></div>
+  <div class="rsvp-confirm__card" role="alertdialog" aria-modal="true" aria-labelledby="rsvpConfirmTitle" aria-describedby="rsvpConfirmDesc">
+    <p class="rsvp-confirm__eyebrow">Pengumuman RSVP</p>
+    <h3 id="rsvpConfirmTitle" class="rsvp-confirm__title">Pastikan Data Sudah Benar</h3>
+    <div id="rsvpConfirmDesc" class="rsvp-confirm__announce" role="alert"><strong>PERHATIAN:</strong> Konfirmasi kehadiran dan jumlah tamu hanya dapat dikirim 1 kali setelah dikirim. harap perhatikan saat pengisian kehadiran dan jumlah tamu</div>
+    <dl class="rsvp-confirm__summary">
+      <div><dt>Nama</dt><dd id="rsvpConfirmNama">—</dd></div>
+      <div><dt>Kehadiran</dt><dd id="rsvpConfirmHadir">—</dd></div>
+      <div><dt>Jumlah tamu</dt><dd id="rsvpConfirmJumlah">—</dd></div>
+    </dl>
+    <p class="rsvp-confirm__sub">Ucapan &amp; doa restu tetap dapat diperbarui setelah konfirmasi dikirim.</p>
+    <div class="rsvp-confirm__actions">
+      <button class="btn ghost" id="rsvpConfirmCancel" type="button" data-rsvp-cancel>Periksa kembali</button>
+      <button class="btn" id="rsvpConfirmOk" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> Ya, kirim sekarang</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=4"></script>
+<script src="config.js?v=6"></script>
 <script type="module" src="src/controllers/appController.js?v=9"></script>
-<script src="script.js?v=90"></script>
+<script src="script.js?v=95"></script>
 <script src="curtain.js?v=73"></script>
 </body>
 </html>

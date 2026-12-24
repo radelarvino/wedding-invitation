@@ -84,9 +84,11 @@ function setAdminHeaders(res) {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("Pragma", "no-cache");
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
-  res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
-  res.setHeader("Content-Security-Policy", "frame-ancestors 'none';");
+  if (IS_PROD) {
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'none';");
+  }
 }
 
 function adminBasicAuth(_req, res, next) {

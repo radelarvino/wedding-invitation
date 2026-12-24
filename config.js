@@ -19,13 +19,15 @@ window.WEDDING_CONFIG = {
   // Halaman pengalihan setelah peringatan undangan private.
   // TODO: isi URL tujuan (mis. halaman depan situs) sebelum publikasi.
   REDIRECT_URL: "",
-  // Tiga kartu rekening pada bagian Hadiah.
-  // TODO: ganti nomor dan nama pemilik dengan data sebenarnya.
+  // Data bagian E-Gift: 1 rekening BCA dan alamat kirim kado.
   accounts: [
-    { label: "BCA", bank: "BCA", number: "TODO", holder: "Ramiz Qudamah" },
-    { label: "BCA", bank: "BCA", number: "TODO", holder: "Denayu Tiara" },
-    { label: "Dana", bank: "Dana", number: "TODO", holder: "Ramiz Qudamah" }
-  ]
+    { label: "BCA", bank: "BCA", number: "5425198375", holder: "Denayu Tiara Annisa Faisal" }
+  ],
+  giftAddress: {
+    label: "Alamat",
+    recipient: "Denayu Tiara Annisa Faisal",
+    address: "Jl. Rela No.20 RT/RW 006/009 Kel. Menteng Atas, Kec. Setiabudi, Jakarta Selatan 12960"
+  }
 };
 
 /* Default mode: tamu umum (Tasyakuran saja).

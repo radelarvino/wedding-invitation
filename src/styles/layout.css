@@ -9,16 +9,20 @@
   display: none !important;
 }
 
-/* 2. Unified control icon colors: arrows = pause button across all breakpoints */
+/* 2. Unified control icon colors & hover animation matching #audioBtn (music button) */
 #rsvp.s-rsvp .stage.s-wish .pp,
 #rsvp.s-rsvp .stage.s-wish .nav,
 #acara.s-event-location .ev-book-nav .ev-book-btn,
 #pillBtn {
   color: var(--control-icon-color) !important;
   border-color: var(--control-border-color) !important;
+  background: transparent !important;
   box-shadow: none !important;
   filter: none !important;
   text-shadow: none !important;
+  outline: none !important;
+  translate: 0 0;
+  transition: color 0.25s, border-color 0.25s, background 0.25s, translate 0.25s, transform 0.25s, opacity 0.3s, visibility 0.3s !important;
 }
 
 #rsvp.s-rsvp .stage.s-wish .pp:hover,
@@ -31,9 +35,16 @@
 #pillBtn:focus-visible {
   color: var(--control-icon-hover-color) !important;
   border-color: var(--control-border-hover-color) !important;
-  background: var(--control-hover-bg) !important;
-  outline: 2px solid var(--control-icon-color);
-  outline-offset: 2px;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  translate: 0 -2px;
+}
+
+#pillBtn:hover,
+#pillBtn:focus-visible {
+  color: var(--pink-2) !important;
+  border-color: rgba(247, 182, 202, 0.85) !important;
 }
 
 #rsvp.s-rsvp .stage.s-wish .pp .ic,
@@ -43,6 +54,19 @@
   color: inherit !important;
   stroke: currentColor !important;
   filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #rsvp.s-rsvp .stage.s-wish .pp:hover,
+  #rsvp.s-rsvp .stage.s-wish .pp:focus-visible,
+  #rsvp.s-rsvp .stage.s-wish .nav:hover,
+  #rsvp.s-rsvp .stage.s-wish .nav:focus-visible,
+  #acara.s-event-location .ev-book-nav .ev-book-btn:hover,
+  #acara.s-event-location .ev-book-nav .ev-book-btn:focus-visible,
+  #pillBtn:hover,
+  #pillBtn:focus-visible {
+    translate: 0 0;
+  }
 }
 
 /* 3. Symmetric Wedding Event Book (high specificity overrides legacy style.css
@@ -694,12 +718,22 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-bt
   grid-template-columns: minmax(0, 1fr) !important;
   align-items: center !important;
   margin-inline: auto !important;
-  padding: 0.45rem 4px 2.75rem !important;
+  padding: 0.45rem 4px 3.95rem !important;
   overflow: hidden !important;
   overflow-x: hidden !important;
   scroll-snap-type: none !important;
   overscroll-behavior-x: auto !important;
   touch-action: pan-y !important;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .pp {
+  bottom: 0.35rem !important;
+  translate: 0 0;
+}
+
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .pp:hover,
+#rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .pp:focus-visible {
+  translate: 0 -2px;
 }
 
 #rsvp.s-rsvp .stage.s-wish[data-wish-deck="1"] .car > .wish,
@@ -830,21 +864,21 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-bt
 
 @media (max-width: 639.98px) {
   #hadiah.s-gift > .closing-florals {
-    height: calc(clamp(58px, 17vw, 78px) + 2rem);
+    height: calc(clamp(58px, 17vw, 78px) + 5.75rem + env(safe-area-inset-bottom, 0px));
   }
 
   #hadiah.s-gift .closing-flower {
     width: clamp(58px, 17vw, 78px);
-    bottom: 1.35rem;
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
     opacity: 0.86;
   }
 
   #hadiah.s-gift .closing-flower--bl {
-    left: -0.15rem;
+    left: 0.35rem;
   }
 
   #hadiah.s-gift .closing-flower--br {
-    right: -0.15rem;
+    right: 0.35rem;
   }
 }
 
@@ -852,5 +886,276 @@ html body.is-priority-guest #acara.s-event-location #ev .ev-combined-leaf .ev-bt
   #hadiah.s-gift .closing-flower {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* 5. RSVP one-time submission confirmation dialog & bordered announcement box */
+.rsvp-confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: grid;
+  place-items: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  overflow-y: auto;
+}
+
+.rsvp-confirm[hidden] {
+  display: none;
+}
+
+.rsvp-confirm__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 17, 38, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.rsvp-confirm__card {
+  position: relative;
+  z-index: 1;
+  width: min(460px, 100%);
+  padding: clamp(1.5rem, 4vw, 2.2rem) clamp(1.25rem, 4vw, 1.9rem);
+  border-radius: 22px;
+  border: 1px solid rgba(247, 182, 202, 0.38);
+  background: linear-gradient(160deg, rgba(19, 34, 74, 0.97), rgba(11, 22, 51, 0.98));
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--cream, #f5ecdc);
+  text-align: center;
+  animation: rsvpConfirmIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rsvpConfirmIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.rsvp-confirm__eyebrow {
+  margin: 0;
+  font: 600 0.66rem/1.4 var(--font-ui, "Jost", sans-serif);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--pink-2, #f7b6ca);
+}
+
+.rsvp-confirm__title {
+  margin: 0.45rem 0 0.9rem;
+  font: 500 clamp(1.45rem, 4vw, 1.85rem)/1.2 var(--font-display, "Cormorant Garamond", serif);
+  color: var(--cream-2, #fff8ee);
+}
+
+.rsvp-confirm__announce {
+  margin: 0 auto 1rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  border: 1.5px solid rgba(247, 182, 202, 0.72);
+  background: rgba(247, 182, 202, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font: 400 0.9rem/1.6 var(--font-ui, "Jost", sans-serif);
+  color: var(--cream-2, #fff8ee);
+  text-align: center;
+}
+
+.rsvp-confirm__announce strong {
+  color: #ffc5d9;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.rsvp-confirm__summary {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(247, 182, 202, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  text-align: left;
+}
+
+.rsvp-confirm__summary > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  font: 400 0.86rem/1.4 var(--font-ui, "Jost", sans-serif);
+}
+
+.rsvp-confirm__summary dt {
+  color: rgba(245, 236, 220, 0.68);
+  flex-shrink: 0;
+}
+
+.rsvp-confirm__summary dd {
+  margin: 0;
+  color: var(--cream-2, #fff8ee);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.rsvp-confirm__sub {
+  margin: 0 0 1.2rem;
+  font: 400 0.78rem/1.5 var(--font-ui, "Jost", sans-serif);
+  color: rgba(245, 236, 220, 0.68);
+}
+
+.rsvp-confirm__actions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.rsvp-confirm__actions .btn {
+  flex: 1 1 150px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.rsvp-confirm__actions .btn.ghost {
+  background: transparent;
+  color: var(--cream-2, #fff8ee);
+  border: 1px solid rgba(247, 182, 202, 0.45);
+}
+
+.rsvp-confirm__actions .btn.ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(247, 182, 202, 0.8);
+}
+
+body.rsvp-modal-open {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rsvp-confirm__card {
+    animation: none;
+  }
+}
+
+/* 6. E-Gift 2-box layout: 1 combined BCA card + 1 Alamat card */
+#hadiah.s-gift .gifts {
+  max-width: 820px;
+  gap: clamp(0.95rem, 2.2vw, 1.35rem) !important;
+}
+
+@media (min-width: 600px) {
+  #hadiah.s-gift .gifts {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+#hadiah.s-gift .gift.gift--bank,
+#hadiah.s-gift .gift.gift--address {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: center !important;
+  gap: 0.45rem !important;
+  height: 100%;
+  padding: 1.65rem 1.85rem !important;
+  border-radius: 18px !important;
+  box-sizing: border-box !important;
+}
+
+#hadiah.s-gift .gift.gift--bank .gift-icon,
+#hadiah.s-gift .gift.gift--address .gift-icon {
+  margin: 0 0 0.25rem !important;
+}
+
+#hadiah.s-gift .gift.gift--bank b,
+#hadiah.s-gift .gift.gift--address b {
+  margin: 0 !important;
+  text-align: center !important;
+}
+
+#hadiah.s-gift .gift.gift--bank .gift-holder,
+#hadiah.s-gift .gift.gift--address .gift-addr-recipient {
+  margin: 0 !important;
+  font: 400 0.84rem/1.45 var(--font-ui) !important;
+  text-align: center !important;
+  color: var(--soft);
+}
+
+#hadiah.s-gift .gift.gift--bank .no,
+#hadiah.s-gift .gift.gift--address .no {
+  width: 100%;
+  margin: 0.35rem 0 0.95rem !important;
+  text-align: center !important;
+  word-break: break-word !important;
+}
+
+#hadiah.s-gift .gift.gift--bank .no {
+  font: 600 1.08rem/1.4 var(--font-ui) !important;
+  letter-spacing: 0.06em !important;
+}
+
+#hadiah.s-gift .gift.gift--address .gift-addr-text {
+  max-width: 32ch;
+  font: 600 0.86rem/1.6 var(--font-ui) !important;
+  letter-spacing: 0.01em !important;
+  text-wrap: balance;
+}
+
+#hadiah.s-gift .gift.gift--bank .btn,
+#hadiah.s-gift .gift.gift--bank .btn[data-c],
+#hadiah.s-gift .gift.gift--address .btn,
+#hadiah.s-gift .gift.gift--address .btn[data-gift-address] {
+  align-self: center !important;
+  margin: auto 0 0 !important;
+  padding: 0.6rem 1.35rem !important;
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+
+@media (max-width: 599.98px) {
+  #hadiah.s-gift .gifts {
+    grid-template-columns: 1fr !important;
+    max-width: 430px;
+    gap: 0.85rem !important;
+  }
+
+  #hadiah.s-gift .gift.gift--bank,
+  #hadiah.s-gift .gift.gift--address {
+    padding: 1.45rem 1.5rem !important;
+    gap: 0.4rem !important;
+  }
+
+  #hadiah.s-gift .gift.gift--bank .gift-icon,
+  #hadiah.s-gift .gift.gift--address .gift-icon {
+    width: 42px !important;
+    height: 42px !important;
+    margin: 0 0 0.2rem !important;
+  }
+
+  #hadiah.s-gift .gift.gift--bank .no,
+  #hadiah.s-gift .gift.gift--address .no {
+    margin: 0.3rem 0 0.85rem !important;
+  }
+
+  #hadiah.s-gift .gift.gift--address .gift-addr-text {
+    max-width: 30ch;
+    font-size: 0.84rem !important;
+    line-height: 1.55 !important;
+  }
+
+  #hadiah.s-gift .gift.gift--bank .btn,
+  #hadiah.s-gift .gift.gift--bank .btn[data-c],
+  #hadiah.s-gift .gift.gift--address .btn,
+  #hadiah.s-gift .gift.gift--address .btn[data-gift-address] {
+    min-height: 38px !important;
+    padding: 0.55rem 1.25rem !important;
   }
 }
