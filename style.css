@@ -20862,3 +20862,87 @@ html #cerita {
     --fw: clamp(64px, 19vw, 92px);
   }
 }
+
+/* =====================================================================
+   MEMPELAI RINGKAS DI PONSEL: Bride & Groom berdampingan dalam satu layar
+   ===================================================================== */
+@media (max-width: 599.98px) {
+  html body #mempelai { padding-block: clamp(40px, 7svh, 64px) clamp(56px, 9svh, 88px); }
+  html body #mempelai .wrap { padding-inline: clamp(10px, 3vw, 18px); }
+  html body #mempelai .sec-head { margin: 0 0 clamp(12px, 2.4svh, 22px); }
+
+  html body #mempelai #pair.pair {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 1.25rem minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    align-items: start !important;
+    justify-items: stretch !important;
+    gap: 0 clamp(2px, 1vw, 8px) !important;
+    width: 100% !important;
+    max-width: 30rem;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+  html body #mempelai #pair::before,
+  html body #mempelai #pair::after,
+  html body #mempelai #pair .amp::before,
+  html body #mempelai #pair .amp::after { content: none !important; }
+
+  html body #mempelai #pair > .person {
+    grid-row: 1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    justify-content: flex-start;
+    text-align: center;
+  }
+  html body #mempelai #pair > .person:first-child { grid-column: 1 !important; }
+  html body #mempelai #pair > .person:last-child { grid-column: 3 !important; }
+  html body #mempelai #pair > .amp {
+    grid-row: 1 !important;
+    grid-column: 2 !important;
+    align-self: start;
+    justify-self: center;
+    width: auto !important;
+    margin: clamp(92px, 27vw, 132px) 0 0 !important;
+    padding: 0 !important;
+    font-size: clamp(1.5rem, 7vw, 2.1rem) !important;
+  }
+
+  html body #mempelai #pair .role-tag {
+    margin: 0 0 8px !important;
+    font-size: clamp(1.25rem, 6vw, 1.7rem) !important;
+  }
+  html body #mempelai #pair .person .ph {
+    width: 100% !important;
+    max-width: 11.5rem !important;
+    margin: 0 auto !important;
+  }
+  html body #mempelai #pair .person .ph > img { object-position: center top !important; }
+  html body #mempelai #pair > .person .ph > .floral.flower { --fw: clamp(38px, 12vw, 56px); }
+
+  html body #mempelai #pair .person h3 {
+    margin: clamp(10px, 1.8svh, 16px) 0 6px !important;
+    padding: 0 !important;
+    font-size: clamp(1.05rem, 5vw, 1.45rem) !important;
+    line-height: 1.2 !important;
+    text-wrap: balance;
+  }
+  html body #mempelai #pair .person .parents {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: clamp(.72rem, 3.2vw, .9rem) !important;
+    line-height: 1.5 !important;
+    text-wrap: balance;
+  }
+}
+
+/* Kelopak tidak menimpa nama dan orang tua mempelai. */
+@media (max-width: 599.98px) {
+  html body #mempelai { position: relative; z-index: 40; }
+}
+@media (max-width: 599.98px) {
+  html body #pill, html body #audioBtn { z-index: 44; }
+}
