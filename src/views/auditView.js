@@ -5,7 +5,7 @@
  * - Safe shareable CSV export (excludes Akun hashes/salts)
  */
 
-import { AUDIT_SAFETY_NOTES, RINGKASAN_FORMULAS } from "../models/auditModel.js?v=1";
+import { AUDIT_SAFETY_NOTES, RINGKASAN_FORMULAS } from "../models/auditModel.js?v=2";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
   "&": "&amp;",

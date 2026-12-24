@@ -24,11 +24,11 @@ import * as BroadcastModel from "../models/broadcastModel.js?v=10";
 import {
   renderBroadcastPanelHTML,
   renderAutomationGuideModalHTML
-} from "../views/broadcastView.js?v=9";
-import * as AuditModel from "../models/auditModel.js?v=1";
-import { renderAuditPanelHTML } from "../views/auditView.js?v=1";
+} from "../views/broadcastView.js?v=10";
+import * as AuditModel from "../models/auditModel.js?v=2";
+import { renderAuditPanelHTML } from "../views/auditView.js?v=2";
 import * as CsvImportModel from "../models/csvImportModel.js?v=3";
-import { renderCsvImportModalHTML } from "../views/csvImportView.js?v=3";
+import { renderCsvImportModalHTML } from "../views/csvImportView.js?v=4";
 
 const inFlightDeletes = new Set();
 const inFlightWishEdits = new Set();

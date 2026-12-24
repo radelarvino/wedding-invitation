@@ -6,7 +6,7 @@
  * - Provides locale-safe Google Sheets Ringkasan formula fixes (comma & semicolon)
  */
 
-import { buildSyncedGuestLink, getGuestEffectiveMax, isGuestPriority } from "./broadcastModel.js?v=4";
+import { buildSyncedGuestLink, getGuestEffectiveMax, isGuestPriority } from "./broadcastModel.js?v=10";
 
 export const AUDIT_SAFETY_NOTES = [
   "Aman untuk menyalin isi sel atau membuat cadangan (File → Make a copy).",

@@ -100,6 +100,53 @@ function fmtTime(value) {
   return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(d);
 }
 function fmtNum(n) { return (+n || 0).toLocaleString("id-ID"); }
+let adminMvcLoadPromise = null;
+let adminMvcLoadError = "";
+function ensureAdminMvcLoaded() {
+  if (window.AdminMVC) return Promise.resolve(window.AdminMVC);
+  if (adminMvcLoadPromise) return adminMvcLoadPromise;
+  adminMvcLoadError = "";
+  adminMvcLoadPromise = import("/src/controllers/adminController.js?v=19")
+    .then(mod => {
+      if (mod && mod.AdminMVC && !window.AdminMVC) window.AdminMVC = mod.AdminMVC;
+      return window.AdminMVC || null;
+    })
+    .catch(err => {
+      adminMvcLoadError = (err && err.message) || "Modul panel gagal dimuat.";
+      adminMvcLoadPromise = null;
+      return null;
+    });
+  return adminMvcLoadPromise;
+}
+function renderModuleFallback(panel, label) {
+  if (!panel) return;
+  if (adminMvcLoadError) {
+    panel.innerHTML = `<div class="panel-card"><div class="panel-head"><div><p class="eyebrow">${esc(label)}</p><h2>Gagal memuat modul</h2></div><button class="btn btn-sm" type="button" data-retry-mvc>${ic("refresh")} Coba lagi</button></div><p class="panel-copy">${esc(adminMvcLoadError)} Muat ulang halaman (Ctrl/Cmd+Shift+R) atau pastikan login pengunci browser masih aktif.</p></div>`;
+    const btn = panel.querySelector("[data-retry-mvc]");
+    if (btn) {
+      btn.onclick = () => {
+        adminMvcLoadError = "";
+        adminMvcLoadPromise = null;
+        ensureAdminMvcLoaded().then(() => renderAll());
+      };
+    }
+    return;
+  }
+  panel.innerHTML = `<div class="panel-card"><p class="panel-copy">Memuat panel ${esc(label)}…</p></div>`;
+  ensureAdminMvcLoaded().then(mvc => {
+    if (mvc) {
+      if (!$("#app").hidden) renderAll();
+    } else if (adminMvcLoadError) {
+      renderModuleFallback(panel, label);
+    }
+  });
+}
+window.addEventListener("wedding:admin-mvc-ready", () => {
+  adminMvcLoadError = "";
+  if (typeof state !== "undefined" && $("#app") && !$("#app").hidden) {
+    renderAll();
+  }
+});
 function getBroadcast() {
   return window.AdminMVC && window.AdminMVC.Broadcast ? window.AdminMVC.Broadcast : null;
 }
@@ -395,7 +442,7 @@ function applyRoleUI() {
   $("#welcomeName").textContent = state.name || (admin ? "Admin" : "Moderator");
   $("#pageSub").textContent = admin
     ? "Pantau tamu, tautan undangan, konfirmasi RSVP, dan kelola akses panitia dari satu tempat."
-    : "Pantau daftar tamu, tautan undangan, konfirmasi RSVP, dan ucapan. Hubungi administrator untuk perubahan data tamu.";
+    : "Pantau daftar tamu, ubah data/jumlah pax tamu, pratinjau kata pengantar, dan salin tautan undangan.";
   $$("[data-admin-only]").forEach(el => { el.hidden = !admin; });
   $$(".tab").forEach(t => { if (t.dataset.tab === "accounts") t.hidden = !admin; });
   if (!admin && $("#panel-accounts").classList.contains("on")) openTab("overview");
@@ -1130,14 +1177,22 @@ function getAudit() {
 }
 function renderAudit() {
   const panel = $("#panel-audit");
+  if (!panel) return;
   const auditMod = getAudit();
-  if (!panel || !auditMod) return;
-  const audit = auditMod.computeDatabaseAudit(state.guests, state.wishes);
-  panel.innerHTML = auditMod.renderAuditPanelHTML({
-    audit,
-    formulaLocale: state.auditLocale || "id",
-    fmtNum
-  });
+  if (!auditMod) {
+    renderModuleFallback(panel, "Audit");
+    return;
+  }
+  try {
+    const audit = auditMod.computeDatabaseAudit(state.guests, state.wishes);
+    panel.innerHTML = auditMod.renderAuditPanelHTML({
+      audit,
+      formulaLocale: state.auditLocale || "id",
+      fmtNum
+    });
+  } catch (err) {
+    panel.innerHTML = `<div class="panel-card"><p class="panel-copy">Gagal menampilkan panel Audit: ${esc((err && err.message) || err)}</p></div>`;
+  }
 }
 function exportSafeAuditCsv() {
   const auditMod = getAudit();
@@ -1208,22 +1263,29 @@ function renderBroadcast() {
   const panel = $("#panel-broadcast");
   if (!panel) return;
   const bc = ensureBroadcastState();
-  if (!bc) return;
-  const queue = getBroadcastQueue();
-  if (state.broadcastIndex >= queue.length) state.broadcastIndex = Math.max(0, queue.length - 1);
-  panel.innerHTML = bc.renderBroadcastPanelHTML({
-    allGuests: state.guests,
-    queue,
-    selectedCount: state.selectedGuestRows.size,
-    filter: state.broadcastFilter,
-    sideFilter: state.broadcastSideFilter || "all",
-    search: state.broadcastQ,
-    activeIndex: state.broadcastIndex,
-    settings: state.broadcastSettings,
-    sentLog: state.broadcastSentLog,
-    sideMap: state.guestSideMap,
-    fmtNum
-  });
+  if (!bc) {
+    renderModuleFallback(panel, "Kirim massal");
+    return;
+  }
+  try {
+    const queue = getBroadcastQueue();
+    if (state.broadcastIndex >= queue.length) state.broadcastIndex = Math.max(0, queue.length - 1);
+    panel.innerHTML = bc.renderBroadcastPanelHTML({
+      allGuests: state.guests,
+      queue,
+      selectedCount: state.selectedGuestRows.size,
+      filter: state.broadcastFilter,
+      sideFilter: state.broadcastSideFilter || "all",
+      search: state.broadcastQ,
+      activeIndex: state.broadcastIndex,
+      settings: state.broadcastSettings,
+      sentLog: state.broadcastSentLog,
+      sideMap: state.guestSideMap,
+      fmtNum
+    });
+  } catch (err) {
+    panel.innerHTML = `<div class="panel-card"><p class="panel-copy">Gagal menampilkan panel Kirim massal: ${esc((err && err.message) || err)}</p></div>`;
+  }
 }
 
 function downloadBlob(blob, filename) {

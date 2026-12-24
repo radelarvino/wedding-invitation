@@ -4,7 +4,7 @@
  *   inline-editable preview table, and import/export actions inside the admin panel modal.
  */
 
-import { computeImportSummary } from "../models/csvImportModel.js?v=1";
+import { computeImportSummary } from "../models/csvImportModel.js?v=3";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
   "&": "&amp;",
