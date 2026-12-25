@@ -191,13 +191,59 @@ async function flushIntro() {
     toast(`Kata pengantar belum tersimpan bersama: ${err.message}`);
   }
 }
+/* Pihak mempelai dibagikan dengan cara yang sama. sidesSeen = isi terakhir yang sama dengan server. */
+let sidesSeen = null;
+let sidesTimer = 0;
+function sideChanges() {
+  const now = state.guestSideMap || {};
+  const changes = {};
+  new Set([...Object.keys(now), ...Object.keys(sidesSeen || {})]).forEach(k => {
+    if ((now[k] || "") !== (sidesSeen[k] || "")) changes[k] = now[k] || "";
+  });
+  return changes;
+}
+function queueSidePush() {
+  if (state.demo || !sidesSeen) return;
+  clearTimeout(sidesTimer);
+  sidesTimer = setTimeout(flushSides, 800);
+}
+async function flushSides() {
+  clearTimeout(sidesTimer);
+  if (state.demo || !state.token || !sidesSeen) return;
+  const sides = sideChanges();
+  if (!Object.keys(sides).length) return;
+  try {
+    await apiPost({ action: "introsave", sides });
+    if (sidesSeen) Object.assign(sidesSeen, sides);
+  } catch (err) {
+    toast(`Pihak mempelai belum tersimpan bersama: ${err.message}`);
+  }
+}
+/* Admin: data lama di perangkat ini ikut terunggah. Moderator: mengikuti data admin. */
+async function applySharedSides(bc, sides) {
+  if (!sides) throw new Error("perbarui Apps Script untuk pihak mempelai");
+  let local = state.guestSideMap || {};
+  if (isAdmin()) {
+    const seed = {};
+    Object.keys(local).forEach(k => { if (!(k in sides)) seed[k] = local[k]; });
+    if (Object.keys(seed).length) ({ sides } = await apiPost({ action: "introsave", seed: true, sides: seed }));
+  }
+  const next = Object.keys(sides).length ? {} : { ...local };
+  Object.entries(sides).forEach(([k, v]) => { if (v) next[k] = v; });
+  const changed = JSON.stringify(next) !== JSON.stringify(local);
+  state.guestSideMap = next;
+  sidesSeen = { ...next };
+  bc.saveGuestSides(next);
+  return changed;
+}
 async function syncIntro() {
   if (state.demo) return;
   await ensureAdminMvcLoaded();
   const bc = ensureBroadcastState();
   if (!bc) return;
   try {
-    let { intro } = await apiPost({ action: "introget" });
+    await flushSides();
+    let { intro, sides } = await apiPost({ action: "introget" });
     if (!intro) throw new Error("perbarui Apps Script");
     if (isAdmin()) {
       // Teks admin yang sudah ada menjadi isi awal bersama.
@@ -213,11 +259,10 @@ async function syncIntro() {
       }
     });
     introReady = true;
-    if (changed) {
-      bc.saveBroadcastSettings(state.broadcastSettings);
-      if (!$("#app").hidden) renderAll();
-    }
+    if (changed) bc.saveBroadcastSettings(state.broadcastSettings);
     await flushIntro();
+    if (await applySharedSides(bc, sides)) changed = true;
+    if (changed && !$("#app").hidden) renderAll();
   } catch (err) {
     toast(`Kata pengantar belum tersinkron: ${err.message}`);
   }
@@ -635,6 +680,8 @@ function logout(expired) {
   clearTimeout(introTimer);
   introDirty.clear();
   introReady = false;
+  clearTimeout(sidesTimer);
+  sidesSeen = null;
   state.token = "";
   state.username = "";
   state.name = "";
@@ -678,6 +725,7 @@ async function enterDemo(role) {
 
 /* ---------- render ---------- */
 function renderAll() {
+  queueSidePush();
   renderStats();
   renderProgress();
   renderStatusSummary();
@@ -1327,6 +1375,7 @@ function getBroadcastQueue() {
 }
 
 function renderBroadcast() {
+  queueSidePush();
   const panel = $("#panel-broadcast");
   if (!panel) return;
   const bc = ensureBroadcastState();
@@ -2509,6 +2558,7 @@ if ($("#exportCsvBtn")) $("#exportCsvBtn").onclick = exportGuestsCsv;
 $("#refreshBtn").onclick = async () => {
   if (state.demo) { state.stats = deriveStats(); renderAll(); toast("Data demo dimuat ulang."); return; }
   await loadAll();
+  if (state.token) await syncIntro();
   toast("Data terbaru dimuat.");
 };
 $("#logoutBtn").onclick = () => logout(false);

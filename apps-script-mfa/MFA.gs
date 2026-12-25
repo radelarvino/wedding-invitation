@@ -31,7 +31,7 @@ function doGet(e) {
         terkunci: Boolean(t && t.terkunci),
         hadir: (t && t.terkunci) ? t.hadir : '',
         jumlah: (t && t.terkunci) ? t.jumlah : null,
-        v: 6
+        v: 7
       }
     });
   }
@@ -285,6 +285,7 @@ function mfaError_(msg) { return mfaJson_({ ok: false, error: msg }); }
  * Kata pengantar bersama untuk administrator & moderator (sesi aktif wajib).
  * Disimpan di Script Properties, satu properti per kolom teks; sheet tidak diubah.
  * introsave dengan seed=true hanya mengisi kolom yang belum pernah disimpan.
+ * Pihak mempelai tiap tamu ikut disimpan (properti SIDE_<kunci tamu>).
  */
 var MFA_INTRO_KEYS = ['priority_pria', 'priority_perempuan', 'general_pria', 'general_perempuan', 'emailSubject', 'emailBody'];
 var MFA_INTRO_MAKS = 3000; // batas karakter, agar muat dalam satu properti (9 KB)
@@ -312,13 +313,28 @@ function mfaKataPengantar_(body) {
         if (body.seed && props.getProperty('INTRO_' + k) !== null) return;
         props.setProperty('INTRO_' + k, items[k]);
       });
+      var sisi = body.sides || {};
+      var baru = {};
+      Object.keys(sisi).slice(0, 2000).forEach(function (k) {
+        var v = sisi[k];
+        if (!/^[kn]:./.test(k) || k.length > 100) return;
+        if (v !== 'pria' && v !== 'perempuan' && v !== '') return;
+        if (body.seed && props.getProperty('SIDE_' + k) !== null) return;
+        baru['SIDE_' + k] = v;
+      });
+      if (Object.keys(baru).length) props.setProperties(baru);
     }
     var intro = {};
     MFA_INTRO_KEYS.forEach(function (k) {
       var v = props.getProperty('INTRO_' + k);
       if (v !== null) intro[k] = v;
     });
-    return mfaJson_({ ok: true, intro: intro });
+    var sides = {};
+    var semua = props.getProperties();
+    Object.keys(semua).forEach(function (k) {
+      if (k.indexOf('SIDE_') === 0) sides[k.slice(5)] = semua[k];
+    });
+    return mfaJson_({ ok: true, intro: intro, sides: sides });
   } finally {
     lock.releaseLock();
   }
