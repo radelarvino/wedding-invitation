@@ -15,7 +15,7 @@ const C = {
       nick: "Denayu",
       role: "The Bride",
       parents: "Putri Pertama dari Bapak R. Ikhsan Nurfaisal & Ibu Firda Meutia",
-      photo: "public/assets/aistudio/Denayu__6__b8e57ecf.png",
+      photo: "public/assets/aistudio/denayu-portrait.webp",
       photoPos: "50% 18%"
     },
     {
