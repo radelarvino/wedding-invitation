@@ -159,6 +159,69 @@ function ensureBroadcastState() {
   if (!state.guestSideMap) state.guestSideMap = {};
   return bc;
 }
+/* ---------- kata pengantar bersama (admin & moderator) ---------- */
+const INTRO_KEYS = ["priority_pria", "priority_perempuan", "general_pria", "general_perempuan", "emailSubject", "emailBody"];
+const introDirty = new Set();   // kolom yang diubah di sini dan belum tersimpan di server
+let introReady = false;         // server sudah menjawab introget
+let introTimer = 0;
+function introValue(key) {
+  const s = state.broadcastSettings;
+  return String((key.startsWith("email") ? s[key] : (s.categoryTemplates || {})[key]) || "");
+}
+function setIntroValue(key, value) {
+  const s = state.broadcastSettings;
+  if (key.startsWith("email")) s[key] = value;
+  else s.categoryTemplates = { ...s.categoryTemplates, [key]: value };
+}
+function queueIntroSave(keys) {
+  if (state.demo) return;
+  keys.forEach(k => introDirty.add(k));
+  clearTimeout(introTimer);
+  introTimer = setTimeout(flushIntro, 800);
+}
+async function flushIntro() {
+  clearTimeout(introTimer);
+  if (state.demo || !state.token || !introReady || !introDirty.size) return;
+  const items = {};
+  introDirty.forEach(k => { items[k] = introValue(k); });
+  try {
+    await apiPost({ action: "introsave", items });
+    Object.keys(items).forEach(k => { if (introValue(k) === items[k]) introDirty.delete(k); });
+  } catch (err) {
+    toast(`Kata pengantar belum tersimpan bersama: ${err.message}`);
+  }
+}
+async function syncIntro() {
+  if (state.demo) return;
+  await ensureAdminMvcLoaded();
+  const bc = ensureBroadcastState();
+  if (!bc) return;
+  try {
+    let { intro } = await apiPost({ action: "introget" });
+    if (!intro) throw new Error("perbarui Apps Script");
+    if (isAdmin()) {
+      // Teks admin yang sudah ada menjadi isi awal bersama.
+      const seed = {};
+      INTRO_KEYS.forEach(k => { if (!(k in intro) && introValue(k).trim()) seed[k] = introValue(k); });
+      if (Object.keys(seed).length) ({ intro } = await apiPost({ action: "introsave", seed: true, items: seed }));
+    }
+    let changed = false;
+    INTRO_KEYS.forEach(k => {
+      if (k in intro && !introDirty.has(k) && intro[k] !== introValue(k)) {
+        setIntroValue(k, intro[k]);
+        changed = true;
+      }
+    });
+    introReady = true;
+    if (changed) {
+      bc.saveBroadcastSettings(state.broadcastSettings);
+      if (!$("#app").hidden) renderAll();
+    }
+    await flushIntro();
+  } catch (err) {
+    toast(`Kata pengantar belum tersinkron: ${err.message}`);
+  }
+}
 function guestLink(g) {
   const bc = getBroadcast();
   if (bc && typeof bc.buildSyncedGuestLink === "function") {
@@ -557,6 +620,7 @@ async function enterApp() {
   applyRoleUI();
   openTab("overview");
   await loadAll();
+  if (state.token) await syncIntro();
 }
 function logout(expired) {
   if (!state.demo && state.token && API) {
@@ -568,6 +632,9 @@ function logout(expired) {
     }).catch(() => {});
   }
   clearSession();
+  clearTimeout(introTimer);
+  introDirty.clear();
+  introReady = false;
   state.token = "";
   state.username = "";
   state.name = "";
@@ -1480,6 +1547,7 @@ if ($("#panel-broadcast")) {
       }
       state.broadcastSettings.preset = "custom";
       bc.saveBroadcastSettings(state.broadcastSettings);
+      queueIntroSave([ed === "email" ? "emailBody" : ed]);
       $$("#panel-broadcast [data-bc-preset]").forEach(c => c.classList.remove("on"));
       syncBroadcastPreviewOnly();
       return;
@@ -1488,6 +1556,7 @@ if ($("#panel-broadcast")) {
       state.broadcastSettings.emailSubject = e.target.value;
       state.broadcastSettings.preset = "custom";
       bc.saveBroadcastSettings(state.broadcastSettings);
+      queueIntroSave(["emailSubject"]);
       $$("#panel-broadcast [data-bc-preset]").forEach(c => c.classList.remove("on"));
       syncBroadcastPreviewOnly();
       return;
@@ -1582,6 +1651,7 @@ if ($("#panel-broadcast")) {
       state.broadcastSettings.priority = text;
       state.broadcastSettings.general = text;
       bc.saveBroadcastSettings(state.broadcastSettings);
+      queueIntroSave(INTRO_KEYS.filter(k => !k.startsWith("email")));
       renderBroadcast();
       toast("Kata pengantar disalin ke semua 4 kategori. Tinggal sesuaikan seperlunya.");
       return;
@@ -1607,6 +1677,7 @@ if ($("#panel-broadcast")) {
         state.broadcastSettings.categoryTemplates[ed] = "";
       }
       bc.saveBroadcastSettings(state.broadcastSettings);
+      queueIntroSave(isEmail ? ["emailSubject", "emailBody"] : [ed]);
       renderBroadcast();
       toast("Kata pengantar dikosongkan.");
       return;
@@ -1642,6 +1713,7 @@ if ($("#panel-broadcast")) {
       }
       state.broadcastSettings.preset = "custom";
       bc.saveBroadcastSettings(state.broadcastSettings);
+      queueIntroSave([ed === "email" ? "emailBody" : ed]);
       syncBroadcastPreviewOnly();
       ta.focus();
       ta.setSelectionRange(start + token.length, start + token.length);

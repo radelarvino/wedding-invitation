@@ -31,7 +31,7 @@ function doGet(e) {
         terkunci: Boolean(t && t.terkunci),
         hadir: (t && t.terkunci) ? t.hadir : '',
         jumlah: (t && t.terkunci) ? t.jumlah : null,
-        v: 5
+        v: 6
       }
     });
   }
@@ -46,6 +46,7 @@ function doPost(e) {
   if (body.action === 'mfaresend') return mfaResend_(body);
   if (body.action === 'guestupdate') return mfaUpdateGuest_(e, body);
   if (body.action === 'exportspreadsheet') return mfaExportSpreadsheet_(e, body);
+  if (body.action === 'introget' || body.action === 'introsave') return mfaKataPengantar_(body);
   if ((body.action || 'rsvp') === 'rsvp') {
     var checkedEvent = mfaBatasiPax_(e, body);
     if (!checkedEvent) return mfaError_('Undangan tidak terdaftar atau sudah dihapus.');
@@ -279,6 +280,49 @@ function mfaJson_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 function mfaError_(msg) { return mfaJson_({ ok: false, error: msg }); }
+
+/**
+ * Kata pengantar bersama untuk administrator & moderator (sesi aktif wajib).
+ * Disimpan di Script Properties, satu properti per kolom teks; sheet tidak diubah.
+ * introsave dengan seed=true hanya mengisi kolom yang belum pernah disimpan.
+ */
+var MFA_INTRO_KEYS = ['priority_pria', 'priority_perempuan', 'general_pria', 'general_perempuan', 'emailSubject', 'emailBody'];
+var MFA_INTRO_MAKS = 3000; // batas karakter, agar muat dalam satu properti (9 KB)
+
+function mfaKataPengantar_(body) {
+  var token = String((body && body.token) || '').trim();
+  if (!token) return mfaError_('Sesi login tidak valid.');
+  var authCheck = doGetAsli({ parameter: { action: 'admin', token: token, type: 'stats' } });
+  var authJson = null;
+  try { authJson = JSON.parse(authCheck.getContent()); } catch (err) {}
+  if (!authJson || authJson.ok === false) {
+    return mfaError_('Sesi Anda tidak memiliki izin untuk membuka kata pengantar.');
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var props = PropertiesService.getScriptProperties();
+    if (body.action === 'introsave') {
+      var items = body.items || {};
+      var keys = MFA_INTRO_KEYS.filter(function (k) { return typeof items[k] === 'string'; });
+      var terlaluPanjang = keys.some(function (k) { return items[k].length > MFA_INTRO_MAKS; });
+      if (terlaluPanjang) return mfaError_('Kata pengantar terlalu panjang (maksimal ' + MFA_INTRO_MAKS + ' karakter).');
+      keys.forEach(function (k) {
+        if (body.seed && props.getProperty('INTRO_' + k) !== null) return;
+        props.setProperty('INTRO_' + k, items[k]);
+      });
+    }
+    var intro = {};
+    MFA_INTRO_KEYS.forEach(function (k) {
+      var v = props.getProperty('INTRO_' + k);
+      if (v !== null) intro[k] = v;
+    });
+    return mfaJson_({ ok: true, intro: intro });
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 /**
  * Edit data undangan (administrator & moderator yang memiliki sesi aktif).
