@@ -20982,3 +20982,11 @@ html #cerita {
 @media (max-width: 599.98px) {
   html body #mempelai > .wrap { margin-block: auto !important; }
 }
+
+/* Mempelai (ponsel): naikkan tulisan Bismillah tanpa menggeser foto dan nama */
+@media (max-width: 767.98px) {
+  #mempelai .sec-head {
+    position: relative;
+    top: -29px;
+  }
+}
