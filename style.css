@@ -20990,3 +20990,15 @@ html #cerita {
     top: -29px;
   }
 }
+
+/* Lompat dari menu pas satu section: tanpa celah dan tanpa pita warna di tepi atas. */
+html main > section[id] {
+  scroll-margin-top: 0;
+}
+#mempelai::before, #mempelai::after,
+#cerita::before, #cerita::after,
+#acara::before, #acara::after,
+#rsvp::before, #rsvp::after,
+#hadiah::before, #hadiah::after {
+  clip-path: inset(32px 0 0 0);
+}
